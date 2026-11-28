@@ -1,0 +1,1096 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0307F495AE3314AC435AEE2D /* EBJournalViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 294FFF5099FC84E4874D1568 /* EBJournalViewController.m */; };
+		0535BE5222046E335E25BB23 /* EBDeskViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = E7CE0ABE0E5CE4A7ADCE6307 /* EBDeskViewController.m */; };
+		07FBF6F091F199B0DD14A246 /* EBAutopsyViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 7BC3847A18DA533337C0D4F5 /* EBAutopsyViewModel.m */; };
+		09D236A05778949AFE264498 /* EBBottleSnapshot.m in Sources */ = {isa = PBXBuildFile; fileRef = 0D6FAE875867AF943A9A370C /* EBBottleSnapshot.m */; };
+		1107D34F5E3FE62F2B94B1DD /* libsqlite3.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 09A92F86603F413BCF990A33 /* libsqlite3.tbd */; };
+		1130AB5ABD9062E9EAC12FFB /* EBTwinBottleViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 39B6EB92A951FCA899D34F55 /* EBTwinBottleViewController.m */; };
+		1789EC88B5262D785C96F66D /* EBJournalViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 77C32BE989A155371F2D0689 /* EBJournalViewModel.m */; };
+		17906C4983E2B5C79C8B49F0 /* CoreMedia.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5CADC2C4F032D1332ABD31BB /* CoreMedia.framework */; };
+		2231176FB4799A085BF016A7 /* eco_events.c in Sources */ = {isa = PBXBuildFile; fileRef = 4978E22231C4CA4A317C5513 /* eco_events.c */; };
+		23FED6B62CB0BE35BC56D55A /* eco_world.c in Sources */ = {isa = PBXBuildFile; fileRef = 340FAC2AAD58DA852A35B83C /* eco_world.c */; };
+		255C1B46163D8762C4487C38 /* EBSimulationEngineTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = 6BA9DF60E2B7237208A6F8FD /* EBSimulationEngineTests.mm */; };
+		2ACE21D4CED7DD04A556BA45 /* EBCreationViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 307816C3E7DB17A992D08715 /* EBCreationViewModel.m */; };
+		2C759D3A0C4DE6553ED90BCD /* data in Resources */ = {isa = PBXBuildFile; fileRef = CA80CBEF46F56020BDED8D53 /* data */; };
+		328390F29ED6E7FFB721A292 /* SceneKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F857AA74C35F0986F02FF9D /* SceneKit.framework */; };
+		36D492FB6A11A7E6C3E454E9 /* EBClockService.m in Sources */ = {isa = PBXBuildFile; fileRef = 2815E64A8339F2CEBDB09A47 /* EBClockService.m */; };
+		3A259FB87C1EEE11C7B6F733 /* EBCodexViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 31171903904C6BE18AE4E4A2 /* EBCodexViewController.m */; };
+		3A40F9B89318AD021612B6DC /* EBEcoEvent.m in Sources */ = {isa = PBXBuildFile; fileRef = B308C2DCEBBCDFE24716E540 /* EBEcoEvent.m */; };
+		3B341CA2A246166A4C423466 /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7675703D3DEFCCD38B0F2C43 /* AVFoundation.framework */; };
+		3DCCECCA840912D1EA6CA027 /* CoreImage.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = C77EE8F4E0A06AD5D74E540B /* CoreImage.framework */; };
+		41F7314F4F5AF0B56B042F68 /* EBAppCoordinator.m in Sources */ = {isa = PBXBuildFile; fileRef = E5AD63FCC2989E19581B08CD /* EBAppCoordinator.m */; };
+		42011157C8712B9220F104DA /* EBTimelapseExporter.m in Sources */ = {isa = PBXBuildFile; fileRef = D248F342951AF8F9A7041510 /* EBTimelapseExporter.m */; };
+		4A65B08D7E8B3EF71624DDE6 /* EBLabRadarChartView.m in Sources */ = {isa = PBXBuildFile; fileRef = 540339DDFA8394DA8D974BAA /* EBLabRadarChartView.m */; };
+		4C05F2FB94234C3E135B374C /* EBDeskViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = DCBB407A7871385894FE1437 /* EBDeskViewModel.m */; };
+		53248D4DAF9E474A332603F9 /* EBLabTheme.m in Sources */ = {isa = PBXBuildFile; fileRef = 232BA5ED0B1E6D59DD4467F7 /* EBLabTheme.m */; };
+		53FD6EDFE7E42E775CD10FAC /* CoreHaptics.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E81A50F73A86CB29090A4B4D /* CoreHaptics.framework */; };
+		5480A66A22C99F060DAAA96E /* EBShelfViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 9806B9814A448CFAAB7F89CD /* EBShelfViewModel.m */; };
+		56D347078EFF4205DD3BA850 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 5F9FD8A888BACC5BE8BCFF78 /* main.m */; };
+		5B314247C6A9D72D9BBDFEA5 /* EBDebugDashboardViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = E44F07BECD0CA01EF7901604 /* EBDebugDashboardViewController.m */; };
+		62E9C7EF2408F9EBA72785AF /* EBSpringtailSystem.m in Sources */ = {isa = PBXBuildFile; fileRef = 41C4FDDD0DD82B731E822BC7 /* EBSpringtailSystem.m */; };
+		6612C25B49628FB7C2F99F6C /* EBSoilAndMossNode.mm in Sources */ = {isa = PBXBuildFile; fileRef = 765C9029FFB09FBB1C904ECD /* EBSoilAndMossNode.mm */; };
+		6BABB92A0E42D05E798C42B5 /* EBShelfViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = C82ACA095DAAA922790A40F6 /* EBShelfViewController.m */; };
+		6DCAE349BCF83E86552E3A7B /* EBProceduralTextures.m in Sources */ = {isa = PBXBuildFile; fileRef = EC9611BF5E43C8C91F096D67 /* EBProceduralTextures.m */; };
+		6E7A00D68F7808165B37F473 /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F2C627337961E738848BA8D /* Metal.framework */; };
+		6FF821B5D5510E55E82D331C /* EBBottleDetailViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 34718C4C810C3E730D34CFDA /* EBBottleDetailViewController.m */; };
+		7637D423115A68BD868DFECD /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = FCF27BF267F6907B0934B72F /* CoreVideo.framework */; };
+		76F36E7DC3F488076E7FCD66 /* EBSpeciesRepository.m in Sources */ = {isa = PBXBuildFile; fileRef = 9AC40439C4266D7E796329BD /* EBSpeciesRepository.m */; };
+		77C5023E1F331DC456D556A3 /* EBCodexViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 834E192EECBF17CCB236E6B8 /* EBCodexViewModel.m */; };
+		79C1D6CFE51225F3CD2AD8F6 /* EBBottleConfig.m in Sources */ = {isa = PBXBuildFile; fileRef = 1CA05B1C2DE50EAD9655C681 /* EBBottleConfig.m */; };
+		7AD933586B54723F963CF8A0 /* eco_mold.c in Sources */ = {isa = PBXBuildFile; fileRef = 4811316DB5BD51ECEB11A407 /* eco_mold.c */; };
+		7AF2EB83A5B2113980FDC073 /* EBGameplayFlowTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = 670D7FCD92C9E0692154E973 /* EBGameplayFlowTests.mm */; };
+		7FCE8EFC470541698020173A /* EBTwinBottleViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = AFCC7D0EA993473D49485AB1 /* EBTwinBottleViewModel.m */; };
+		855877C2104CFD3AEAFE1E0A /* EBVisualMapper.m in Sources */ = {isa = PBXBuildFile; fileRef = B874150E91E0EBA67309FEED /* EBVisualMapper.m */; };
+		8AE8866E0A29BBD41730A9CF /* EBSimulationEngine.mm in Sources */ = {isa = PBXBuildFile; fileRef = B0E30AF49681A3888A8711E3 /* EBSimulationEngine.mm */; };
+		908036C9075844FD85FD551E /* EBAutopsyService.m in Sources */ = {isa = PBXBuildFile; fileRef = 0387CF1E01F55D499F58D82E /* EBAutopsyService.m */; };
+		9158399BB6A4B92CDE574CA9 /* eco_light.c in Sources */ = {isa = PBXBuildFile; fileRef = AC204C7BC769654E26CCDC41 /* eco_light.c */; };
+		91C07533C7F172FF51E8EC55 /* EBAmbientAudioService.m in Sources */ = {isa = PBXBuildFile; fileRef = A374E1A8BDE664FDABEBEF2A /* EBAmbientAudioService.m */; };
+		97EF4C09505F8A2DEEB8D3E1 /* EBBottleStore.m in Sources */ = {isa = PBXBuildFile; fileRef = 11EC56E743F9C1E73A7D9DCC /* EBBottleStore.m */; };
+		9B58F574895EBD047670F12E /* EBRenderPipelineTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = 7BBDBA82EA4E8F3EBF40CCB2 /* EBRenderPipelineTests.mm */; };
+		9CA4D2069A0CB6F5C328640E /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F2C627337961E738848BA8D /* Metal.framework */; };
+		9E42F8FBCA9430307CE0EF25 /* EBAchievementService.m in Sources */ = {isa = PBXBuildFile; fileRef = CED091D9CC807EDCBB458FC2 /* EBAchievementService.m */; };
+		9EC2C4DD0F1867D57A5477D2 /* EBShaderModifiers.m in Sources */ = {isa = PBXBuildFile; fileRef = FB825EAA3E9BD3DF80BACF47 /* EBShaderModifiers.m */; };
+		A0D7FB5F57721EE4A0C77413 /* EBSpecies.m in Sources */ = {isa = PBXBuildFile; fileRef = EEB13FB54089798A043CB982 /* EBSpecies.m */; };
+		A30D06215AF50163EEE48B43 /* EBBottleSceneViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 006F0524AEFBE22D860E79B3 /* EBBottleSceneViewController.m */; };
+		A41DA840B4AE0161F7EE4B9D /* eco_air.c in Sources */ = {isa = PBXBuildFile; fileRef = FF8115EA3B84C223253FDB1F /* eco_air.c */; };
+		A4C6B080721DA310B55FFD05 /* EBPlantGeometry.m in Sources */ = {isa = PBXBuildFile; fileRef = 0E101BA969866EADE1D94034 /* EBPlantGeometry.m */; };
+		A54A43A0E375812D87289486 /* EBSQLiteBottleRepository.m in Sources */ = {isa = PBXBuildFile; fileRef = 9F6F64AA73BB06065205C996 /* EBSQLiteBottleRepository.m */; };
+		AAF9EE04C76683B8F24B985E /* EBDebugChartView.m in Sources */ = {isa = PBXBuildFile; fileRef = 627D5C325A0142C63C9F58DF /* EBDebugChartView.m */; };
+		B4840374AC1678E738D62A57 /* EBReplicationGuideRenderer.m in Sources */ = {isa = PBXBuildFile; fileRef = A41E4029144951FDAD29E9C8 /* EBReplicationGuideRenderer.m */; };
+		B62AE383B3BABE8F541C72D9 /* EBAppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 7B52B1F3297455019C57E908 /* EBAppDelegate.m */; };
+		B6D5FB16D5E66C939E048F6E /* EBVisualState.m in Sources */ = {isa = PBXBuildFile; fileRef = A703BB3A3C999A49E3B2869E /* EBVisualState.m */; };
+		B6DA57BD710316C8D50ED8A3 /* EBLabStickyNoteView.m in Sources */ = {isa = PBXBuildFile; fileRef = DF101B069028339F8E38C918 /* EBLabStickyNoteView.m */; };
+		BDC405D5B36248DFBB5D0C33 /* EBBottleCameraController.m in Sources */ = {isa = PBXBuildFile; fileRef = 4F4443FC24604B6CA7679231 /* EBBottleCameraController.m */; };
+		BF456ECA50C6025303BA5CDA /* SceneKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F857AA74C35F0986F02FF9D /* SceneKit.framework */; };
+		C3276C11C50442CC8E50DC4A /* EBP6FeaturesTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = C95B8D60610D933CEAA5D6E5 /* EBP6FeaturesTests.mm */; };
+		CB492A26E5DF7183F3870C6F /* CoreMotion.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 46D32748DC8E17EF2FB631C9 /* CoreMotion.framework */; };
+		CDE86D536BE70F9B33D6C5ED /* EBOfflineSummary.m in Sources */ = {isa = PBXBuildFile; fileRef = 42696EDA77300710A63834BE /* EBOfflineSummary.m */; };
+		D1E807741559D570D536A474 /* EBAutopsyViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 62C028DDD22CF121D9676711 /* EBAutopsyViewController.m */; };
+		D3FC2AD2FA47734F96EF56D0 /* EBRecipeCodeService.m in Sources */ = {isa = PBXBuildFile; fileRef = 71652A5155EFCA618524A887 /* EBRecipeCodeService.m */; };
+		D9803D894850AAAAE6003ED1 /* EBMoldTextureGenerator.mm in Sources */ = {isa = PBXBuildFile; fileRef = D54A78DB5EA0D3000A9A8B7F /* EBMoldTextureGenerator.mm */; };
+		E1010CADE0553F2D1BBC8666 /* eco_soil.c in Sources */ = {isa = PBXBuildFile; fileRef = 0F65094DDF433F8382C22FD1 /* eco_soil.c */; };
+		E1FAE6A1922C80703F9EA080 /* EBBottleRecord.m in Sources */ = {isa = PBXBuildFile; fileRef = 3F5BE2CCA066ADE8D84075C4 /* EBBottleRecord.m */; };
+		E20040BACFB43E5703CDCB5E /* EBClockServiceTests.m in Sources */ = {isa = PBXBuildFile; fileRef = 3694316C2C1D685FAE834CED /* EBClockServiceTests.m */; };
+		E2488BB534C15A193C9C825F /* EBCreationViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = D234C08C10689BC62B272B7E /* EBCreationViewController.m */; };
+		E562BB499B3F8B90E592EF20 /* eco_fauna.c in Sources */ = {isa = PBXBuildFile; fileRef = ABB3C0E43294D7BA4F996D0F /* eco_fauna.c */; };
+		E77302D97997BC287E60D249 /* EBDatabaseMigrator.m in Sources */ = {isa = PBXBuildFile; fileRef = BE247862A875C1806DB62425 /* EBDatabaseMigrator.m */; };
+		E78DB10D73C3CC69EE8781EB /* EBSceneDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = C902ECBEC62B55981DEF0A61 /* EBSceneDelegate.m */; };
+		EE6FDBC7B8CB4B2E8C181EBC /* eco_conservation.c in Sources */ = {isa = PBXBuildFile; fileRef = 33AF40DFE1A1484705A2DE4D /* eco_conservation.c */; };
+		EEB1D6D28E8684D3EE4F166F /* eco_rng.c in Sources */ = {isa = PBXBuildFile; fileRef = 8F2676D329FD58535B03363C /* eco_rng.c */; };
+		F00BD7B5CDF030DB660E8442 /* EBServiceContainer.m in Sources */ = {isa = PBXBuildFile; fileRef = 11E2DEFB3A1FF6EA21987F06 /* EBServiceContainer.m */; };
+		F1B8762B7094BE950F9B345E /* EBBottleSceneBuilder.mm in Sources */ = {isa = PBXBuildFile; fileRef = 3F8848105148CA6A13E875E2 /* EBBottleSceneBuilder.mm */; };
+		F5FC398ADFED717343899BE7 /* eco_plant.c in Sources */ = {isa = PBXBuildFile; fileRef = B3021F166F15C8F97B01BBB0 /* eco_plant.c */; };
+		FAE64856334EA84CB5D0B61E /* EBBottleDetailViewModel.m in Sources */ = {isa = PBXBuildFile; fileRef = 37416978DFD4B405D4E4D941 /* EBBottleDetailViewModel.m */; };
+		FE5D30D6AA4ABEE9D5BF8048 /* EBEventNarrator.m in Sources */ = {isa = PBXBuildFile; fileRef = 109048F560FDAB3D979DF3D3 /* EBEventNarrator.m */; };
+		FEE39F12906DB8B178F1037F /* EBPersistenceDeterminismTests.mm in Sources */ = {isa = PBXBuildFile; fileRef = DD7B52BAABCFE5B52F92BA9B /* EBPersistenceDeterminismTests.mm */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		35D68D4257946412DB024FCA /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = DECB0CB4F0AD2EB65D94A249 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D096CFE439BF2F22EF1DF065;
+			remoteInfo = EcoBottle;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		006F0524AEFBE22D860E79B3 /* EBBottleSceneViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBBottleSceneViewController.m; sourceTree = "<group>"; };
+		00CCD02BE8EF28F17D0AD95C /* EBBottleConfig.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleConfig.h; sourceTree = "<group>"; };
+		02B42E0EB66E0A050BBCA912 /* EBDatabaseMigrator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBDatabaseMigrator.h; sourceTree = "<group>"; };
+		0387CF1E01F55D499F58D82E /* EBAutopsyService.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBAutopsyService.m; sourceTree = "<group>"; };
+		06513C19D6B702E8832C7775 /* EBBottleSnapshot.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleSnapshot.h; sourceTree = "<group>"; };
+		068C74CA14263CDC25837297 /* EBJournalViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBJournalViewController.h; sourceTree = "<group>"; };
+		07F737DB77DB1620FF041B3B /* EBCreationViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBCreationViewController.h; sourceTree = "<group>"; };
+		09A92F86603F413BCF990A33 /* libsqlite3.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.tbd; path = usr/lib/libsqlite3.tbd; sourceTree = SDKROOT; };
+		0D6FAE875867AF943A9A370C /* EBBottleSnapshot.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBBottleSnapshot.m; sourceTree = "<group>"; };
+		0E101BA969866EADE1D94034 /* EBPlantGeometry.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBPlantGeometry.m; sourceTree = "<group>"; };
+		0F65094DDF433F8382C22FD1 /* eco_soil.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = eco_soil.c; sourceTree = "<group>"; };
+		109048F560FDAB3D979DF3D3 /* EBEventNarrator.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBEventNarrator.m; sourceTree = "<group>"; };
+		11E2DEFB3A1FF6EA21987F06 /* EBServiceContainer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBServiceContainer.m; sourceTree = "<group>"; };
+		11EC56E743F9C1E73A7D9DCC /* EBBottleStore.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBBottleStore.m; sourceTree = "<group>"; };
+		14417B0AE4FE8A0FE4482FF6 /* EBRecipeCodeService.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBRecipeCodeService.h; sourceTree = "<group>"; };
+		153F660DA7133E9A41BA44A6 /* EBTwinBottleViewModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBTwinBottleViewModel.h; sourceTree = "<group>"; };
+		17757B3B4A984DD6F564F8B6 /* EBReplicationGuideRenderer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBReplicationGuideRenderer.h; sourceTree = "<group>"; };
+		1B087EE3C2F7ED74A8330BBD /* EBLabRadarChartView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBLabRadarChartView.h; sourceTree = "<group>"; };
+		1CA05B1C2DE50EAD9655C681 /* EBBottleConfig.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBBottleConfig.m; sourceTree = "<group>"; };
+		1CE650F77D3C3622A6EBB13E /* EBAutopsyViewModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBAutopsyViewModel.h; sourceTree = "<group>"; };
+		22BE2D06B7FA34FF2811E7A4 /* EBSpecies.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBSpecies.h; sourceTree = "<group>"; };
+		232BA5ED0B1E6D59DD4467F7 /* EBLabTheme.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBLabTheme.m; sourceTree = "<group>"; };
+		2815E64A8339F2CEBDB09A47 /* EBClockService.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBClockService.m; sourceTree = "<group>"; };
+		2879841127CB0B7DB077A464 /* EBCodexViewModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBCodexViewModel.h; sourceTree = "<group>"; };
+		294FFF5099FC84E4874D1568 /* EBJournalViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBJournalViewController.m; sourceTree = "<group>"; };
+		298DDE2B5B6A7B5E356A3DB7 /* EBSQLiteBottleRepository.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBSQLiteBottleRepository.h; sourceTree = "<group>"; };
+		2B374BE9BB891C85ABCF037F /* EBTimelapseExporter.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBTimelapseExporter.h; sourceTree = "<group>"; };
+		305C5DF5281CB995832D9DC2 /* EBClockProtocol.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBClockProtocol.h; sourceTree = "<group>"; };
+		307816C3E7DB17A992D08715 /* EBCreationViewModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBCreationViewModel.m; sourceTree = "<group>"; };
+		31171903904C6BE18AE4E4A2 /* EBCodexViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBCodexViewController.m; sourceTree = "<group>"; };
+		33AF40DFE1A1484705A2DE4D /* eco_conservation.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = eco_conservation.c; sourceTree = "<group>"; };
+		340FAC2AAD58DA852A35B83C /* eco_world.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = eco_world.c; sourceTree = "<group>"; };
+		34718C4C810C3E730D34CFDA /* EBBottleDetailViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBBottleDetailViewController.m; sourceTree = "<group>"; };
+		3694316C2C1D685FAE834CED /* EBClockServiceTests.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBClockServiceTests.m; sourceTree = "<group>"; };
+		37416978DFD4B405D4E4D941 /* EBBottleDetailViewModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBBottleDetailViewModel.m; sourceTree = "<group>"; };
+		37BFBA327BA13C4D672E4354 /* EBCodexViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBCodexViewController.h; sourceTree = "<group>"; };
+		38F9390BF456EEEAD6039E67 /* EBBottleStoreProtocol.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleStoreProtocol.h; sourceTree = "<group>"; };
+		39B6EB92A951FCA899D34F55 /* EBTwinBottleViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBTwinBottleViewController.m; sourceTree = "<group>"; };
+		3F5BE2CCA066ADE8D84075C4 /* EBBottleRecord.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBBottleRecord.m; sourceTree = "<group>"; };
+		3F8848105148CA6A13E875E2 /* EBBottleSceneBuilder.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = EBBottleSceneBuilder.mm; sourceTree = "<group>"; };
+		41C4FDDD0DD82B731E822BC7 /* EBSpringtailSystem.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBSpringtailSystem.m; sourceTree = "<group>"; };
+		42696EDA77300710A63834BE /* EBOfflineSummary.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBOfflineSummary.m; sourceTree = "<group>"; };
+		44DAFB53489690D2FE0DCD90 /* EBSimulationEngineProtocol.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBSimulationEngineProtocol.h; sourceTree = "<group>"; };
+		46D32748DC8E17EF2FB631C9 /* CoreMotion.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMotion.framework; path = System/Library/Frameworks/CoreMotion.framework; sourceTree = SDKROOT; };
+		4811316DB5BD51ECEB11A407 /* eco_mold.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = eco_mold.c; sourceTree = "<group>"; };
+		4978E22231C4CA4A317C5513 /* eco_events.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = eco_events.c; sourceTree = "<group>"; };
+		4F4443FC24604B6CA7679231 /* EBBottleCameraController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBBottleCameraController.m; sourceTree = "<group>"; };
+		540339DDFA8394DA8D974BAA /* EBLabRadarChartView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBLabRadarChartView.m; sourceTree = "<group>"; };
+		599ED5686D0CAF6087D2E9B1 /* EBBottleSceneBuilder.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleSceneBuilder.h; sourceTree = "<group>"; };
+		5CADC2C4F032D1332ABD31BB /* CoreMedia.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMedia.framework; path = System/Library/Frameworks/CoreMedia.framework; sourceTree = SDKROOT; };
+		5F9FD8A888BACC5BE8BCFF78 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		61065CE57C50CA4E15B72625 /* EBEventNarrator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBEventNarrator.h; sourceTree = "<group>"; };
+		627D5C325A0142C63C9F58DF /* EBDebugChartView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBDebugChartView.m; sourceTree = "<group>"; };
+		62C028DDD22CF121D9676711 /* EBAutopsyViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBAutopsyViewController.m; sourceTree = "<group>"; };
+		66ECD3D0A8267ABC56AC169A /* EBLabStickyNoteView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBLabStickyNoteView.h; sourceTree = "<group>"; };
+		670D7FCD92C9E0692154E973 /* EBGameplayFlowTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = EBGameplayFlowTests.mm; sourceTree = "<group>"; };
+		671F696F5360D8DEAD7D2D8D /* EBShelfViewModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBShelfViewModel.h; sourceTree = "<group>"; };
+		6ACA6180C947DA529FAA3132 /* EBBottleStore.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleStore.h; sourceTree = "<group>"; };
+		6BA9DF60E2B7237208A6F8FD /* EBSimulationEngineTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = EBSimulationEngineTests.mm; sourceTree = "<group>"; };
+		6F628FBE53D7B3DDFED038A6 /* EcoBottle.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = EcoBottle.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6F90D4C2227BAD03148DD89E /* EBShelfViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBShelfViewController.h; sourceTree = "<group>"; };
+		71652A5155EFCA618524A887 /* EBRecipeCodeService.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBRecipeCodeService.m; sourceTree = "<group>"; };
+		765C9029FFB09FBB1C904ECD /* EBSoilAndMossNode.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = EBSoilAndMossNode.mm; sourceTree = "<group>"; };
+		7675703D3DEFCCD38B0F2C43 /* AVFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = AVFoundation.framework; path = System/Library/Frameworks/AVFoundation.framework; sourceTree = SDKROOT; };
+		779C64385E02A31360478B11 /* EBVisualMapper.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBVisualMapper.h; sourceTree = "<group>"; };
+		77C32BE989A155371F2D0689 /* EBJournalViewModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBJournalViewModel.m; sourceTree = "<group>"; };
+		79927D2255FBE75DA220FA7A /* EBCreationViewModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBCreationViewModel.h; sourceTree = "<group>"; };
+		7B52B1F3297455019C57E908 /* EBAppDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBAppDelegate.m; sourceTree = "<group>"; };
+		7BBDBA82EA4E8F3EBF40CCB2 /* EBRenderPipelineTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = EBRenderPipelineTests.mm; sourceTree = "<group>"; };
+		7BC3847A18DA533337C0D4F5 /* EBAutopsyViewModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBAutopsyViewModel.m; sourceTree = "<group>"; };
+		80ABF1520F7D59B1A98FABE9 /* EBBottleCameraController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleCameraController.h; sourceTree = "<group>"; };
+		834E192EECBF17CCB236E6B8 /* EBCodexViewModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBCodexViewModel.m; sourceTree = "<group>"; };
+		8CF6EF4D9079AE427572AC2A /* EBAutopsyService.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBAutopsyService.h; sourceTree = "<group>"; };
+		8F2676D329FD58535B03363C /* eco_rng.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = eco_rng.c; sourceTree = "<group>"; };
+		8F2C627337961E738848BA8D /* Metal.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Metal.framework; path = System/Library/Frameworks/Metal.framework; sourceTree = SDKROOT; };
+		8F67503BC9198EDAB625D7B0 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		8F857AA74C35F0986F02FF9D /* SceneKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SceneKit.framework; path = System/Library/Frameworks/SceneKit.framework; sourceTree = SDKROOT; };
+		8F915331A64317B5BC062A43 /* EBPlantGeometry.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBPlantGeometry.h; sourceTree = "<group>"; };
+		9083912C427A7228034D4DA3 /* EBAppCoordinator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBAppCoordinator.h; sourceTree = "<group>"; };
+		9806B9814A448CFAAB7F89CD /* EBShelfViewModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBShelfViewModel.m; sourceTree = "<group>"; };
+		9AC40439C4266D7E796329BD /* EBSpeciesRepository.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBSpeciesRepository.m; sourceTree = "<group>"; };
+		9BE9A086C2ABD858F1A5A3F1 /* EBProceduralTextures.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBProceduralTextures.h; sourceTree = "<group>"; };
+		9CDF18A904F91095AC2F2AD0 /* EBAppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBAppDelegate.h; sourceTree = "<group>"; };
+		9F6F64AA73BB06065205C996 /* EBSQLiteBottleRepository.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBSQLiteBottleRepository.m; sourceTree = "<group>"; };
+		A0B97162054291F506D8338E /* EBAmbientAudioService.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBAmbientAudioService.h; sourceTree = "<group>"; };
+		A0CC17291157ED57374E5684 /* EBBottleSceneViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleSceneViewController.h; sourceTree = "<group>"; };
+		A25BAD421A705978D42E3EC9 /* EBBottleRepositoryProtocol.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleRepositoryProtocol.h; sourceTree = "<group>"; };
+		A374E1A8BDE664FDABEBEF2A /* EBAmbientAudioService.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBAmbientAudioService.m; sourceTree = "<group>"; };
+		A3F8D6D16B0DF20BA1B84709 /* EBTwinBottleViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBTwinBottleViewController.h; sourceTree = "<group>"; };
+		A41E4029144951FDAD29E9C8 /* EBReplicationGuideRenderer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBReplicationGuideRenderer.m; sourceTree = "<group>"; };
+		A703BB3A3C999A49E3B2869E /* EBVisualState.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBVisualState.m; sourceTree = "<group>"; };
+		A92DA19B8FA189B345C2B754 /* EBAutopsyViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBAutopsyViewController.h; sourceTree = "<group>"; };
+		A9F325F088EECD08D99CB884 /* EBSpeciesRepository.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBSpeciesRepository.h; sourceTree = "<group>"; };
+		ABB3C0E43294D7BA4F996D0F /* eco_fauna.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = eco_fauna.c; sourceTree = "<group>"; };
+		AC165DDFAEEAB2E410FE1807 /* EBLabTheme.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBLabTheme.h; sourceTree = "<group>"; };
+		AC204C7BC769654E26CCDC41 /* eco_light.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = eco_light.c; sourceTree = "<group>"; };
+		AE4DC9B4620B1F53B8223952 /* EBDebugDashboardViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBDebugDashboardViewController.h; sourceTree = "<group>"; };
+		AFCC7D0EA993473D49485AB1 /* EBTwinBottleViewModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBTwinBottleViewModel.m; sourceTree = "<group>"; };
+		B0E30AF49681A3888A8711E3 /* EBSimulationEngine.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = EBSimulationEngine.mm; sourceTree = "<group>"; };
+		B3021F166F15C8F97B01BBB0 /* eco_plant.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = eco_plant.c; sourceTree = "<group>"; };
+		B308C2DCEBBCDFE24716E540 /* EBEcoEvent.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBEcoEvent.m; sourceTree = "<group>"; };
+		B644D0913E30CE27D3FCC10D /* eco_internal.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = eco_internal.h; sourceTree = "<group>"; };
+		B874150E91E0EBA67309FEED /* EBVisualMapper.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBVisualMapper.m; sourceTree = "<group>"; };
+		BE247862A875C1806DB62425 /* EBDatabaseMigrator.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBDatabaseMigrator.m; sourceTree = "<group>"; };
+		C405E6A5613DD8A3708F3FCB /* EcoBottleTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = EcoBottleTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C4B9E524291867204750B727 /* EBEcoEvent.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBEcoEvent.h; sourceTree = "<group>"; };
+		C4E299DF9831A785CE5CADD6 /* EBMoldTextureGenerator.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBMoldTextureGenerator.h; sourceTree = "<group>"; };
+		C77EE8F4E0A06AD5D74E540B /* CoreImage.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreImage.framework; path = System/Library/Frameworks/CoreImage.framework; sourceTree = SDKROOT; };
+		C796C4493AA66CEA1A5A444C /* EBAchievementService.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBAchievementService.h; sourceTree = "<group>"; };
+		C82ACA095DAAA922790A40F6 /* EBShelfViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBShelfViewController.m; sourceTree = "<group>"; };
+		C902ECBEC62B55981DEF0A61 /* EBSceneDelegate.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBSceneDelegate.m; sourceTree = "<group>"; };
+		C95B8D60610D933CEAA5D6E5 /* EBP6FeaturesTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = EBP6FeaturesTests.mm; sourceTree = "<group>"; };
+		CA70C36B6091D0F3925810D6 /* EBSimulationEngine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBSimulationEngine.h; sourceTree = "<group>"; };
+		CA80CBEF46F56020BDED8D53 /* data */ = {isa = PBXFileReference; lastKnownFileType = folder; name = data; path = ../EcoCore/data; sourceTree = SOURCE_ROOT; };
+		CBC4D120FD81CEDAE0C7CE81 /* EBBottleRecord.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleRecord.h; sourceTree = "<group>"; };
+		CC9474FB5FEE2B81AC82774F /* EBShaderModifiers.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBShaderModifiers.h; sourceTree = "<group>"; };
+		CE4C42FF9A45D896FE6CC187 /* EBJournalViewModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBJournalViewModel.h; sourceTree = "<group>"; };
+		CED091D9CC807EDCBB458FC2 /* EBAchievementService.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBAchievementService.m; sourceTree = "<group>"; };
+		D234C08C10689BC62B272B7E /* EBCreationViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBCreationViewController.m; sourceTree = "<group>"; };
+		D248F342951AF8F9A7041510 /* EBTimelapseExporter.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBTimelapseExporter.m; sourceTree = "<group>"; };
+		D347C71CEBD650152DF2573C /* EBDeskViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBDeskViewController.h; sourceTree = "<group>"; };
+		D37787EFD393C83B17DC13A4 /* EBSpringtailSystem.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBSpringtailSystem.h; sourceTree = "<group>"; };
+		D54A78DB5EA0D3000A9A8B7F /* EBMoldTextureGenerator.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = EBMoldTextureGenerator.mm; sourceTree = "<group>"; };
+		D5DD0456FC24F45CC443406D /* EBVisualState.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBVisualState.h; sourceTree = "<group>"; };
+		D85B4FC1C1BFD2319D13283C /* EBNavigationCoordinating.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBNavigationCoordinating.h; sourceTree = "<group>"; };
+		DCBB407A7871385894FE1437 /* EBDeskViewModel.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBDeskViewModel.m; sourceTree = "<group>"; };
+		DD7B52BAABCFE5B52F92BA9B /* EBPersistenceDeterminismTests.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = EBPersistenceDeterminismTests.mm; sourceTree = "<group>"; };
+		DF101B069028339F8E38C918 /* EBLabStickyNoteView.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBLabStickyNoteView.m; sourceTree = "<group>"; };
+		E06EB0799920B050F6BCBFB9 /* EBSceneDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBSceneDelegate.h; sourceTree = "<group>"; };
+		E203D51683CD654E448D155E /* EBSoilAndMossNode.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBSoilAndMossNode.h; sourceTree = "<group>"; };
+		E44F07BECD0CA01EF7901604 /* EBDebugDashboardViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBDebugDashboardViewController.m; sourceTree = "<group>"; };
+		E56A200AB17B90109A5AE5B7 /* EBServiceContainer.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBServiceContainer.h; sourceTree = "<group>"; };
+		E5AD63FCC2989E19581B08CD /* EBAppCoordinator.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBAppCoordinator.m; sourceTree = "<group>"; };
+		E7CE0ABE0E5CE4A7ADCE6307 /* EBDeskViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBDeskViewController.m; sourceTree = "<group>"; };
+		E81A50F73A86CB29090A4B4D /* CoreHaptics.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreHaptics.framework; path = System/Library/Frameworks/CoreHaptics.framework; sourceTree = SDKROOT; };
+		E9D7440ED64B3A0438E9A553 /* EBDeskViewModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBDeskViewModel.h; sourceTree = "<group>"; };
+		EC9611BF5E43C8C91F096D67 /* EBProceduralTextures.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBProceduralTextures.m; sourceTree = "<group>"; };
+		EDBFAFD29345A07DD9F36461 /* EBBottleDetailViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleDetailViewController.h; sourceTree = "<group>"; };
+		EEB13FB54089798A043CB982 /* EBSpecies.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBSpecies.m; sourceTree = "<group>"; };
+		F297599DD250F297D4110264 /* EBDebugChartView.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBDebugChartView.h; sourceTree = "<group>"; };
+		F6B8970F17363AB088FB7A14 /* EBOfflineSummary.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBOfflineSummary.h; sourceTree = "<group>"; };
+		FA6ED0053759D15C1237F780 /* EBBottleDetailViewModel.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleDetailViewModel.h; sourceTree = "<group>"; };
+		FB825EAA3E9BD3DF80BACF47 /* EBShaderModifiers.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBShaderModifiers.m; sourceTree = "<group>"; };
+		FCF27BF267F6907B0934B72F /* CoreVideo.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreVideo.framework; path = System/Library/Frameworks/CoreVideo.framework; sourceTree = SDKROOT; };
+		FE2AB5105DFB650B34CA0A1B /* EBClockService.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBClockService.h; sourceTree = "<group>"; };
+		FF8115EA3B84C223253FDB1F /* eco_air.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = eco_air.c; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		73EC1110A09964F3B9650361 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1107D34F5E3FE62F2B94B1DD /* libsqlite3.tbd in Frameworks */,
+				328390F29ED6E7FFB721A292 /* SceneKit.framework in Frameworks */,
+				6E7A00D68F7808165B37F473 /* Metal.framework in Frameworks */,
+				CB492A26E5DF7183F3870C6F /* CoreMotion.framework in Frameworks */,
+				53FD6EDFE7E42E775CD10FAC /* CoreHaptics.framework in Frameworks */,
+				3B341CA2A246166A4C423466 /* AVFoundation.framework in Frameworks */,
+				17906C4983E2B5C79C8B49F0 /* CoreMedia.framework in Frameworks */,
+				7637D423115A68BD868DFECD /* CoreVideo.framework in Frameworks */,
+				3DCCECCA840912D1EA6CA027 /* CoreImage.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7520FE5E2A815BF78DA754B2 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF456ECA50C6025303BA5CDA /* SceneKit.framework in Frameworks */,
+				9CA4D2069A0CB6F5C328640E /* Metal.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0545061E1FACD0E0642B13B8 /* EcoCore */ = {
+			isa = PBXGroup;
+			children = (
+				CA80CBEF46F56020BDED8D53 /* data */,
+				D1608E22EC334238D30AED4B /* src */,
+			);
+			path = EcoCore;
+			sourceTree = "<group>";
+		};
+		069313FC065C963D6185DC00 /* Desk */ = {
+			isa = PBXGroup;
+			children = (
+				D347C71CEBD650152DF2573C /* EBDeskViewController.h */,
+				E7CE0ABE0E5CE4A7ADCE6307 /* EBDeskViewController.m */,
+				E9D7440ED64B3A0438E9A553 /* EBDeskViewModel.h */,
+				DCBB407A7871385894FE1437 /* EBDeskViewModel.m */,
+			);
+			path = Desk;
+			sourceTree = "<group>";
+		};
+		09843E19ABE0B04375A9648B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				6F628FBE53D7B3DDFED038A6 /* EcoBottle.app */,
+				C405E6A5613DD8A3708F3FCB /* EcoBottleTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		0991A51E5FCA243D6F8A26D9 /* Modules */ = {
+			isa = PBXGroup;
+			children = (
+				6492C93182F43DEE1E9F6236 /* Autopsy */,
+				3DB3461E57766ED3FFD7B9E4 /* Codex */,
+				68164C745A73FD4DE168D6B5 /* Common */,
+				1E4E36F97814A0F5EC3D77BE /* Creation */,
+				31875FCAFA3384C1D21596F0 /* Debug */,
+				069313FC065C963D6185DC00 /* Desk */,
+				DC046F734616D9AFA3181620 /* Detail */,
+				664E0236B6BD4B3C47014640 /* Journal */,
+				5FBF65F91A53B03E19000E74 /* Scene */,
+				7883D36BBEB388F0026C57AA /* Shelf */,
+				4DB647AD83F5B0F752FC2A88 /* Twin */,
+			);
+			path = Modules;
+			sourceTree = "<group>";
+		};
+		1E4E36F97814A0F5EC3D77BE /* Creation */ = {
+			isa = PBXGroup;
+			children = (
+				07F737DB77DB1620FF041B3B /* EBCreationViewController.h */,
+				D234C08C10689BC62B272B7E /* EBCreationViewController.m */,
+				79927D2255FBE75DA220FA7A /* EBCreationViewModel.h */,
+				307816C3E7DB17A992D08715 /* EBCreationViewModel.m */,
+			);
+			path = Creation;
+			sourceTree = "<group>";
+		};
+		31875FCAFA3384C1D21596F0 /* Debug */ = {
+			isa = PBXGroup;
+			children = (
+				F297599DD250F297D4110264 /* EBDebugChartView.h */,
+				627D5C325A0142C63C9F58DF /* EBDebugChartView.m */,
+				AE4DC9B4620B1F53B8223952 /* EBDebugDashboardViewController.h */,
+				E44F07BECD0CA01EF7901604 /* EBDebugDashboardViewController.m */,
+			);
+			path = Debug;
+			sourceTree = "<group>";
+		};
+		37559F2F8B7C453A9E3E1E95 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				7675703D3DEFCCD38B0F2C43 /* AVFoundation.framework */,
+				E81A50F73A86CB29090A4B4D /* CoreHaptics.framework */,
+				C77EE8F4E0A06AD5D74E540B /* CoreImage.framework */,
+				5CADC2C4F032D1332ABD31BB /* CoreMedia.framework */,
+				46D32748DC8E17EF2FB631C9 /* CoreMotion.framework */,
+				FCF27BF267F6907B0934B72F /* CoreVideo.framework */,
+				09A92F86603F413BCF990A33 /* libsqlite3.tbd */,
+				8F2C627337961E738848BA8D /* Metal.framework */,
+				8F857AA74C35F0986F02FF9D /* SceneKit.framework */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		378FA417A37AFF4935086743 /* EcoBottleTests */ = {
+			isa = PBXGroup;
+			children = (
+				3694316C2C1D685FAE834CED /* EBClockServiceTests.m */,
+				670D7FCD92C9E0692154E973 /* EBGameplayFlowTests.mm */,
+				C95B8D60610D933CEAA5D6E5 /* EBP6FeaturesTests.mm */,
+				DD7B52BAABCFE5B52F92BA9B /* EBPersistenceDeterminismTests.mm */,
+				7BBDBA82EA4E8F3EBF40CCB2 /* EBRenderPipelineTests.mm */,
+				6BA9DF60E2B7237208A6F8FD /* EBSimulationEngineTests.mm */,
+			);
+			path = EcoBottleTests;
+			sourceTree = "<group>";
+		};
+		3DB3461E57766ED3FFD7B9E4 /* Codex */ = {
+			isa = PBXGroup;
+			children = (
+				37BFBA327BA13C4D672E4354 /* EBCodexViewController.h */,
+				31171903904C6BE18AE4E4A2 /* EBCodexViewController.m */,
+				2879841127CB0B7DB077A464 /* EBCodexViewModel.h */,
+				834E192EECBF17CCB236E6B8 /* EBCodexViewModel.m */,
+			);
+			path = Codex;
+			sourceTree = "<group>";
+		};
+		4DB647AD83F5B0F752FC2A88 /* Twin */ = {
+			isa = PBXGroup;
+			children = (
+				A3F8D6D16B0DF20BA1B84709 /* EBTwinBottleViewController.h */,
+				39B6EB92A951FCA899D34F55 /* EBTwinBottleViewController.m */,
+				153F660DA7133E9A41BA44A6 /* EBTwinBottleViewModel.h */,
+				AFCC7D0EA993473D49485AB1 /* EBTwinBottleViewModel.m */,
+			);
+			path = Twin;
+			sourceTree = "<group>";
+		};
+		504B318EBD20CCF2C34960FF /* Protocols */ = {
+			isa = PBXGroup;
+			children = (
+				A25BAD421A705978D42E3EC9 /* EBBottleRepositoryProtocol.h */,
+				38F9390BF456EEEAD6039E67 /* EBBottleStoreProtocol.h */,
+				305C5DF5281CB995832D9DC2 /* EBClockProtocol.h */,
+				44DAFB53489690D2FE0DCD90 /* EBSimulationEngineProtocol.h */,
+			);
+			path = Protocols;
+			sourceTree = "<group>";
+		};
+		5FBF65F91A53B03E19000E74 /* Scene */ = {
+			isa = PBXGroup;
+			children = (
+				A0CC17291157ED57374E5684 /* EBBottleSceneViewController.h */,
+				006F0524AEFBE22D860E79B3 /* EBBottleSceneViewController.m */,
+			);
+			path = Scene;
+			sourceTree = "<group>";
+		};
+		6492C93182F43DEE1E9F6236 /* Autopsy */ = {
+			isa = PBXGroup;
+			children = (
+				A92DA19B8FA189B345C2B754 /* EBAutopsyViewController.h */,
+				62C028DDD22CF121D9676711 /* EBAutopsyViewController.m */,
+				1CE650F77D3C3622A6EBB13E /* EBAutopsyViewModel.h */,
+				7BC3847A18DA533337C0D4F5 /* EBAutopsyViewModel.m */,
+			);
+			path = Autopsy;
+			sourceTree = "<group>";
+		};
+		664E0236B6BD4B3C47014640 /* Journal */ = {
+			isa = PBXGroup;
+			children = (
+				068C74CA14263CDC25837297 /* EBJournalViewController.h */,
+				294FFF5099FC84E4874D1568 /* EBJournalViewController.m */,
+				CE4C42FF9A45D896FE6CC187 /* EBJournalViewModel.h */,
+				77C32BE989A155371F2D0689 /* EBJournalViewModel.m */,
+			);
+			path = Journal;
+			sourceTree = "<group>";
+		};
+		68164C745A73FD4DE168D6B5 /* Common */ = {
+			isa = PBXGroup;
+			children = (
+				1B087EE3C2F7ED74A8330BBD /* EBLabRadarChartView.h */,
+				540339DDFA8394DA8D974BAA /* EBLabRadarChartView.m */,
+				66ECD3D0A8267ABC56AC169A /* EBLabStickyNoteView.h */,
+				DF101B069028339F8E38C918 /* EBLabStickyNoteView.m */,
+				AC165DDFAEEAB2E410FE1807 /* EBLabTheme.h */,
+				232BA5ED0B1E6D59DD4467F7 /* EBLabTheme.m */,
+				D85B4FC1C1BFD2319D13283C /* EBNavigationCoordinating.h */,
+			);
+			path = Common;
+			sourceTree = "<group>";
+		};
+		6ABB2F68050F44D9BF71B55F = {
+			isa = PBXGroup;
+			children = (
+				924C8EEFF7FAA69EF105B123 /* EcoBottle */,
+				AD3CB924571C848C8A7B4E2B /* EcoBottle */,
+				378FA417A37AFF4935086743 /* EcoBottleTests */,
+				37559F2F8B7C453A9E3E1E95 /* Frameworks */,
+				09843E19ABE0B04375A9648B /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7883D36BBEB388F0026C57AA /* Shelf */ = {
+			isa = PBXGroup;
+			children = (
+				6F90D4C2227BAD03148DD89E /* EBShelfViewController.h */,
+				C82ACA095DAAA922790A40F6 /* EBShelfViewController.m */,
+				671F696F5360D8DEAD7D2D8D /* EBShelfViewModel.h */,
+				9806B9814A448CFAAB7F89CD /* EBShelfViewModel.m */,
+			);
+			path = Shelf;
+			sourceTree = "<group>";
+		};
+		823716FE0F947D07DF7F7311 /* Data */ = {
+			isa = PBXGroup;
+			children = (
+				02B42E0EB66E0A050BBCA912 /* EBDatabaseMigrator.h */,
+				BE247862A875C1806DB62425 /* EBDatabaseMigrator.m */,
+				A9F325F088EECD08D99CB884 /* EBSpeciesRepository.h */,
+				9AC40439C4266D7E796329BD /* EBSpeciesRepository.m */,
+				298DDE2B5B6A7B5E356A3DB7 /* EBSQLiteBottleRepository.h */,
+				9F6F64AA73BB06065205C996 /* EBSQLiteBottleRepository.m */,
+			);
+			path = Data;
+			sourceTree = "<group>";
+		};
+		8BB66753A846E43B35A8F004 /* Bridge */ = {
+			isa = PBXGroup;
+			children = (
+				CA70C36B6091D0F3925810D6 /* EBSimulationEngine.h */,
+				B0E30AF49681A3888A8711E3 /* EBSimulationEngine.mm */,
+			);
+			path = Bridge;
+			sourceTree = "<group>";
+		};
+		8CF1060918246A5594E8D46A /* Shaders */ = {
+			isa = PBXGroup;
+			children = (
+				CC9474FB5FEE2B81AC82774F /* EBShaderModifiers.h */,
+				FB825EAA3E9BD3DF80BACF47 /* EBShaderModifiers.m */,
+			);
+			path = Shaders;
+			sourceTree = "<group>";
+		};
+		924C8EEFF7FAA69EF105B123 /* EcoBottle */ = {
+			isa = PBXGroup;
+			children = (
+				8F67503BC9198EDAB625D7B0 /* Info.plist */,
+				B7E047ED8737129F8C48F223 /* App */,
+				8BB66753A846E43B35A8F004 /* Bridge */,
+				823716FE0F947D07DF7F7311 /* Data */,
+				D93E02789A34D1928510BDA1 /* Domain */,
+				0991A51E5FCA243D6F8A26D9 /* Modules */,
+				DA83730D2A52D0E559E69E81 /* Render */,
+				9C7F9C09E65F50A8B5D1E905 /* Services */,
+			);
+			path = EcoBottle;
+			sourceTree = "<group>";
+		};
+		9C7F9C09E65F50A8B5D1E905 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				C796C4493AA66CEA1A5A444C /* EBAchievementService.h */,
+				CED091D9CC807EDCBB458FC2 /* EBAchievementService.m */,
+				A0B97162054291F506D8338E /* EBAmbientAudioService.h */,
+				A374E1A8BDE664FDABEBEF2A /* EBAmbientAudioService.m */,
+				8CF6EF4D9079AE427572AC2A /* EBAutopsyService.h */,
+				0387CF1E01F55D499F58D82E /* EBAutopsyService.m */,
+				6ACA6180C947DA529FAA3132 /* EBBottleStore.h */,
+				11EC56E743F9C1E73A7D9DCC /* EBBottleStore.m */,
+				FE2AB5105DFB650B34CA0A1B /* EBClockService.h */,
+				2815E64A8339F2CEBDB09A47 /* EBClockService.m */,
+				61065CE57C50CA4E15B72625 /* EBEventNarrator.h */,
+				109048F560FDAB3D979DF3D3 /* EBEventNarrator.m */,
+				14417B0AE4FE8A0FE4482FF6 /* EBRecipeCodeService.h */,
+				71652A5155EFCA618524A887 /* EBRecipeCodeService.m */,
+				17757B3B4A984DD6F564F8B6 /* EBReplicationGuideRenderer.h */,
+				A41E4029144951FDAD29E9C8 /* EBReplicationGuideRenderer.m */,
+				2B374BE9BB891C85ABCF037F /* EBTimelapseExporter.h */,
+				D248F342951AF8F9A7041510 /* EBTimelapseExporter.m */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		AD3CB924571C848C8A7B4E2B /* EcoBottle */ = {
+			isa = PBXGroup;
+			children = (
+				0545061E1FACD0E0642B13B8 /* EcoCore */,
+			);
+			name = EcoBottle;
+			path = ..;
+			sourceTree = "<group>";
+		};
+		B7E047ED8737129F8C48F223 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				9083912C427A7228034D4DA3 /* EBAppCoordinator.h */,
+				E5AD63FCC2989E19581B08CD /* EBAppCoordinator.m */,
+				9CDF18A904F91095AC2F2AD0 /* EBAppDelegate.h */,
+				7B52B1F3297455019C57E908 /* EBAppDelegate.m */,
+				E06EB0799920B050F6BCBFB9 /* EBSceneDelegate.h */,
+				C902ECBEC62B55981DEF0A61 /* EBSceneDelegate.m */,
+				E56A200AB17B90109A5AE5B7 /* EBServiceContainer.h */,
+				11E2DEFB3A1FF6EA21987F06 /* EBServiceContainer.m */,
+				5F9FD8A888BACC5BE8BCFF78 /* main.m */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		D1608E22EC334238D30AED4B /* src */ = {
+			isa = PBXGroup;
+			children = (
+				FF8115EA3B84C223253FDB1F /* eco_air.c */,
+				33AF40DFE1A1484705A2DE4D /* eco_conservation.c */,
+				4978E22231C4CA4A317C5513 /* eco_events.c */,
+				ABB3C0E43294D7BA4F996D0F /* eco_fauna.c */,
+				B644D0913E30CE27D3FCC10D /* eco_internal.h */,
+				AC204C7BC769654E26CCDC41 /* eco_light.c */,
+				4811316DB5BD51ECEB11A407 /* eco_mold.c */,
+				B3021F166F15C8F97B01BBB0 /* eco_plant.c */,
+				8F2676D329FD58535B03363C /* eco_rng.c */,
+				0F65094DDF433F8382C22FD1 /* eco_soil.c */,
+				340FAC2AAD58DA852A35B83C /* eco_world.c */,
+			);
+			path = src;
+			sourceTree = "<group>";
+		};
+		D690E1F7F7DBFD12B55B4F49 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				00CCD02BE8EF28F17D0AD95C /* EBBottleConfig.h */,
+				1CA05B1C2DE50EAD9655C681 /* EBBottleConfig.m */,
+				CBC4D120FD81CEDAE0C7CE81 /* EBBottleRecord.h */,
+				3F5BE2CCA066ADE8D84075C4 /* EBBottleRecord.m */,
+				06513C19D6B702E8832C7775 /* EBBottleSnapshot.h */,
+				0D6FAE875867AF943A9A370C /* EBBottleSnapshot.m */,
+				C4B9E524291867204750B727 /* EBEcoEvent.h */,
+				B308C2DCEBBCDFE24716E540 /* EBEcoEvent.m */,
+				F6B8970F17363AB088FB7A14 /* EBOfflineSummary.h */,
+				42696EDA77300710A63834BE /* EBOfflineSummary.m */,
+				22BE2D06B7FA34FF2811E7A4 /* EBSpecies.h */,
+				EEB13FB54089798A043CB982 /* EBSpecies.m */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		D93E02789A34D1928510BDA1 /* Domain */ = {
+			isa = PBXGroup;
+			children = (
+				D690E1F7F7DBFD12B55B4F49 /* Models */,
+				504B318EBD20CCF2C34960FF /* Protocols */,
+			);
+			path = Domain;
+			sourceTree = "<group>";
+		};
+		DA83730D2A52D0E559E69E81 /* Render */ = {
+			isa = PBXGroup;
+			children = (
+				80ABF1520F7D59B1A98FABE9 /* EBBottleCameraController.h */,
+				4F4443FC24604B6CA7679231 /* EBBottleCameraController.m */,
+				599ED5686D0CAF6087D2E9B1 /* EBBottleSceneBuilder.h */,
+				3F8848105148CA6A13E875E2 /* EBBottleSceneBuilder.mm */,
+				C4E299DF9831A785CE5CADD6 /* EBMoldTextureGenerator.h */,
+				D54A78DB5EA0D3000A9A8B7F /* EBMoldTextureGenerator.mm */,
+				8F915331A64317B5BC062A43 /* EBPlantGeometry.h */,
+				0E101BA969866EADE1D94034 /* EBPlantGeometry.m */,
+				9BE9A086C2ABD858F1A5A3F1 /* EBProceduralTextures.h */,
+				EC9611BF5E43C8C91F096D67 /* EBProceduralTextures.m */,
+				E203D51683CD654E448D155E /* EBSoilAndMossNode.h */,
+				765C9029FFB09FBB1C904ECD /* EBSoilAndMossNode.mm */,
+				D37787EFD393C83B17DC13A4 /* EBSpringtailSystem.h */,
+				41C4FDDD0DD82B731E822BC7 /* EBSpringtailSystem.m */,
+				779C64385E02A31360478B11 /* EBVisualMapper.h */,
+				B874150E91E0EBA67309FEED /* EBVisualMapper.m */,
+				D5DD0456FC24F45CC443406D /* EBVisualState.h */,
+				A703BB3A3C999A49E3B2869E /* EBVisualState.m */,
+				8CF1060918246A5594E8D46A /* Shaders */,
+			);
+			path = Render;
+			sourceTree = "<group>";
+		};
+		DC046F734616D9AFA3181620 /* Detail */ = {
+			isa = PBXGroup;
+			children = (
+				EDBFAFD29345A07DD9F36461 /* EBBottleDetailViewController.h */,
+				34718C4C810C3E730D34CFDA /* EBBottleDetailViewController.m */,
+				FA6ED0053759D15C1237F780 /* EBBottleDetailViewModel.h */,
+				37416978DFD4B405D4E4D941 /* EBBottleDetailViewModel.m */,
+			);
+			path = Detail;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		D096CFE439BF2F22EF1DF065 /* EcoBottle */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9A6EE30D7F30EAB990369D91 /* Build configuration list for PBXNativeTarget "EcoBottle" */;
+			buildPhases = (
+				2C0F73B9EDAC208282FF2434 /* Sources */,
+				F8492B4BDE854BBF0783FF67 /* Resources */,
+				73EC1110A09964F3B9650361 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = EcoBottle;
+			packageProductDependencies = (
+			);
+			productName = EcoBottle;
+			productReference = 6F628FBE53D7B3DDFED038A6 /* EcoBottle.app */;
+			productType = "com.apple.product-type.application";
+		};
+		EE223A464B13936CD540FA18 /* EcoBottleTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 428DBC491C9BA6492AE08799 /* Build configuration list for PBXNativeTarget "EcoBottleTests" */;
+			buildPhases = (
+				C4BD1F8001F6F5CB33AFADA8 /* Sources */,
+				7520FE5E2A815BF78DA754B2 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8DC7D5FCB3358AA84CF88C62 /* PBXTargetDependency */,
+			);
+			name = EcoBottleTests;
+			packageProductDependencies = (
+			);
+			productName = EcoBottleTests;
+			productReference = C405E6A5613DD8A3708F3FCB /* EcoBottleTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		DECB0CB4F0AD2EB65D94A249 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					D096CFE439BF2F22EF1DF065 = {
+						DevelopmentTeam = HARZ7VTA2J;
+						ProvisioningStyle = Automatic;
+					};
+					EE223A464B13936CD540FA18 = {
+						DevelopmentTeam = HARZ7VTA2J;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 5BA8FE439FC3CE7A3867747B /* Build configuration list for PBXProject "EcoBottle" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 6ABB2F68050F44D9BF71B55F;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D096CFE439BF2F22EF1DF065 /* EcoBottle */,
+				EE223A464B13936CD540FA18 /* EcoBottleTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F8492B4BDE854BBF0783FF67 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2C759D3A0C4DE6553ED90BCD /* data in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2C0F73B9EDAC208282FF2434 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9E42F8FBCA9430307CE0EF25 /* EBAchievementService.m in Sources */,
+				91C07533C7F172FF51E8EC55 /* EBAmbientAudioService.m in Sources */,
+				41F7314F4F5AF0B56B042F68 /* EBAppCoordinator.m in Sources */,
+				B62AE383B3BABE8F541C72D9 /* EBAppDelegate.m in Sources */,
+				908036C9075844FD85FD551E /* EBAutopsyService.m in Sources */,
+				D1E807741559D570D536A474 /* EBAutopsyViewController.m in Sources */,
+				07FBF6F091F199B0DD14A246 /* EBAutopsyViewModel.m in Sources */,
+				BDC405D5B36248DFBB5D0C33 /* EBBottleCameraController.m in Sources */,
+				79C1D6CFE51225F3CD2AD8F6 /* EBBottleConfig.m in Sources */,
+				6FF821B5D5510E55E82D331C /* EBBottleDetailViewController.m in Sources */,
+				FAE64856334EA84CB5D0B61E /* EBBottleDetailViewModel.m in Sources */,
+				E1FAE6A1922C80703F9EA080 /* EBBottleRecord.m in Sources */,
+				F1B8762B7094BE950F9B345E /* EBBottleSceneBuilder.mm in Sources */,
+				A30D06215AF50163EEE48B43 /* EBBottleSceneViewController.m in Sources */,
+				09D236A05778949AFE264498 /* EBBottleSnapshot.m in Sources */,
+				97EF4C09505F8A2DEEB8D3E1 /* EBBottleStore.m in Sources */,
+				36D492FB6A11A7E6C3E454E9 /* EBClockService.m in Sources */,
+				3A259FB87C1EEE11C7B6F733 /* EBCodexViewController.m in Sources */,
+				77C5023E1F331DC456D556A3 /* EBCodexViewModel.m in Sources */,
+				E2488BB534C15A193C9C825F /* EBCreationViewController.m in Sources */,
+				2ACE21D4CED7DD04A556BA45 /* EBCreationViewModel.m in Sources */,
+				E77302D97997BC287E60D249 /* EBDatabaseMigrator.m in Sources */,
+				AAF9EE04C76683B8F24B985E /* EBDebugChartView.m in Sources */,
+				5B314247C6A9D72D9BBDFEA5 /* EBDebugDashboardViewController.m in Sources */,
+				0535BE5222046E335E25BB23 /* EBDeskViewController.m in Sources */,
+				4C05F2FB94234C3E135B374C /* EBDeskViewModel.m in Sources */,
+				3A40F9B89318AD021612B6DC /* EBEcoEvent.m in Sources */,
+				FE5D30D6AA4ABEE9D5BF8048 /* EBEventNarrator.m in Sources */,
+				0307F495AE3314AC435AEE2D /* EBJournalViewController.m in Sources */,
+				1789EC88B5262D785C96F66D /* EBJournalViewModel.m in Sources */,
+				4A65B08D7E8B3EF71624DDE6 /* EBLabRadarChartView.m in Sources */,
+				B6DA57BD710316C8D50ED8A3 /* EBLabStickyNoteView.m in Sources */,
+				53248D4DAF9E474A332603F9 /* EBLabTheme.m in Sources */,
+				D9803D894850AAAAE6003ED1 /* EBMoldTextureGenerator.mm in Sources */,
+				CDE86D536BE70F9B33D6C5ED /* EBOfflineSummary.m in Sources */,
+				A4C6B080721DA310B55FFD05 /* EBPlantGeometry.m in Sources */,
+				6DCAE349BCF83E86552E3A7B /* EBProceduralTextures.m in Sources */,
+				D3FC2AD2FA47734F96EF56D0 /* EBRecipeCodeService.m in Sources */,
+				B4840374AC1678E738D62A57 /* EBReplicationGuideRenderer.m in Sources */,
+				A54A43A0E375812D87289486 /* EBSQLiteBottleRepository.m in Sources */,
+				E78DB10D73C3CC69EE8781EB /* EBSceneDelegate.m in Sources */,
+				F00BD7B5CDF030DB660E8442 /* EBServiceContainer.m in Sources */,
+				9EC2C4DD0F1867D57A5477D2 /* EBShaderModifiers.m in Sources */,
+				6BABB92A0E42D05E798C42B5 /* EBShelfViewController.m in Sources */,
+				5480A66A22C99F060DAAA96E /* EBShelfViewModel.m in Sources */,
+				8AE8866E0A29BBD41730A9CF /* EBSimulationEngine.mm in Sources */,
+				6612C25B49628FB7C2F99F6C /* EBSoilAndMossNode.mm in Sources */,
+				A0D7FB5F57721EE4A0C77413 /* EBSpecies.m in Sources */,
+				76F36E7DC3F488076E7FCD66 /* EBSpeciesRepository.m in Sources */,
+				62E9C7EF2408F9EBA72785AF /* EBSpringtailSystem.m in Sources */,
+				42011157C8712B9220F104DA /* EBTimelapseExporter.m in Sources */,
+				1130AB5ABD9062E9EAC12FFB /* EBTwinBottleViewController.m in Sources */,
+				7FCE8EFC470541698020173A /* EBTwinBottleViewModel.m in Sources */,
+				855877C2104CFD3AEAFE1E0A /* EBVisualMapper.m in Sources */,
+				B6D5FB16D5E66C939E048F6E /* EBVisualState.m in Sources */,
+				A41DA840B4AE0161F7EE4B9D /* eco_air.c in Sources */,
+				EE6FDBC7B8CB4B2E8C181EBC /* eco_conservation.c in Sources */,
+				2231176FB4799A085BF016A7 /* eco_events.c in Sources */,
+				E562BB499B3F8B90E592EF20 /* eco_fauna.c in Sources */,
+				9158399BB6A4B92CDE574CA9 /* eco_light.c in Sources */,
+				7AD933586B54723F963CF8A0 /* eco_mold.c in Sources */,
+				F5FC398ADFED717343899BE7 /* eco_plant.c in Sources */,
+				EEB1D6D28E8684D3EE4F166F /* eco_rng.c in Sources */,
+				E1010CADE0553F2D1BBC8666 /* eco_soil.c in Sources */,
+				23FED6B62CB0BE35BC56D55A /* eco_world.c in Sources */,
+				56D347078EFF4205DD3BA850 /* main.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C4BD1F8001F6F5CB33AFADA8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E20040BACFB43E5703CDCB5E /* EBClockServiceTests.m in Sources */,
+				7AF2EB83A5B2113980FDC073 /* EBGameplayFlowTests.mm in Sources */,
+				C3276C11C50442CC8E50DC4A /* EBP6FeaturesTests.mm in Sources */,
+				FEE39F12906DB8B178F1037F /* EBPersistenceDeterminismTests.mm in Sources */,
+				9B58F574895EBD047670F12E /* EBRenderPipelineTests.mm in Sources */,
+				255C1B46163D8762C4487C38 /* EBSimulationEngineTests.mm in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8DC7D5FCB3358AA84CF88C62 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D096CFE439BF2F22EF1DF065 /* EcoBottle */;
+			targetProxy = 35D68D4257946412DB024FCA /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		5700AEF1C3E8E76DA423F90F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/EcoBottle/**",
+					"$(SRCROOT)/../EcoCore/include",
+				);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dyyxs.ecobottle.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EcoBottle.app/EcoBottle";
+			};
+			name = Debug;
+		};
+		9AF43503FCA09A3420AAC04B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_C_LANGUAGE_STANDARD = c11;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = HARZ7VTA2J;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		A8D9A7B2A2E2A6A2125BBDD6 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/EcoBottle/**",
+					"$(SRCROOT)/../EcoCore/include",
+				);
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dyyxs.ecobottle.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EcoBottle.app/EcoBottle";
+			};
+			name = Release;
+		};
+		B26BE9DB59DFA1B563B668E9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/EcoBottle/**",
+					"$(SRCROOT)/../EcoCore/include",
+					"$(SRCROOT)/../EcoCore/src",
+				);
+				INFOPLIST_FILE = EcoBottle/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dyyxs.ecobottle.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		C94C05E7997CFE4D51D38704 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				HEADER_SEARCH_PATHS = (
+					"$(SRCROOT)/EcoBottle/**",
+					"$(SRCROOT)/../EcoCore/include",
+					"$(SRCROOT)/../EcoCore/src",
+				);
+				INFOPLIST_FILE = EcoBottle/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.dyyxs.ecobottle.app;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		E7E4286437CE69B0D1FE1D73 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "c++17";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_C_LANGUAGE_STANDARD = c11;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = HARZ7VTA2J;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		428DBC491C9BA6492AE08799 /* Build configuration list for PBXNativeTarget "EcoBottleTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5700AEF1C3E8E76DA423F90F /* Debug */,
+				A8D9A7B2A2E2A6A2125BBDD6 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5BA8FE439FC3CE7A3867747B /* Build configuration list for PBXProject "EcoBottle" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E7E4286437CE69B0D1FE1D73 /* Debug */,
+				9AF43503FCA09A3420AAC04B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9A6EE30D7F30EAB990369D91 /* Build configuration list for PBXNativeTarget "EcoBottle" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C94C05E7997CFE4D51D38704 /* Debug */,
+				B26BE9DB59DFA1B563B668E9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = DECB0CB4F0AD2EB65D94A249 /* Project object */;
+}

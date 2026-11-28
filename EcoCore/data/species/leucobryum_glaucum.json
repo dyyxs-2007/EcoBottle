@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "id": "leucobryum_glaucum",
+  "species_code": 6,
+  "category": "moss",
+  "name_zh": "白发藓",
+  "name_en": "Pincushion Moss",
+  "scientific_name": "Leucobryum glaucum",
+  "params": {
+    "light_comp_umol_m2_s": 4.0,
+    "light_sat_umol_m2_s": 95.0,
+    "pmax_ref_umol_m2_s": 4.494,
+    "alpha_quantum_yield": 0.045,
+    "theta_curvature": 0.78,
+    "co2_comp_ppm": 52.0,
+    "co2_kc_ppm": 360.0,
+    "t_opt_c": 18.0,
+    "t_min_c": 1.0,
+    "t_max_c": 28.4,
+    "q10_resp": 1.85,
+    "r_maint_ref_per_day": 0.0103,
+    "growth_eff": 0.7,
+    "alloc_leaf": 0.82,
+    "alloc_stem": 0.13,
+    "alloc_root": 0.05,
+    "max_height_cm": 4.5,
+    "max_canopy_radius_cm": 8.0,
+    "sla_cm2_per_gC": 280.0,
+    "wfps_rot_threshold": 0.9,
+    "wfps_drought_threshold": 0.25,
+    "shade_tolerance": 0.92,
+    "n_demand_mg_per_gC": 12.0,
+    "litter_cn_ratio": 45.0,
+    "dpm_rpm_ratio": 0.65,
+    "stomatal_cond_max": 0.6,
+    "is_moss": true,
+    "is_trap_plant": false
+  },
+  "param_ranges": {
+    "pmax_ref_umol_m2_s": [
+      2.2,
+      5.0
+    ],
+    "t_max_c": [
+      27.0,
+      32.0
+    ],
+    "r_maint_ref_per_day": [
+      0.005,
+      0.012
+    ]
+  },
+  "to_tune": [
+    "pmax_ref_umol_m2_s",
+    "r_maint_ref_per_day",
+    "t_max_c"
+  ],
+  "sources": {
+    "bryophyte_physiology": "Proctor (2000) / Waite & Sack (2010): 垫状苔藓典型低光饱和点 (80-120 umol/m2/s)、低 Pmax、高耐阴与无真根特征（假根固着占 ~5%）",
+    "microclimate": "白发藓偏爱偏冷凉湿润环境，高于 29°C 呼吸显著耗损（待调参）"
+  }
+}

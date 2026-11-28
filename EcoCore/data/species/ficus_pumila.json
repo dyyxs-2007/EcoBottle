@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "id": "ficus_pumila",
+  "species_code": 5,
+  "category": "plant",
+  "name_zh": "薜荔（小叶）",
+  "name_en": "Creeping Fig",
+  "scientific_name": "Ficus pumila",
+  "params": {
+    "light_comp_umol_m2_s": 11.0,
+    "light_sat_umol_m2_s": 280.0,
+    "pmax_ref_umol_m2_s": 8.8,
+    "alpha_quantum_yield": 0.050,
+    "theta_curvature": 0.70,
+    "co2_comp_ppm": 45.0,
+    "co2_kc_ppm": 330.0,
+    "t_opt_c": 23.0,
+    "t_min_c": 6.0,
+    "t_max_c": 36.0,
+    "q10_resp": 1.95,
+    "r_maint_ref_per_day": 0.013,
+    "growth_eff": 0.74,
+    "alloc_leaf": 0.45,
+    "alloc_stem": 0.33,
+    "alloc_root": 0.22,
+    "max_height_cm": 28.0,
+    "max_canopy_radius_cm": 15.0,
+    "sla_cm2_per_gC": 290.0,
+    "wfps_rot_threshold": 0.82,
+    "wfps_drought_threshold": 0.24,
+    "shade_tolerance": 0.75,
+    "n_demand_mg_per_gC": 24.0,
+    "litter_cn_ratio": 32.0,
+    "dpm_rpm_ratio": 0.95,
+    "stomatal_cond_max": 0.32,
+    "is_moss": false,
+    "is_trap_plant": false
+  },
+  "param_ranges": {
+    "pmax_ref_umol_m2_s": [6.5, 11.5],
+    "alloc_stem": [0.25, 0.40],
+    "wfps_rot_threshold": [0.76, 0.88]
+  },
+  "to_tune": ["pmax_ref_umol_m2_s", "r_maint_ref_per_day"],
+  "sources": {
+    "horticulture_and_ecology": "桑科攀援木质藤本，生态适应幅宽（适温广、耐修剪、中度耐阴）；依据木质藤本茎分配特征设定 alloc_stem=0.33"
+  }
+}

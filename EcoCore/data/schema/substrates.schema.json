@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EcoBottle Substrates Specification",
+  "type": "object",
+  "required": ["schema_version", "substrates"],
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "substrates": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6
+    }
+  },
+  "substrate_required_fields": {
+    "id": { "type": "string" },
+    "substrate_code": { "type": "integer", "minimum": 0, "maximum": 5 },
+    "name_zh": { "type": "string" },
+    "name_en": { "type": "string" },
+    "params": {
+      "water_holding_capacity": { "type": "number", "minimum": 0.05, "maximum": 0.95 },
+      "porosity": { "type": "number", "minimum": 0.25, "maximum": 0.98 },
+      "bulk_density_g_per_cm3": { "type": "number", "minimum": 0.05, "maximum": 1.8 },
+      "initial_oc_gC_per_L": { "type": "number", "minimum": 0.0, "maximum": 120.0 },
+      "initial_dpm_frac": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+      "initial_rpm_frac": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+      "initial_bio_frac": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+      "initial_hum_frac": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+      "initial_microbial_activity": { "type": "number", "minimum": 0.01, "maximum": 1.0 },
+      "initial_mineral_n_mg_per_L": { "type": "number", "minimum": 0.0, "maximum": 500.0 },
+      "ph": { "type": "number", "minimum": 3.5, "maximum": 8.5 },
+      "drainage_rate": { "type": "number", "minimum": 0.05, "maximum": 1.0 }
+    }
+  }
+}

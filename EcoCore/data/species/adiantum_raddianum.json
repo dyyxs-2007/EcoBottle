@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "id": "adiantum_raddianum",
+  "species_code": 3,
+  "category": "plant",
+  "name_zh": "铁线蕨",
+  "name_en": "Delta Maidenhair Fern",
+  "scientific_name": "Adiantum raddianum",
+  "params": {
+    "light_comp_umol_m2_s": 7.0,
+    "light_sat_umol_m2_s": 170.0,
+    "pmax_ref_umol_m2_s": 8.662,
+    "alpha_quantum_yield": 0.056,
+    "theta_curvature": 0.74,
+    "co2_comp_ppm": 46.0,
+    "co2_kc_ppm": 330.0,
+    "t_opt_c": 20.5,
+    "t_min_c": 9.0,
+    "t_max_c": 30.0,
+    "q10_resp": 2.0,
+    "r_maint_ref_per_day": 0.014,
+    "growth_eff": 0.74,
+    "alloc_leaf": 0.54,
+    "alloc_stem": 0.16,
+    "alloc_root": 0.3,
+    "max_height_cm": 20.0,
+    "max_canopy_radius_cm": 12.0,
+    "sla_cm2_per_gC": 520.0,
+    "wfps_rot_threshold": 0.85,
+    "wfps_drought_threshold": 0.287,
+    "shade_tolerance": 0.86,
+    "n_demand_mg_per_gC": 22.0,
+    "litter_cn_ratio": 30.0,
+    "dpm_rpm_ratio": 1.1,
+    "stomatal_cond_max": 0.5,
+    "is_moss": false,
+    "is_trap_plant": false
+  },
+  "param_ranges": {
+    "pmax_ref_umol_m2_s": [
+      5.0,
+      9.0
+    ],
+    "sla_cm2_per_gC": [
+      420.0,
+      620.0
+    ],
+    "t_max_c": [
+      28.0,
+      33.0
+    ]
+  },
+  "to_tune": [
+    "pmax_ref_umol_m2_s",
+    "stomatal_cond_max",
+    "wfps_drought_threshold"
+  ],
+  "sources": {
+    "photosynthesis": "蕨类植物气体交换研究 (Tosens et al., 2016 New Phytologist): 薄叶片 SLA 较高、低光饱和点、气孔响应敏感",
+    "horticulture": "对干燥与高温极敏感，需稳定高湿与散射光"
+  }
+}

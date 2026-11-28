@@ -1,0 +1,4 @@
+Target dependency graph (2 targets)
+Target 'AllExcludingTests' in project 'Aggregate'
+➜ Explicit dependency on target 'EcoCaptureCLI-product' in project 'EcoCaptureCLI'
+Target 'EcoCaptureCLI-product' in project 'EcoCaptureCLI' (no dependencies)

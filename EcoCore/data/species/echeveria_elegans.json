@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "id": "echeveria_elegans",
+  "species_code": 8,
+  "category": "trap_plant",
+  "name_zh": "多肉（拟石莲属）",
+  "name_en": "Mexican Snowball Succulent",
+  "scientific_name": "Echeveria elegans",
+  "params": {
+    "light_comp_umol_m2_s": 55.0,
+    "light_sat_umol_m2_s": 750.0,
+    "pmax_ref_umol_m2_s": 6.5,
+    "alpha_quantum_yield": 0.036,
+    "theta_curvature": 0.65,
+    "co2_comp_ppm": 35.0,
+    "co2_kc_ppm": 280.0,
+    "t_opt_c": 24.0,
+    "t_min_c": 5.0,
+    "t_max_c": 38.0,
+    "q10_resp": 1.85,
+    "r_maint_ref_per_day": 0.011,
+    "growth_eff": 0.73,
+    "alloc_leaf": 0.62,
+    "alloc_stem": 0.14,
+    "alloc_root": 0.24,
+    "max_height_cm": 9.0,
+    "max_canopy_radius_cm": 8.0,
+    "sla_cm2_per_gC": 85.0,
+    "wfps_rot_threshold": 0.42,
+    "wfps_drought_threshold": 0.06,
+    "shade_tolerance": 0.15,
+    "n_demand_mg_per_gC": 12.0,
+    "litter_cn_ratio": 26.0,
+    "dpm_rpm_ratio": 2.1,
+    "stomatal_cond_max": 0.10,
+    "is_moss": false,
+    "is_trap_plant": true
+  },
+  "param_ranges": {
+    "light_comp_umol_m2_s": [40.0, 80.0],
+    "wfps_rot_threshold": [0.35, 0.50],
+    "sla_cm2_per_gC": [60.0, 110.0]
+  },
+  "to_tune": ["wfps_rot_threshold", "light_comp_umol_m2_s"],
+  "sources": {
+    "physiology": "CAM 景天科植物典型低 SLA (肉质厚叶 ~70-100 cm2/gC)、高光补偿点 (>40 umol/m2/s)、低气孔导度与极低耐涝阈值",
+    "design_role": "经典密闭生态瓶‘陷阱植物’：高湿与积水下必然触发烂根与灰霉螺旋"
+  }
+}

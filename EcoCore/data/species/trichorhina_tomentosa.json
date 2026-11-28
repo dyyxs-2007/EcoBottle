@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "trichorhina_tomentosa",
+  "species_code": 1,
+  "category": "animal",
+  "name_zh": "白鼠妇",
+  "name_en": "Dwarf White Isopod",
+  "scientific_name": "Trichorhina tomentosa",
+  "params": {
+    "t_opt_c": 24.0,
+    "t_min_c": 12.0,
+    "t_max_c": 34.0,
+    "rh_opt": 0.88,
+    "rh_min": 0.60,
+    "rh_max": 1.0,
+    "diet_mold_frac": 0.20,
+    "diet_litter_frac": 0.80,
+    "r_intrinsic_per_day": 0.045,
+    "o2_min_frac": 0.10,
+    "body_mass_mgC": 0.35,
+    "grazing_rate_mgC_per_ind_day": 0.18,
+    "assimilation_eff": 0.35,
+    "resp_rate_per_day": 0.055,
+    "carrying_capacity_per_L": 25.0
+  },
+  "param_ranges": {
+    "r_intrinsic_per_day": [0.025, 0.08],
+    "grazing_rate_mgC_per_ind_day": [0.10, 0.30],
+    "carrying_capacity_per_L": [12.0, 45.0]
+  },
+  "to_tune": ["r_intrinsic_per_day", "grazing_rate_mgC_per_ind_day", "carrying_capacity_per_L"],
+  "sources": {
+    "ecology": "孤雌生殖热带小型陆生等足类 (Zimmer, 2002): 专性腐食者，主要破碎植物枯落物并兼食部分菌丝",
+    "energetics": "单只碳生物量约 0.35 mgC，繁殖慢于跳虫但单只处理枯落物通量高（待调参）"
+  }
+}

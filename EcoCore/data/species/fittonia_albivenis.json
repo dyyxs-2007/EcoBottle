@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "id": "fittonia_albivenis",
+  "species_code": 0,
+  "category": "plant",
+  "name_zh": "网纹草",
+  "name_en": "Nerve Plant",
+  "scientific_name": "Fittonia albivenis",
+  "params": {
+    "light_comp_umol_m2_s": 8.0,
+    "light_sat_umol_m2_s": 160.0,
+    "pmax_ref_umol_m2_s": 8.53,
+    "alpha_quantum_yield": 0.055,
+    "theta_curvature": 0.72,
+    "co2_comp_ppm": 45.0,
+    "co2_kc_ppm": 320.0,
+    "t_opt_c": 23.0,
+    "t_min_c": 12.0,
+    "t_max_c": 34.0,
+    "q10_resp": 2.0,
+    "r_maint_ref_per_day": 0.0119,
+    "growth_eff": 0.75,
+    "alloc_leaf": 0.52,
+    "alloc_stem": 0.23,
+    "alloc_root": 0.25,
+    "max_height_cm": 14.0,
+    "max_canopy_radius_cm": 8.5,
+    "sla_cm2_per_gC": 420.0,
+    "wfps_rot_threshold": 0.8,
+    "wfps_drought_threshold": 0.28,
+    "shade_tolerance": 0.85,
+    "n_demand_mg_per_gC": 28.0,
+    "litter_cn_ratio": 24.0,
+    "dpm_rpm_ratio": 1.6,
+    "stomatal_cond_max": 0.35,
+    "is_moss": false,
+    "is_trap_plant": false
+  },
+  "param_ranges": {
+    "light_comp_umol_m2_s": [
+      5.0,
+      15.0
+    ],
+    "light_sat_umol_m2_s": [
+      120.0,
+      220.0
+    ],
+    "pmax_ref_umol_m2_s": [
+      5.0,
+      10.0
+    ],
+    "wfps_rot_threshold": [
+      0.78,
+      0.9
+    ],
+    "sla_cm2_per_gC": [
+      340.0,
+      500.0
+    ]
+  },
+  "to_tune": [
+    "pmax_ref_umol_m2_s",
+    "r_maint_ref_per_day",
+    "wfps_rot_threshold"
+  ],
+  "sources": {
+    "photosynthesis": "热带林下耐阴草本典型 C3 参数 (Chen et al., 室内观叶植物光响应综述: LCP 5-15, LSP 120-250 umol/m2/s)",
+    "temperature_water": "爵床科室内栽培园艺资料 (适温 20-26°C, 不耐 10°C 以下低温及重度干旱)",
+    "allocation_sla": "依据阴生草本高比叶面积 (~400 cm2/gC) 推断，标为待调参"
+  }
+}

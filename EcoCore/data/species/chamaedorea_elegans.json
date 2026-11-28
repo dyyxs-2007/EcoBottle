@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "id": "chamaedorea_elegans",
+  "species_code": 4,
+  "category": "plant",
+  "name_zh": "袖珍椰子",
+  "name_en": "Parlor Palm",
+  "scientific_name": "Chamaedorea elegans",
+  "params": {
+    "light_comp_umol_m2_s": 10.0,
+    "light_sat_umol_m2_s": 220.0,
+    "pmax_ref_umol_m2_s": 6.2,
+    "alpha_quantum_yield": 0.048,
+    "theta_curvature": 0.70,
+    "co2_comp_ppm": 45.0,
+    "co2_kc_ppm": 340.0,
+    "t_opt_c": 23.5,
+    "t_min_c": 11.0,
+    "t_max_c": 35.0,
+    "q10_resp": 1.9,
+    "r_maint_ref_per_day": 0.010,
+    "growth_eff": 0.72,
+    "alloc_leaf": 0.42,
+    "alloc_stem": 0.30,
+    "alloc_root": 0.28,
+    "max_height_cm": 32.0,
+    "max_canopy_radius_cm": 13.0,
+    "sla_cm2_per_gC": 210.0,
+    "wfps_rot_threshold": 0.78,
+    "wfps_drought_threshold": 0.22,
+    "shade_tolerance": 0.80,
+    "n_demand_mg_per_gC": 18.0,
+    "litter_cn_ratio": 38.0,
+    "dpm_rpm_ratio": 0.75,
+    "stomatal_cond_max": 0.25,
+    "is_moss": false,
+    "is_trap_plant": false
+  },
+  "param_ranges": {
+    "pmax_ref_umol_m2_s": [4.5, 8.5],
+    "sla_cm2_per_gC": [160.0, 260.0],
+    "r_maint_ref_per_day": [0.007, 0.015]
+  },
+  "to_tune": ["pmax_ref_umol_m2_s", "r_maint_ref_per_day"],
+  "sources": {
+    "ecology": "中美洲热带雨林下层棕榈 (Anten & Ackerly, 2001): 生长缓慢、低 SLA 坚韧叶片、低暗呼吸、极耐阴",
+    "litter": "棕榈叶片纤维素与木质素比例较高，DPM/RPM 偏低 (0.75)"
+  }
+}

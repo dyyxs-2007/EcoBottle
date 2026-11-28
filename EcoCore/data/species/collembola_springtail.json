@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "id": "collembola_springtail",
+  "species_code": 0,
+  "category": "animal",
+  "name_zh": "跳虫",
+  "name_en": "Tropical Springtail",
+  "scientific_name": "Folsomia candida / Coecobrya",
+  "params": {
+    "t_opt_c": 22.0,
+    "t_min_c": 6.0,
+    "t_max_c": 33.0,
+    "rh_opt": 0.9,
+    "rh_min": 0.65,
+    "rh_max": 1.0,
+    "diet_mold_frac": 0.85,
+    "diet_litter_frac": 0.15,
+    "r_intrinsic_per_day": 0.199,
+    "o2_min_frac": 0.08,
+    "body_mass_mgC": 0.015,
+    "grazing_rate_mgC_per_ind_day": 0.0208,
+    "assimilation_eff": 0.45,
+    "resp_rate_per_day": 0.09,
+    "carrying_capacity_per_L": 118.7
+  },
+  "param_ranges": {
+    "r_intrinsic_per_day": [
+      0.08,
+      0.22
+    ],
+    "grazing_rate_mgC_per_ind_day": [
+      0.006,
+      0.024
+    ],
+    "carrying_capacity_per_L": [
+      100.0,
+      300.0
+    ]
+  },
+  "to_tune": [
+    "r_intrinsic_per_day",
+    "grazing_rate_mgC_per_ind_day",
+    "carrying_capacity_per_L"
+  ],
+  "sources": {
+    "ecology": "Fountain & Hopkin (2005) Annual Review of Entomology: 白跳虫世代周期 ~2-3 周，以真菌菌丝为主食 (diet_mold_frac=0.85)",
+    "energetics": "个体干重 ~30 ug (约 0.015 mgC)，呼吸与摄食率依据微节肢动物异速标度推断（待调参）"
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "id": "selaginella_kraussiana",
+  "species_code": 2,
+  "category": "plant",
+  "name_zh": "卷柏",
+  "name_en": "Krauss's Spikemoss",
+  "scientific_name": "Selaginella kraussiana",
+  "params": {
+    "light_comp_umol_m2_s": 5.5,
+    "light_sat_umol_m2_s": 130.0,
+    "pmax_ref_umol_m2_s": 4.672,
+    "alpha_quantum_yield": 0.058,
+    "theta_curvature": 0.75,
+    "co2_comp_ppm": 48.0,
+    "co2_kc_ppm": 310.0,
+    "t_opt_c": 21.0,
+    "t_min_c": 8.0,
+    "t_max_c": 31.0,
+    "q10_resp": 1.95,
+    "r_maint_ref_per_day": 0.012,
+    "growth_eff": 0.74,
+    "alloc_leaf": 0.56,
+    "alloc_stem": 0.24,
+    "alloc_root": 0.2,
+    "max_height_cm": 9.0,
+    "max_canopy_radius_cm": 11.0,
+    "sla_cm2_per_gC": 460.0,
+    "wfps_rot_threshold": 0.88,
+    "wfps_drought_threshold": 0.313,
+    "shade_tolerance": 0.9,
+    "n_demand_mg_per_gC": 20.0,
+    "litter_cn_ratio": 28.0,
+    "dpm_rpm_ratio": 1.2,
+    "stomatal_cond_max": 0.45,
+    "is_moss": false,
+    "is_trap_plant": false
+  },
+  "param_ranges": {
+    "light_comp_umol_m2_s": [
+      3.5,
+      9.0
+    ],
+    "pmax_ref_umol_m2_s": [
+      4.0,
+      8.0
+    ],
+    "wfps_drought_threshold": [
+      0.28,
+      0.42
+    ]
+  },
+  "to_tune": [
+    "pmax_ref_umol_m2_s",
+    "wfps_drought_threshold"
+  ],
+  "sources": {
+    "physiology": "石松类/拟蕨类极耐阴地被参数推断（参考 TRY/林下阴生蕨类低 LCP 与低暗呼吸）",
+    "horticulture": "嗜高湿环境，缺水迅速卷叶失活，但耐高湿度基质"
+  }
+}

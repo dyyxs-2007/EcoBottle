@@ -1,0 +1,82 @@
+name: EcoBottle
+options:
+  bundleIdPrefix: com.dyyxs.ecobottle
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    CLANG_ENABLE_OBJC_ARC: YES
+    CLANG_C_LANGUAGE_STANDARD: c11
+    CLANG_CXX_LANGUAGE_STANDARD: c++17
+    CLANG_CXX_LIBRARY: libc++
+    CLANG_ENABLE_MODULES: YES
+    GCC_WARN_ABOUT_RETURN_TYPE: YES
+    CLANG_WARN_UNGUARDED_AVAILABILITY: YES
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: HARZ7VTA2J
+    CODE_SIGN_IDENTITY: "Apple Development"
+targets:
+  EcoBottle:
+    type: application
+    platform: iOS
+    sources:
+      - path: EcoBottle
+        excludes:
+          - "**/*.metal"
+      - path: ../EcoCore/src
+      - path: ../EcoCore/data
+        type: folder
+    dependencies:
+      - sdk: libsqlite3.tbd
+      - sdk: SceneKit.framework
+      - sdk: Metal.framework
+      - sdk: CoreMotion.framework
+      - sdk: CoreHaptics.framework
+      - sdk: AVFoundation.framework
+      - sdk: CoreMedia.framework
+      - sdk: CoreVideo.framework
+      - sdk: CoreImage.framework
+    info:
+      path: EcoBottle/Info.plist
+      properties:
+        CFBundleDisplayName: 生态瓶
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities: [arm64]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: EBSceneDelegate
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dyyxs.ecobottle.app
+        TARGETED_DEVICE_FAMILY: "1"
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/EcoBottle/**"
+          - "$(SRCROOT)/../EcoCore/include"
+          - "$(SRCROOT)/../EcoCore/src"
+        GENERATE_INFOPLIST_FILE: NO
+    scheme:
+      testTargets:
+        - EcoBottleTests
+  EcoBottleTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: EcoBottleTests
+    dependencies:
+      - target: EcoBottle
+      - sdk: SceneKit.framework
+      - sdk: Metal.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dyyxs.ecobottle.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/EcoBottle.app/EcoBottle"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/EcoBottle/**"
+          - "$(SRCROOT)/../EcoCore/include"

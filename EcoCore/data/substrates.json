@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "substrates": [
+    {
+      "id": "peat_moss",
+      "substrate_code": 0,
+      "name_zh": "泥炭土",
+      "name_en": "Sphagnum Peat Moss",
+      "params": {
+        "water_holding_capacity": 0.72,
+        "porosity": 0.88,
+        "bulk_density_g_per_cm3": 0.14,
+        "initial_oc_gC_per_L": 42.0,
+        "initial_dpm_frac": 0.04,
+        "initial_rpm_frac": 0.36,
+        "initial_bio_frac": 0.02,
+        "initial_hum_frac": 0.58,
+        "initial_microbial_activity": 0.35,
+        "initial_mineral_n_mg_per_L": 45.0,
+        "ph": 4.5,
+        "drainage_rate": 0.35
+      },
+      "param_ranges": {
+        "water_holding_capacity": [0.60, 0.80],
+        "porosity": [0.80, 0.94],
+        "initial_oc_gC_per_L": [30.0, 55.0],
+        "initial_microbial_activity": [0.20, 0.50]
+      },
+      "to_tune": ["initial_microbial_activity", "drainage_rate"],
+      "sources": {
+        "physical": "Puustjärvi & Robertson (1975) Peat in Horticulture; 泥炭孔隙度约 85-94%, 容重 0.10-0.18 g/cm3",
+        "carbon_pools": "依据 RothC 泥炭顽固碳组分较高特性推断 (RPM+HUM > 90%), 标为待调参"
+      }
+    },
+    {
+      "id": "coco_coir",
+      "substrate_code": 1,
+      "name_zh": "椰糠",
+      "name_en": "Coco Coir",
+      "params": {
+        "water_holding_capacity": 0.65,
+        "porosity": 0.86,
+        "bulk_density_g_per_cm3": 0.12,
+        "initial_oc_gC_per_L": 38.0,
+        "initial_dpm_frac": 0.05,
+        "initial_rpm_frac": 0.45,
+        "initial_bio_frac": 0.01,
+        "initial_hum_frac": 0.49,
+        "initial_microbial_activity": 0.25,
+        "initial_mineral_n_mg_per_L": 25.0,
+        "ph": 5.8,
+        "drainage_rate": 0.48
+      },
+      "param_ranges": {
+        "water_holding_capacity": [0.55, 0.75],
+        "porosity": [0.80, 0.92],
+        "initial_oc_gC_per_L": [28.0, 48.0]
+      },
+      "to_tune": ["initial_microbial_activity", "drainage_rate"],
+      "sources": {
+        "physical": "Abad et al. (2002) Bioresource Technology: 椰糠总孔隙度 ~85-90%, 通气性优于细泥炭",
+        "chemistry": "木质素含量高、初始微生物负荷低于腐叶土，pH 5.5-6.2"
+      }
+    },
+    {
+      "id": "akadama",
+      "substrate_code": 2,
+      "name_zh": "赤玉土",
+      "name_en": "Akadama",
+      "params": {
+        "water_holding_capacity": 0.34,
+        "porosity": 0.62,
+        "bulk_density_g_per_cm3": 0.72,
+        "initial_oc_gC_per_L": 1.2,
+        "initial_dpm_frac": 0.05,
+        "initial_rpm_frac": 0.15,
+        "initial_bio_frac": 0.05,
+        "initial_hum_frac": 0.75,
+        "initial_microbial_activity": 0.12,
+        "initial_mineral_n_mg_per_L": 8.0,
+        "ph": 6.6,
+        "drainage_rate": 0.82
+      },
+      "param_ranges": {
+        "water_holding_capacity": [0.28, 0.42],
+        "porosity": [0.55, 0.70],
+        "drainage_rate": [0.70, 0.92]
+      },
+      "to_tune": ["drainage_rate"],
+      "sources": {
+        "physical": "日本火山灰烧结颗粒园艺实测：颗粒间大孔隙透水强，颗粒内部微孔保水适中",
+        "carbon_pools": "无机烧结颗粒，有机碳极低（微量）"
+      }
+    },
+    {
+      "id": "leaf_mold",
+      "substrate_code": 3,
+      "name_zh": "腐叶土",
+      "name_en": "Leaf Mold",
+      "params": {
+        "water_holding_capacity": 0.58,
+        "porosity": 0.76,
+        "bulk_density_g_per_cm3": 0.32,
+        "initial_oc_gC_per_L": 64.0,
+        "initial_dpm_frac": 0.18,
+        "initial_rpm_frac": 0.40,
+        "initial_bio_frac": 0.06,
+        "initial_hum_frac": 0.36,
+        "initial_microbial_activity": 0.82,
+        "initial_mineral_n_mg_per_L": 140.0,
+        "ph": 6.2,
+        "drainage_rate": 0.45
+      },
+      "param_ranges": {
+        "initial_oc_gC_per_L": [45.0, 85.0],
+        "initial_dpm_frac": [0.10, 0.28],
+        "initial_microbial_activity": [0.65, 0.95]
+      },
+      "to_tune": ["initial_dpm_frac", "initial_microbial_activity"],
+      "sources": {
+        "physical_and_biology": "园艺腐熟落叶基质经验范围；高 DPM 与高微生物活性容易诱发生物圈2号式耗氧效应（待调参）"
+      }
+    },
+    {
+      "id": "river_sand",
+      "substrate_code": 4,
+      "name_zh": "河沙",
+      "name_en": "Coarse River Sand",
+      "params": {
+        "water_holding_capacity": 0.14,
+        "porosity": 0.40,
+        "bulk_density_g_per_cm3": 1.52,
+        "initial_oc_gC_per_L": 0.4,
+        "initial_dpm_frac": 0.05,
+        "initial_rpm_frac": 0.15,
+        "initial_bio_frac": 0.05,
+        "initial_hum_frac": 0.75,
+        "initial_microbial_activity": 0.08,
+        "initial_mineral_n_mg_per_L": 3.0,
+        "ph": 7.0,
+        "drainage_rate": 0.95
+      },
+      "param_ranges": {
+        "water_holding_capacity": [0.10, 0.20],
+        "porosity": [0.35, 0.46],
+        "bulk_density_g_per_cm3": [1.40, 1.65]
+      },
+      "to_tune": ["drainage_rate"],
+      "sources": {
+        "physical": "USDA 土壤质地标准：粗砂孔隙度 ~38-43%，持水量极低，容重 ~1.5 g/cm3"
+      }
+    },
+    {
+      "id": "forest_soil",
+      "substrate_code": 5,
+      "name_zh": "林下土",
+      "name_en": "Forest Topsoil",
+      "params": {
+        "water_holding_capacity": 0.54,
+        "porosity": 0.72,
+        "bulk_density_g_per_cm3": 0.58,
+        "initial_oc_gC_per_L": 52.0,
+        "initial_dpm_frac": 0.14,
+        "initial_rpm_frac": 0.34,
+        "initial_bio_frac": 0.07,
+        "initial_hum_frac": 0.45,
+        "initial_microbial_activity": 0.90,
+        "initial_mineral_n_mg_per_L": 110.0,
+        "ph": 5.9,
+        "drainage_rate": 0.40
+      },
+      "param_ranges": {
+        "initial_oc_gC_per_L": [35.0, 75.0],
+        "initial_microbial_activity": [0.75, 1.00],
+        "initial_mineral_n_mg_per_L": [70.0, 180.0]
+      },
+      "to_tune": ["initial_microbial_activity", "initial_dpm_frac"],
+      "sources": {
+        "ecology": "温带/亚热带阔叶林表层腐殖土 (0-10 cm) 典型有机碳及活跃微生物菌群特征（高真菌/细菌接种潜力，待调参）"
+      }
+    }
+  ]
+}

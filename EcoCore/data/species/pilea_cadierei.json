@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "id": "pilea_cadierei",
+  "species_code": 1,
+  "category": "plant",
+  "name_zh": "冷水花",
+  "name_en": "Aluminum Plant",
+  "scientific_name": "Pilea cadierei",
+  "params": {
+    "light_comp_umol_m2_s": 12.0,
+    "light_sat_umol_m2_s": 240.0,
+    "pmax_ref_umol_m2_s": 11.706,
+    "alpha_quantum_yield": 0.052,
+    "theta_curvature": 0.7,
+    "co2_comp_ppm": 45.0,
+    "co2_kc_ppm": 340.0,
+    "t_opt_c": 22.0,
+    "t_min_c": 10.0,
+    "t_max_c": 33.0,
+    "q10_resp": 2.0,
+    "r_maint_ref_per_day": 0.017,
+    "growth_eff": 0.75,
+    "alloc_leaf": 0.48,
+    "alloc_stem": 0.28,
+    "alloc_root": 0.24,
+    "max_height_cm": 22.0,
+    "max_canopy_radius_cm": 10.0,
+    "sla_cm2_per_gC": 380.0,
+    "wfps_rot_threshold": 0.829,
+    "wfps_drought_threshold": 0.24,
+    "shade_tolerance": 0.72,
+    "n_demand_mg_per_gC": 30.0,
+    "litter_cn_ratio": 22.0,
+    "dpm_rpm_ratio": 1.4,
+    "stomatal_cond_max": 0.4,
+    "is_moss": false,
+    "is_trap_plant": false
+  },
+  "param_ranges": {
+    "pmax_ref_umol_m2_s": [
+      7.0,
+      12.5
+    ],
+    "max_height_cm": [
+      16.0,
+      28.0
+    ],
+    "wfps_rot_threshold": [
+      0.74,
+      0.86
+    ]
+  },
+  "to_tune": [
+    "pmax_ref_umol_m2_s",
+    "r_maint_ref_per_day",
+    "wfps_rot_threshold"
+  ],
+  "sources": {
+    "photosynthesis": "荨麻科林下亚灌木 C3 参数：较网纹草稍喜光且生长更快，LCP ~10-15 umol/m2/s",
+    "horticulture": "园艺资料：适温 18-25°C，茎半肉质，积水易基腐",
+    "allocation": "依据快速成株习性推断较高茎分配比例 (0.28)，标为待调参"
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "id": "hypnum_plumaeforme",
+  "species_code": 7,
+  "category": "moss",
+  "name_zh": "大灰藓",
+  "name_en": "Sheet Moss",
+  "scientific_name": "Hypnum plumaeforme",
+  "params": {
+    "light_comp_umol_m2_s": 5.0,
+    "light_sat_umol_m2_s": 115.0,
+    "pmax_ref_umol_m2_s": 4.2,
+    "alpha_quantum_yield": 0.048,
+    "theta_curvature": 0.76,
+    "co2_comp_ppm": 50.0,
+    "co2_kc_ppm": 350.0,
+    "t_opt_c": 20.0,
+    "t_min_c": 0.0,
+    "t_max_c": 32.0,
+    "q10_resp": 1.85,
+    "r_maint_ref_per_day": 0.009,
+    "growth_eff": 0.71,
+    "alloc_leaf": 0.78,
+    "alloc_stem": 0.17,
+    "alloc_root": 0.05,
+    "max_height_cm": 3.0,
+    "max_canopy_radius_cm": 12.0,
+    "sla_cm2_per_gC": 330.0,
+    "wfps_rot_threshold": 0.89,
+    "wfps_drought_threshold": 0.22,
+    "shade_tolerance": 0.88,
+    "n_demand_mg_per_gC": 14.0,
+    "litter_cn_ratio": 42.0,
+    "dpm_rpm_ratio": 0.70,
+    "stomatal_cond_max": 0.55,
+    "is_moss": true,
+    "is_trap_plant": false
+  },
+  "param_ranges": {
+    "pmax_ref_umol_m2_s": [3.0, 5.8],
+    "t_max_c": [29.0, 34.0],
+    "max_canopy_radius_cm": [9.0, 15.0]
+  },
+  "to_tune": ["pmax_ref_umol_m2_s", "r_maint_ref_per_day"],
+  "sources": {
+    "bryophyte_physiology": "Liu et al. (2015) / 东亚常见匍匐羽状藓类生态特征：较白发藓耐热与横向扩展更快，适应广谱温湿度"
+  }
+}

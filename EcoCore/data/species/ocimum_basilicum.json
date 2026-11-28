@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "id": "ocimum_basilicum",
+  "species_code": 9,
+  "category": "trap_plant",
+  "name_zh": "罗勒",
+  "name_en": "Sweet Basil",
+  "scientific_name": "Ocimum basilicum",
+  "params": {
+    "light_comp_umol_m2_s": 30.0,
+    "light_sat_umol_m2_s": 650.0,
+    "pmax_ref_umol_m2_s": 18.5,
+    "alpha_quantum_yield": 0.062,
+    "theta_curvature": 0.72,
+    "co2_comp_ppm": 45.0,
+    "co2_kc_ppm": 330.0,
+    "t_opt_c": 26.0,
+    "t_min_c": 11.0,
+    "t_max_c": 37.0,
+    "q10_resp": 2.1,
+    "r_maint_ref_per_day": 0.025,
+    "growth_eff": 0.76,
+    "alloc_leaf": 0.44,
+    "alloc_stem": 0.34,
+    "alloc_root": 0.22,
+    "max_height_cm": 48.0,
+    "max_canopy_radius_cm": 16.0,
+    "sla_cm2_per_gC": 360.0,
+    "wfps_rot_threshold": 0.72,
+    "wfps_drought_threshold": 0.28,
+    "shade_tolerance": 0.25,
+    "n_demand_mg_per_gC": 52.0,
+    "litter_cn_ratio": 14.0,
+    "dpm_rpm_ratio": 2.4,
+    "stomatal_cond_max": 0.65,
+    "is_moss": false,
+    "is_trap_plant": true
+  },
+  "param_ranges": {
+    "pmax_ref_umol_m2_s": [15.0, 23.0],
+    "n_demand_mg_per_gC": [40.0, 65.0],
+    "r_maint_ref_per_day": [0.020, 0.032]
+  },
+  "to_tune": ["pmax_ref_umol_m2_s", "n_demand_mg_per_gC", "r_maint_ref_per_day"],
+  "sources": {
+    "physiology": "唇形科阳生速生草本实测特征 (Beaman et al., 2009): 高光饱和、高 Pmax、高蒸腾与高需氮量",
+    "design_role": "‘陷阱植物’：前期疯长遮死下层植物(R2)、耗尽氮素与二氧化碳，贴壁冷凝水致叶霉与高氮软腐凋落"
+  }
+}
