@@ -565,6 +565,81 @@ static void EBPumpMainRunLoop(NSTimeInterval seconds) {
     [UIImagePNGRepresentation(EBCaptureViewImage(nav.view))
         writeToFile:[outDir stringByAppendingPathComponent:@"eb_verify_desk_detail_care.png"] atomically:YES];
 
+    // Capture unified EBLabDialogController variants (Sheet + QR Card + Alert) on active Detail
+    #pragma clang diagnostic push
+    #pragma clang diagnostic ignored "-Warc-performSelector-leaks"
+    [deskDetailVC performSelector:NSSelectorFromString(@"presentRelocateLightSheet")];
+    #pragma clang diagnostic pop
+    EBPumpMainRunLoop(0.45);
+    XCTAssertTrue([deskDetailVC.presentedViewController isKindOfClass:[EBLabDialogController class]]);
+    [UIImagePNGRepresentation(EBCaptureViewImage(deskDetailVC.presentedViewController.view))
+        writeToFile:[outDir stringByAppendingPathComponent:@"eb_verify_dialog_sheet.png"] atomically:YES];
+    [deskDetailVC.presentedViewController dismissViewControllerAnimated:NO completion:nil];
+    EBPumpMainRunLoop(0.15);
+
+    #pragma clang diagnostic push
+    #pragma clang diagnostic ignored "-Warc-performSelector-leaks"
+    [deskDetailVC performSelector:NSSelectorFromString(@"presentRecipeCodeAlert")];
+    #pragma clang diagnostic pop
+    EBPumpMainRunLoop(0.45);
+    XCTAssertTrue([deskDetailVC.presentedViewController isKindOfClass:[EBLabDialogController class]]);
+    [UIImagePNGRepresentation(EBCaptureViewImage(deskDetailVC.presentedViewController.view))
+        writeToFile:[outDir stringByAppendingPathComponent:@"eb_verify_dialog_qr.png"] atomically:YES];
+    [deskDetailVC.presentedViewController dismissViewControllerAnimated:NO completion:nil];
+    EBPumpMainRunLoop(0.15);
+
+    #pragma clang diagnostic push
+    #pragma clang diagnostic ignored "-Warc-performSelector-leaks"
+    [deskDetailVC performSelector:NSSelectorFromString(@"confirmDeleteBottle")];
+    #pragma clang diagnostic pop
+    EBPumpMainRunLoop(0.45);
+    XCTAssertTrue([deskDetailVC.presentedViewController isKindOfClass:[EBLabDialogController class]]);
+    [UIImagePNGRepresentation(EBCaptureViewImage(deskDetailVC.presentedViewController.view))
+        writeToFile:[outDir stringByAppendingPathComponent:@"eb_verify_dialog_alert.png"] atomically:YES];
+    [deskDetailVC.presentedViewController dismissViewControllerAnimated:NO completion:nil];
+    EBPumpMainRunLoop(0.15);
+
+    // Capture redesigned roomy Creation ViewController (Pages 0, 1, 2, 3 + verify >=420pt scroll height!)
+    EBCreationViewModel *r6CreateVM = [[EBCreationViewModel alloc] initWithBottleStore:_store
+                                                                     speciesRepository:_species
+                                                                              deskSlot:2
+                                                                         prefillConfig:nil];
+    EBCreationViewController *createVC = [[EBCreationViewController alloc] initWithViewModel:r6CreateVM coordinator:nil];
+    [nav pushViewController:createVC animated:NO];
+    [EBLabTheme configureTransparentNavigationBarAppearance:nav.navigationBar];
+    [nav.view layoutIfNeeded];
+    EBPumpMainRunLoop(0.40);
+    [UIImagePNGRepresentation(EBCaptureViewImage(nav.view))
+        writeToFile:[outDir stringByAppendingPathComponent:@"eb_verify_creation_p0.png"] atomically:YES];
+    UIScrollView *createScroll = [createVC valueForKey:@"_stepScroll"];
+    XCTAssertNotNil(createScroll);
+    XCTAssertGreaterThanOrEqual(createScroll.bounds.size.height, 420.0,
+                                @"Creation scrollable control zone must span >= 420pt (~50%+ of screen)");
+
+    #pragma clang diagnostic push
+    #pragma clang diagnostic ignored "-Warc-performSelector-leaks"
+    [createVC performSelector:NSSelectorFromString(@"onTapNext")];
+    #pragma clang diagnostic pop
+    EBPumpMainRunLoop(0.30);
+    [UIImagePNGRepresentation(EBCaptureViewImage(nav.view))
+        writeToFile:[outDir stringByAppendingPathComponent:@"eb_verify_creation_p1.png"] atomically:YES];
+
+    #pragma clang diagnostic push
+    #pragma clang diagnostic ignored "-Warc-performSelector-leaks"
+    [createVC performSelector:NSSelectorFromString(@"onTapNext")];
+    #pragma clang diagnostic pop
+    EBPumpMainRunLoop(0.30);
+    [UIImagePNGRepresentation(EBCaptureViewImage(nav.view))
+        writeToFile:[outDir stringByAppendingPathComponent:@"eb_verify_creation_p2.png"] atomically:YES];
+
+    #pragma clang diagnostic push
+    #pragma clang diagnostic ignored "-Warc-performSelector-leaks"
+    [createVC performSelector:NSSelectorFromString(@"onTapNext")];
+    #pragma clang diagnostic pop
+    EBPumpMainRunLoop(0.30);
+    [UIImagePNGRepresentation(EBCaptureViewImage(nav.view))
+        writeToFile:[outDir stringByAppendingPathComponent:@"eb_verify_creation_p3.png"] atomically:YES];
+
     // Capture Codex list & concentric Specimen Plate detail
     EBCodexViewModel *codexVM = [[EBCodexViewModel alloc] initWithBottleStore:_store speciesRepository:_species];
     EBCodexViewController *codexVC = [[EBCodexViewController alloc] initWithViewModel:codexVM];

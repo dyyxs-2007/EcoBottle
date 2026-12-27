@@ -232,14 +232,11 @@
     SCNNode *camNode = [SCNNode node];
     camNode.camera = [SCNCamera camera];
     camNode.camera.zNear = 0.01;
-    camNode.camera.zFar = 10.0;
-    camNode.camera.fieldOfView = 40.0;
+    camNode.camera.zFar = 12.0;
+    camNode.camera.fieldOfView = 45.0;
     camNode.camera.wantsHDR = YES;
     camNode.camera.wantsExposureAdaptation = NO;
-    camNode.camera.wantsDepthOfField = YES;
-    camNode.camera.fStop = 2.8;
-    camNode.camera.apertureBladeCount = 6;
-    camNode.camera.focalBlurSampleCount = 10;
+    camNode.camera.wantsDepthOfField = NO;
     [builder.scene.rootNode addChildNode:camNode];
 
     SCNRenderer *renderer = [SCNRenderer rendererWithDevice:nil options:nil];
@@ -356,10 +353,9 @@
     camNode.camera.fieldOfView = 35.0;
     camNode.camera.zNear = 0.01;
     camNode.camera.zFar = 25.0;
-    camNode.camera.wantsDepthOfField = YES;
-    camNode.camera.fStop = 2.8;
-    camNode.camera.apertureBladeCount = 6;
-    camNode.camera.focalBlurSampleCount = 10;
+    camNode.camera.wantsHDR = YES;
+    camNode.camera.wantsExposureAdaptation = NO;
+    camNode.camera.wantsDepthOfField = NO;
     [builder.scene.rootNode addChildNode:camNode];
 
     SCNRenderer *renderer = [SCNRenderer rendererWithDevice:nil options:nil];
@@ -445,14 +441,35 @@
     UIImage *closeup = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(540, 540) antialiasingMode:SCNAntialiasingModeMultisampling4X];
     [UIImagePNGRepresentation(closeup) writeToFile:[scratchDir stringByAppendingPathComponent:@"verify_new_flora_fauna_closeup.png"] atomically:YES];
 
-    // Wide conservatory shot
-    camNode.camera.fieldOfView = 42.0;
-    camNode.position = SCNVector3Make(0.24f, 0.34f, 0.72f);
-    [camNode lookAt:SCNVector3Make(-0.08f, 0.14f, -0.35f)];
-    camNode.camera.focusDistance = 0.78;
+    // Wide cozy conservatory shot (framing bottle, close rainforest creek window, lush tabletop & floor plants, and under-desk rug/shelf!)
+    camNode.camera.fieldOfView = 48.0;
+    camNode.position = SCNVector3Make(0.24f, 0.24f, 0.96f);
+    [camNode lookAt:SCNVector3Make(-0.08f, -0.02f, -0.35f)];
     [builder updateForCameraWorldPosition:camNode.position];
-    UIImage *wideShot = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(640, 480) antialiasingMode:SCNAntialiasingModeMultisampling2X];
+    UIImage *wideShot = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(760, 560) antialiasingMode:SCNAntialiasingModeMultisampling4X];
     [UIImagePNGRepresentation(wideShot) writeToFile:[scratchDir stringByAppendingPathComponent:@"verify_conservatory_wide.png"] atomically:YES];
+
+    // 3. Dedicated low-angle grounding check for all basal/rosette species (Maidenhair 3, Echeveria 8, Peperomia 11, Bromeliad 12, Sweet Flag 13)
+    EBBottleConfig *groundCfg = [[EBBottleConfig presetNamed:@"A"] configByApplyingOverrides:@{
+        @"bottleShape": @1,
+        @"volumeL": @3.0,
+        @"lightPos": @(EBLightWindowIndirect),
+        @"plants": @[
+            @{@"speciesCode": @3,  @"xCM": @(-2.6), @"yCM": @(0.4),  @"initHeightCM": @5.0, @"initCanopyRadiusCM": @2.4, @"initLeafGC": @0.22, @"initStemGC": @0.06, @"initRootGC": @0.06, @"initNSCGC": @0.03},
+            @{@"speciesCode": @8,  @"xCM": @(0.0),  @"yCM": @(2.0),  @"initHeightCM": @3.5, @"initCanopyRadiusCM": @2.2, @"initLeafGC": @0.24, @"initStemGC": @0.05, @"initRootGC": @0.06, @"initNSCGC": @0.03},
+            @{@"speciesCode": @11, @"xCM": @(2.6),  @"yCM": @(0.2),  @"initHeightCM": @5.0, @"initCanopyRadiusCM": @2.6, @"initLeafGC": @0.24, @"initStemGC": @0.07, @"initRootGC": @0.07, @"initNSCGC": @0.03},
+            @{@"speciesCode": @12, @"xCM": @(-0.2), @"yCM": @(-2.2), @"initHeightCM": @5.2, @"initCanopyRadiusCM": @2.8, @"initLeafGC": @0.26, @"initStemGC": @0.08, @"initRootGC": @0.07, @"initNSCGC": @0.03},
+            @{@"speciesCode": @13, @"xCM": @(1.6),  @"yCM": @(-1.8), @"initHeightCM": @6.0, @"initCanopyRadiusCM": @2.2, @"initLeafGC": @0.22, @"initStemGC": @0.07, @"initRootGC": @0.07, @"initNSCGC": @0.03},
+        ],
+    }];
+    [builder rebuildBottleContentsWithConfig:groundCfg visualSeed:808];
+    float gSoilY = builder.soilNode.soilTopY;
+    camNode.camera.fieldOfView = 34.0;
+    camNode.position = SCNVector3Make(0.05f, gSoilY + 0.045f, 0.26f);
+    [camNode lookAt:SCNVector3Make(0.0f, gSoilY + 0.015f, 0.0f)];
+    [builder updateForCameraWorldPosition:camNode.position];
+    UIImage *groundShot = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(600, 480) antialiasingMode:SCNAntialiasingModeMultisampling4X];
+    [UIImagePNGRepresentation(groundShot) writeToFile:[scratchDir stringByAppendingPathComponent:@"verify_basal_grounding_closeup.png"] atomically:YES];
 }
 
 @end

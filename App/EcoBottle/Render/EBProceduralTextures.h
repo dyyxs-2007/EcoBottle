@@ -30,6 +30,8 @@ NS_ASSUME_NONNULL_BEGIN
 + (UIImage *)woodDeskRoughnessTexture;
 + (UIImage *)studioRoomBackdropTextureForLightPos:(NSInteger)lightPos;
 + (UIImage *)studioPlasterWallTexture;
++ (UIImage *)studioFloorHerringboneTexture;
++ (UIImage *)wovenJuteRugTexture;
 + (UIImage *)windowGardenBackdropTextureForLightPos:(NSInteger)lightPos;
 + (UIImage *)windowSkyLayerTextureForLightPos:(NSInteger)lightPos;
 + (UIImage *)windowMidFoliageLayerTextureForLightPos:(NSInteger)lightPos;

@@ -317,17 +317,16 @@
 
     NSMutableArray<UIView *> *_stepProgressBars;
     UILabel *_stepHeaderLabel;
+    UIButton *_stepTipBtn;
     UIButton *_radarToggleBtn;
     UIView *_bottleRadarCard;
     NSLayoutConstraint *_bottleRadarCardHeight;
-    NSLayoutConstraint *_stickyNoteTopGap;
+    NSLayoutConstraint *_scrollTopGap;
     EBLabRadarChartView *_bottleRadarView;
     NSMutableArray<UIView *> *_radarMetricDots;
     NSMutableArray<UILabel *> *_radarMetricLabels;
     BOOL _radarExpanded;
-    BOOL _userToggledRadar;
 
-    EBLabStickyNoteView *_stickyNote;
     UIScrollView *_stepScroll;
     UIStackView *_stepContentStack;
     UIButton *_prevBtn;
@@ -354,7 +353,6 @@
     UILabel *_tempValueLabel;
     NSInteger _selectedPlacedIndex;
     uint32_t _previewVisualSeed;
-    NSLayoutConstraint *_stickyNoteZeroHeight;
     UILabel *_nudgeCoordLabel;
     BOOL _didSeal;
 }
@@ -369,8 +367,7 @@
         _uiPage = 0;
         _showAdvancedRadar = NO;
         _activeQuickPresetIndex = -1;
-        _radarExpanded = YES;
-        _userToggledRadar = NO;
+        _radarExpanded = NO; // Collapsed by default so >55% of viewport goes to interactive controls
         _previewVisualSeed = (_vm.customSeed != 0) ? (uint32_t)(_vm.customSeed & 0xFFFFFFFFu) : (arc4random_uniform(0xFFFFFFFEu) + 1u);
     }
     return self;
@@ -508,9 +505,19 @@
     [sheetContent addSubview:progressRow];
 
     _stepHeaderLabel = [[UILabel alloc] init];
-    _stepHeaderLabel.font = [EBLabTheme serifTitleFontOfSize:18.5];
+    _stepHeaderLabel.font = [EBLabTheme serifTitleFontOfSize:17.5];
     _stepHeaderLabel.textColor = [EBLabTheme inkPrimary];
     [_stepHeaderLabel setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
+
+    _stepTipBtn = [UIButton buttonWithType:UIButtonTypeSystem];
+    UIImageSymbolConfiguration *tipCfg = [UIImageSymbolConfiguration configurationWithPointSize:14.5 weight:UIImageSymbolWeightMedium];
+    [_stepTipBtn setImage:[UIImage systemImageNamed:@"questionmark.circle" withConfiguration:tipCfg] forState:UIControlStateNormal];
+    _stepTipBtn.tintColor = [EBLabTheme inkSecondary];
+    _stepTipBtn.accessibilityLabel = @"查看本步博物提示";
+    [_stepTipBtn.widthAnchor constraintEqualToConstant:30.0].active = YES;
+    [_stepTipBtn.heightAnchor constraintEqualToConstant:30.0].active = YES;
+    [_stepTipBtn addTarget:self action:@selector(onTapShowStepGuide) forControlEvents:UIControlEventTouchUpInside];
+    [EBLabTheme attachPressFeedbackToButton:_stepTipBtn];
 
     _radarToggleBtn = [UIButton buttonWithType:UIButtonTypeSystem];
     _radarToggleBtn.titleLabel.font = [EBLabTheme monoMetricFontOfSize:11.5 weight:UIFontWeightSemibold];
@@ -528,9 +535,9 @@
     [_radarToggleBtn addTarget:self action:@selector(onTapToggleBottleRadar) forControlEvents:UIControlEventTouchUpInside];
     [EBLabTheme attachPressFeedbackToButton:_radarToggleBtn];
 
-    UIStackView *headerRow = [[UIStackView alloc] initWithArrangedSubviews:@[_stepHeaderLabel, _radarToggleBtn]];
+    UIStackView *headerRow = [[UIStackView alloc] initWithArrangedSubviews:@[_stepHeaderLabel, _stepTipBtn, _radarToggleBtn]];
     headerRow.axis = UILayoutConstraintAxisHorizontal;
-    headerRow.spacing = 8.0;
+    headerRow.spacing = 6.0;
     headerRow.alignment = UIStackViewAlignmentCenter;
     headerRow.translatesAutoresizingMaskIntoConstraints = NO;
     [sheetContent addSubview:headerRow];
@@ -588,10 +595,6 @@
     }
     [_bottleRadarCard addSubview:metricsGrid];
 
-    _stickyNote = [[EBLabStickyNoteView alloc] init];
-    _stickyNote.translatesAutoresizingMaskIntoConstraints = NO;
-    [sheetContent addSubview:_stickyNote];
-
     _stepScroll = [[UIScrollView alloc] init];
     _stepScroll.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
     _stepScroll.translatesAutoresizingMaskIntoConstraints = NO;
@@ -620,43 +623,42 @@
     btnRow.translatesAutoresizingMaskIntoConstraints = NO;
     [sheetContent addSubview:btnRow];
 
-    _scnViewHeightConstraint = [_scnView.heightAnchor constraintEqualToAnchor:self.view.heightAnchor multiplier:0.38];
-    _stickyNoteZeroHeight = [_stickyNote.heightAnchor constraintEqualToConstant:0.0];
-    _stickyNoteZeroHeight.active = NO;
-    _bottleRadarCardHeight = [_bottleRadarCard.heightAnchor constraintEqualToConstant:106.0];
-    _stickyNoteTopGap = [_stickyNote.topAnchor constraintEqualToAnchor:_bottleRadarCard.bottomAnchor constant:8.0];
+    // Adaptive 29% preview stage (1-tap expandable to 62%) leaves >55% of the screen for uncluttered options!
+    _scnViewHeightConstraint = [_scnView.heightAnchor constraintEqualToAnchor:self.view.heightAnchor multiplier:0.29];
+    _bottleRadarCardHeight = [_bottleRadarCard.heightAnchor constraintEqualToConstant:0.0];
+    _scrollTopGap = [_stepScroll.topAnchor constraintEqualToAnchor:_bottleRadarCard.bottomAnchor constant:4.0];
     [NSLayoutConstraint activateConstraints:@[
         [_scnView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
         [_scnView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [_scnView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         _scnViewHeightConstraint,
 
-        [stageToolbar.topAnchor constraintEqualToAnchor:safe.topAnchor constant:6],
+        [stageToolbar.bottomAnchor constraintEqualToAnchor:sheet.topAnchor constant:-8],
         [stageToolbar.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-14],
 
-        [_sceneHintPill.bottomAnchor constraintEqualToAnchor:sheet.topAnchor constant:-8],
-        [_sceneHintPill.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
-        [_sceneHintPill.widthAnchor constraintLessThanOrEqualToAnchor:self.view.widthAnchor constant:-32],
+        [_sceneHintPill.centerYAnchor constraintEqualToAnchor:stageToolbar.centerYAnchor],
+        [_sceneHintPill.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:14],
+        [_sceneHintPill.trailingAnchor constraintLessThanOrEqualToAnchor:stageToolbar.leadingAnchor constant:-8],
 
-        [_sceneHintLabel.topAnchor constraintEqualToAnchor:_sceneHintPill.contentView.topAnchor constant:4],
-        [_sceneHintLabel.bottomAnchor constraintEqualToAnchor:_sceneHintPill.contentView.bottomAnchor constant:-4],
+        [_sceneHintLabel.topAnchor constraintEqualToAnchor:_sceneHintPill.contentView.topAnchor constant:3],
+        [_sceneHintLabel.bottomAnchor constraintEqualToAnchor:_sceneHintPill.contentView.bottomAnchor constant:-3],
         [_sceneHintLabel.leadingAnchor constraintEqualToAnchor:_sceneHintPill.contentView.leadingAnchor constant:10],
         [_sceneHintLabel.trailingAnchor constraintEqualToAnchor:_sceneHintPill.contentView.trailingAnchor constant:-10],
 
-        [sheet.topAnchor constraintEqualToAnchor:_scnView.bottomAnchor constant:-22],
+        [sheet.topAnchor constraintEqualToAnchor:_scnView.bottomAnchor constant:-20],
         [sheet.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [sheet.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
         [sheet.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
 
-        [progressRow.topAnchor constraintEqualToAnchor:sheetContent.topAnchor constant:14],
+        [progressRow.topAnchor constraintEqualToAnchor:sheetContent.topAnchor constant:12],
         [progressRow.leadingAnchor constraintEqualToAnchor:sheetContent.leadingAnchor constant:18],
         [progressRow.trailingAnchor constraintEqualToAnchor:sheetContent.trailingAnchor constant:-18],
 
-        [headerRow.topAnchor constraintEqualToAnchor:progressRow.bottomAnchor constant:9],
+        [headerRow.topAnchor constraintEqualToAnchor:progressRow.bottomAnchor constant:7],
         [headerRow.leadingAnchor constraintEqualToAnchor:sheetContent.leadingAnchor constant:18],
         [headerRow.trailingAnchor constraintEqualToAnchor:sheetContent.trailingAnchor constant:-18],
 
-        [_bottleRadarCard.topAnchor constraintEqualToAnchor:headerRow.bottomAnchor constant:8],
+        [_bottleRadarCard.topAnchor constraintEqualToAnchor:headerRow.bottomAnchor constant:6],
         [_bottleRadarCard.leadingAnchor constraintEqualToAnchor:sheetContent.leadingAnchor constant:18],
         [_bottleRadarCard.trailingAnchor constraintEqualToAnchor:sheetContent.trailingAnchor constant:-18],
         _bottleRadarCardHeight,
@@ -670,22 +672,18 @@
         [metricsGrid.trailingAnchor constraintEqualToAnchor:_bottleRadarCard.trailingAnchor constant:-12],
         [metricsGrid.centerYAnchor constraintEqualToAnchor:_bottleRadarCard.centerYAnchor],
 
-        _stickyNoteTopGap,
-        [_stickyNote.leadingAnchor constraintEqualToAnchor:sheetContent.leadingAnchor constant:18],
-        [_stickyNote.trailingAnchor constraintEqualToAnchor:sheetContent.trailingAnchor constant:-18],
-
-        [_stepScroll.topAnchor constraintEqualToAnchor:_stickyNote.bottomAnchor constant:10],
+        _scrollTopGap,
         [_stepScroll.leadingAnchor constraintEqualToAnchor:sheetContent.leadingAnchor],
         [_stepScroll.trailingAnchor constraintEqualToAnchor:sheetContent.trailingAnchor],
-        [_stepScroll.bottomAnchor constraintEqualToAnchor:btnRow.topAnchor constant:-10],
+        [_stepScroll.bottomAnchor constraintEqualToAnchor:btnRow.topAnchor constant:-8],
 
-        [_stepContentStack.topAnchor constraintEqualToAnchor:_stepScroll.contentLayoutGuide.topAnchor constant:4],
-        [_stepContentStack.bottomAnchor constraintEqualToAnchor:_stepScroll.contentLayoutGuide.bottomAnchor constant:-12],
+        [_stepContentStack.topAnchor constraintEqualToAnchor:_stepScroll.contentLayoutGuide.topAnchor constant:2],
+        [_stepContentStack.bottomAnchor constraintEqualToAnchor:_stepScroll.contentLayoutGuide.bottomAnchor constant:-14],
         [_stepContentStack.leadingAnchor constraintEqualToAnchor:_stepScroll.contentLayoutGuide.leadingAnchor constant:18],
         [_stepContentStack.trailingAnchor constraintEqualToAnchor:_stepScroll.contentLayoutGuide.trailingAnchor constant:-18],
         [_stepContentStack.widthAnchor constraintEqualToAnchor:_stepScroll.frameLayoutGuide.widthAnchor constant:-36],
 
-        [btnRow.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-12],
+        [btnRow.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-10],
         [btnRow.leadingAnchor constraintEqualToAnchor:sheetContent.leadingAnchor constant:18],
         [btnRow.trailingAnchor constraintEqualToAnchor:sheetContent.trailingAnchor constant:-18],
     ]];
@@ -696,9 +694,9 @@
     _sceneBuilder = [[EBBottleSceneBuilder alloc] initWithConfig:cfg visualSeed:_previewVisualSeed];
     [_sceneBuilder setEnvironmentStyle:EBSceneEnvironmentCreation];
     _cameraController = [[EBBottleCameraController alloc] initWithScene:_sceneBuilder.scene
-                                                                targetY:_sceneBuilder.bottleHeightM * 0.40f
+                                                                targetY:_sceneBuilder.bottleHeightM * 0.46f
                                                  enableMotionAndHaptics:NO];
-    [_cameraController setDefaultDistance:0.46f];
+    [_cameraController setDefaultDistance:0.50f];
     _scnView.scene = _sceneBuilder.scene;
     _scnView.pointOfView = _cameraController.cameraNode;
     [self refreshSceneHintText];
@@ -750,23 +748,51 @@
                      forState:UIControlStateNormal];
 
     _bottleRadarCard.hidden = !_radarExpanded;
-    _bottleRadarCardHeight.constant = _radarExpanded ? 106.0 : 0.0;
-    _stickyNoteTopGap.constant = _radarExpanded ? 6.0 : 2.0;
+    _bottleRadarCardHeight.constant = _radarExpanded ? 104.0 : 0.0;
+    _scrollTopGap.constant = _radarExpanded ? 8.0 : 2.0;
 }
 
 - (void)onTapToggleBottleRadar {
-    _userToggledRadar = YES;
     _radarExpanded = !_radarExpanded;
     [self refreshBottleRadarChart];
-    [UIView animateWithDuration:0.22 delay:0 usingSpringWithDamping:0.9 initialSpringVelocity:0.3
-                        options:UIViewAnimationOptionCurveEaseOut animations:^{
+    BOOL reduceMotion = UIAccessibilityIsReduceMotionEnabled();
+    [UIView animateWithDuration:(reduceMotion ? 0.14 : 0.24)
+                          delay:0
+         usingSpringWithDamping:1.0
+          initialSpringVelocity:0.25
+                        options:UIViewAnimationOptionCurveEaseOut
+                     animations:^{
         [self.view layoutIfNeeded];
     } completion:nil];
 }
 
+- (void)onTapShowStepGuide {
+    NSArray *titles = @[
+        @"容器与底床分层",
+        @"基质配比与植栽",
+        @"浇水、微动物与光温",
+        @"封瓶守恒说明",
+    ];
+    NSArray *bodies = @[
+        @"• 容积越大热惯性与气体缓冲越稳。\n• 陶粒排水层承接多余积水，防止根区缺氧发黑。\n• 活性炭吸附腐败初期的有机酸与硫化物。",
+        @"• 赤玉土/河沙维持孔隙透气，腐叶土提供长期养分。\n• 留出叶缘缝隙减少贴壁冷凝起霉。\n• 种子培育会产生自然遮荫竞争。",
+        @"• 初始浇水使孔隙饱水度 WFPS 落在 40%–55% 最稳。\n• 白跳虫清霉、鼠妇分解枯叶、蜗牛控草、拟蝎抑虫。\n• 窗台直晒易触发高温呼吸飙升。",
+        @"• 封瓶后碳、氧、水严格遵循物理守恒。\n• 后续生根、冷凝与种群波动均由封闭反馈自然演化。",
+    ];
+    NSInteger idx = MAX(0, MIN(3, _uiPage));
+    EBLabDialogController *dlg = [EBLabDialogController dialogWithTitle:titles[idx]
+                                                                message:bodies[idx]
+                                                                   tone:(_uiPage == 2 ? EBLabDialogToneWarning : EBLabDialogToneNeutral)
+                                                             symbolName:@"book.pages"
+                                                         preferredStyle:EBLabDialogStyleAlert];
+    dlg.dismissesOnBackdropTap = YES;
+    [dlg addAction:[EBLabDialogAction actionWithTitle:@"知道了" style:EBLabDialogActionStylePrimary handler:nil]];
+    [dlg presentFromViewController:self animated:YES];
+}
+
 - (void)refreshSceneHintText {
     if (_uiPage == 1) {
-        _sceneHintLabel.text = @"点拖瓶内土面可微调选中植株位置";
+        _sceneHintLabel.text = _plantDragMode ? @"拖曳土面移动选中植物" : @"单指旋转 · 双指缩放";
     } else {
         _sceneHintLabel.text = [NSString stringWithFormat:@"%.1fL · 植物 %ld 株 · 跳虫 %ld 只",
                                 _vm.volumeL, (long)_vm.plants.count, (long)_vm.initSpringtails];
@@ -776,22 +802,10 @@
 
 - (void)renderPageAnimated:(BOOL)animated forward:(BOOL)forward {
     NSArray *headers = @[
-        @"1/4 · 瓶器与底层滤水",
-        @"2/4 · 基质与植物群落",
-        @"3/4 · 水分、跳虫与光线",
-        @"4/4 · 命名封瓶入桌",
-    ];
-    NSArray *tipTitles = @[
-        @"手账提示 · 容器与排水底",
-        @"手账提示 · 透气骨架与留缝",
-        @"手账提示 · 决定成败的三项核心参数",
-        @"手账提示 · 物理守恒启动",
-    ];
-    NSArray *tipBodies = @[
-        @"陶粒排水层接住多余积水避免烂根；薄层活性炭负责吸附腐败初期产生的毒素。",
-        @"赤玉土等颗粒保持孔隙透气，腐叶土提供养分；植物间留出透气缝隙可减少冷凝起霉。",
-        @"敏感性分析显示「初始浇水 / 跳虫控霉 / 放置光照」决定 85% 以上的长期存活走向。",
-        @"封瓶后碳、氧、水严格守恒，所有冷凝水循环、生根长叶与竞争都由物理内核自行演化。",
+        @"1/4 · 瓶器与底床",
+        @"2/4 · 基质与植物",
+        @"3/4 · 水分与生态",
+        @"4/4 · 命名与封瓶",
     ];
 
     for (NSInteger i = 0; i < (NSInteger)_stepProgressBars.count; ++i) {
@@ -799,20 +813,10 @@
     }
 
     _stepHeaderLabel.text = headers[_uiPage];
-    if (!_userToggledRadar) {
-        _radarExpanded = (_uiPage != 1);
-    }
     [self refreshBottleRadarChart];
-    BOOL compactHeader = (_uiPage == 1 && !_stageExpanded);
-    _stickyNote.hidden = compactHeader;
-    _stickyNoteZeroHeight.active = compactHeader;
-    [_stickyNote setTitle:tipTitles[_uiPage]
-                     body:tipBodies[_uiPage]
-              accentColor:(_uiPage == 2) ? [EBLabTheme amberWarn] : [EBLabTheme mossAccent]
-                 animated:animated];
 
     if (!_stageExpanded) {
-        CGFloat targetMult = (_uiPage == 1) ? 0.35 : 0.40;
+        CGFloat targetMult = 0.29;
         if (fabs(_scnViewHeightConstraint.multiplier - targetMult) > 0.01) {
             [self.view removeConstraint:_scnViewHeightConstraint];
             _scnViewHeightConstraint = [_scnView.heightAnchor constraintEqualToAnchor:self.view.heightAnchor multiplier:targetMult];
@@ -836,7 +840,10 @@
 
     _prevBtn.enabled = (_uiPage > 0);
     _prevBtn.alpha = _prevBtn.enabled ? 1.0 : 0.45;
-    [_nextBtn setTitle:(_uiPage == 3 ? @"封瓶放入书桌" : @"下一步") forState:UIControlStateNormal];
+    [UIView performWithoutAnimation:^{
+        [self->_nextBtn setTitle:(self->_uiPage == 3 ? @"封瓶放入书桌" : @"下一步") forState:UIControlStateNormal];
+        [self->_nextBtn layoutIfNeeded];
+    }];
 
     BOOL canGo = (_uiPage == 1) ? (_vm.plants.count > 0) : YES;
     _nextBtn.enabled = canGo;
@@ -975,7 +982,7 @@
             btn.layer.cornerRadius = 12.0;
             btn.contentEdgeInsets = UIEdgeInsetsZero;
             [btn addTarget:self action:@selector(onTapShapeButton:) forControlEvents:UIControlEventTouchUpInside];
-            [btn.heightAnchor constraintEqualToConstant:66.0].active = YES;
+            [btn.heightAnchor constraintEqualToConstant:58.0].active = YES;
 
             UIColor *fg = selected ? [UIColor colorWithRed:0.99 green:0.98 blue:0.95 alpha:1.0] : [EBLabTheme inkPrimary];
             UIImageView *iv = [[UIImageView alloc] initWithImage:[EBLabTheme bottleShapeSilhouetteIcon:idx
@@ -1034,23 +1041,23 @@
     strata.charcoalCM = _vm.charcoalThicknessCM;
     strata.substrateCM = _vm.substrateThicknessCM;
     strata.drainageType = _vm.drainageType;
-    [strata.heightAnchor constraintEqualToConstant:152.0].active = YES;
+    [strata.heightAnchor constraintEqualToConstant:134.0].active = YES;
     [strata addTarget:self action:@selector(onStrataControlChanged:) forControlEvents:UIControlEventValueChanged];
     _strataControl = strata;
 
     UIButton *toggleExactBtn = [UIButton buttonWithType:UIButtonTypeSystem];
-    [toggleExactBtn setTitle:(_showExactStrataSliders ? @"收起精确数值滑块" : @"展开精确数值滑块") forState:UIControlStateNormal];
+    [toggleExactBtn setTitle:(_showExactStrataSliders ? @"收起精确滑块" : @"精确滑块微调") forState:UIControlStateNormal];
     [EBLabTheme styleInkButton:toggleExactBtn primary:NO];
     toggleExactBtn.titleLabel.font = [EBLabTheme bodyFontOfSize:12.5];
-    [toggleExactBtn.heightAnchor constraintEqualToConstant:34.0].active = YES;
+    [toggleExactBtn.heightAnchor constraintEqualToConstant:36.0].active = YES;
     [toggleExactBtn addTarget:self action:@selector(onTapToggleExactStrataSliders) forControlEvents:UIControlEventTouchUpInside];
 
-    [_stepContentStack addArrangedSubview:[self sectionLabel:@"一键生态预设"]];
+    [_stepContentStack addArrangedSubview:[self sectionLabel:@"快捷预设"]];
     [_stepContentStack addArrangedSubview:presetRow];
-    [_stepContentStack addArrangedSubview:[self sectionLabel:@"玻璃容器（6 款瓶型）"]];
+    [_stepContentStack addArrangedSubview:[self sectionLabel:@"玻璃瓶型"]];
     [_stepContentStack addArrangedSubview:grid];
     [_stepContentStack addArrangedSubview:volSeg];
-    [_stepContentStack addArrangedSubview:[self sectionLabel:@"底床与排水分层（拖拽剖面调节）"]];
+    [_stepContentStack addArrangedSubview:[self sectionLabel:@"底床分层（拖拽剖面）"]];
     [_stepContentStack addArrangedSubview:drainTypeSeg];
     [_stepContentStack addArrangedSubview:strata];
     [_stepContentStack addArrangedSubview:toggleExactBtn];
@@ -1094,18 +1101,33 @@
 }
 
 - (void)buildPage1SubstrateAndPlants {
-    UISegmentedControl *subPreset = [[UISegmentedControl alloc] initWithItems:@[@"均衡通气配方", @"湿润雨林配方", @"疏水多颗粒配方"]];
+    UISegmentedControl *subPreset = [[UISegmentedControl alloc] initWithItems:@[@"均衡通气", @"湿润雨林", @"疏水多颗粒"]];
     subPreset.selectedSegmentIndex = UISegmentedControlNoSegment;
     [EBLabTheme configureCompactSegmentedControl:subPreset];
     [subPreset addTarget:self action:@selector(onSubstratePreset:) forControlEvents:UIControlEventValueChanged];
-    [_stepContentStack addArrangedSubview:[self sectionLabel:@"土壤配比预设"]];
     [_stepContentStack addArrangedSubview:subPreset];
 
     UIButton *advBtn = [UIButton buttonWithType:UIButtonTypeSystem];
-    [advBtn setTitle:(_showAdvancedRadar ? @"收起 6 基质配比" : @"展开 6 基质配比微调") forState:UIControlStateNormal];
+    [advBtn setTitle:(_showAdvancedRadar ? @"收起配比 ▴" : @"基质微调 ▾") forState:UIControlStateNormal];
     [EBLabTheme styleInkButton:advBtn primary:NO];
+    advBtn.titleLabel.font = [EBLabTheme bodyMediumFontOfSize:12.5];
+    [advBtn.heightAnchor constraintEqualToConstant:38.0].active = YES;
     [advBtn addTarget:self action:@selector(onTapToggleRadar) forControlEvents:UIControlEventTouchUpInside];
-    [_stepContentStack addArrangedSubview:advBtn];
+
+    UIButton *recBtn = [UIButton buttonWithType:UIButtonTypeSystem];
+    [recBtn setTitle:@"一键推荐群落" forState:UIControlStateNormal];
+    [EBLabTheme styleInkButton:recBtn primary:NO];
+    recBtn.titleLabel.font = [EBLabTheme bodyMediumFontOfSize:12.5];
+    [recBtn setTitleColor:[EBLabTheme mossAccent] forState:UIControlStateNormal];
+    recBtn.layer.borderColor = [[EBLabTheme mossAccent] colorWithAlphaComponent:0.35].CGColor;
+    [recBtn.heightAnchor constraintEqualToConstant:38.0].active = YES;
+    [recBtn addTarget:self action:@selector(onTapApplyRecommendedPlants) forControlEvents:UIControlEventTouchUpInside];
+
+    UIStackView *quickToolRow = [[UIStackView alloc] initWithArrangedSubviews:@[advBtn, recBtn]];
+    quickToolRow.axis = UILayoutConstraintAxisHorizontal;
+    quickToolRow.distribution = UIStackViewDistributionFillEqually;
+    quickToolRow.spacing = 8.0;
+    [_stepContentStack addArrangedSubview:quickToolRow];
 
     if (_showAdvancedRadar) {
         _substrateSliders = [NSMutableArray array];
@@ -1124,29 +1146,13 @@
         }
     }
 
-    UISegmentedControl *stageSeg = [[UISegmentedControl alloc] initWithItems:@[@"从种子培育（自然竞争）", @"幼苗移栽"]];
+    UISegmentedControl *stageSeg = [[UISegmentedControl alloc] initWithItems:@[@"种子培育", @"幼苗移栽"]];
     stageSeg.selectedSegmentIndex = _vm.startFromSeeds ? 0 : 1;
     [EBLabTheme configureCompactSegmentedControl:stageSeg];
     [stageSeg addTarget:self action:@selector(onPlantStartStageChanged:) forControlEvents:UIControlEventValueChanged];
     [_stepContentStack addArrangedSubview:stageSeg];
 
-    UILabel *stageHint = [[UILabel alloc] init];
-    stageHint.numberOfLines = 0;
-    stageHint.attributedText = [EBLabTheme attributedBodyText:(_vm.startFromSeeds
-        ? @"植物从微芽萌发，将主动向空隙与向光侧竞争伸展；过密被严重遮光的植株会自然枯萎。"
-        : @"直接移栽带茎叶的成活幼苗，初期冠层更饱满，适合快速造型对照。")
-                                                    fontSize:11.5
-                                                       color:[EBLabTheme inkMuted]
-                                                 lineSpacing:3.0];
-    [_stepContentStack addArrangedSubview:stageHint];
-
-    UIButton *recBtn = [UIButton buttonWithType:UIButtonTypeSystem];
-    [recBtn setTitle:@"一键填入推荐群落（网纹草 + 铁线蕨 + 白发藓）" forState:UIControlStateNormal];
-    [EBLabTheme styleInkButton:recBtn primary:NO];
-    [recBtn addTarget:self action:@selector(onTapApplyRecommendedPlants) forControlEvents:UIControlEventTouchUpInside];
-    [_stepContentStack addArrangedSubview:recBtn];
-
-    [_stepContentStack addArrangedSubview:[self sectionLabel:(_vm.startFromSeeds ? @"点击播种新植物 / 孢子" : @"点击移栽新植株")]];
+    [_stepContentStack addArrangedSubview:[self sectionLabel:(_vm.startFromSeeds ? @"点击播种" : @"点击移栽")]];
 
     NSArray<EBPlantSpecies *> *allSpecies = _vm.speciesRepository.plantSpecies;
     UIStackView *gridStack = [[UIStackView alloc] init];
@@ -1175,7 +1181,7 @@
         card.layer.cornerCurve = kCACornerCurveContinuous;
         card.layer.borderWidth = unlocked ? (placedCount > 0 ? 1.0 : 0.75) : 0.0;
         card.layer.borderColor = (placedCount > 0 ? [EBLabTheme mossAccent] : (cCount > 0 ? [[EBLabTheme mossAccent] colorWithAlphaComponent:0.45] : [EBLabTheme hairlineColor])).CGColor;
-        [card.heightAnchor constraintEqualToConstant:52.0].active = YES;
+        [card.heightAnchor constraintEqualToConstant:48.0].active = YES;
         card.tag = sp.code;
         [card addTarget:self action:@selector(onTapAddSpecies:) forControlEvents:UIControlEventTouchUpInside];
         if (unlocked) {
@@ -1260,14 +1266,14 @@
 
     if (_vm.plants.count > 0) {
         UILabel *placedTitle = [[UILabel alloc] init];
-        placedTitle.font = [EBLabTheme bodyFontOfSize:12.0];
+        placedTitle.font = [EBLabTheme bodyFontOfSize:11.5];
         placedTitle.textColor = [EBLabTheme inkMuted];
-        placedTitle.text = @"已放置植株 · 点选高亮拖拽，点 ✕ 移除";
+        placedTitle.text = @"已放置（点选高亮，点 ✕ 移除）";
         [_stepContentStack addArrangedSubview:placedTitle];
 
         UIScrollView *chipScroll = [[UIScrollView alloc] init];
         chipScroll.showsHorizontalScrollIndicator = NO;
-        [chipScroll.heightAnchor constraintEqualToConstant:40.0].active = YES;
+        [chipScroll.heightAnchor constraintEqualToConstant:36.0].active = YES;
         UIStackView *chipRow = [[UIStackView alloc] init];
         chipRow.axis = UILayoutConstraintAxisHorizontal;
         chipRow.spacing = 8.0;
@@ -1346,35 +1352,39 @@
         _nudgeCoordLabel = [[UILabel alloc] init];
         _nudgeCoordLabel.font = [EBLabTheme bodyMediumFontOfSize:12.0];
         _nudgeCoordLabel.textColor = [EBLabTheme inkPrimary];
-        _nudgeCoordLabel.text = [NSString stringWithFormat:@"微调位置 · #%ld %@",
+        _nudgeCoordLabel.text = [NSString stringWithFormat:@"#%ld %@",
                                  (long)selIdx + 1, selSp.nameZH ?: @"植物"];
+        [_nudgeCoordLabel setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
 
         NSArray *dirIcons = @[@"arrow.left", @"arrow.right", @"arrow.up", @"arrow.down"];
         UIStackView *nudgeBtns = [[UIStackView alloc] init];
         nudgeBtns.axis = UILayoutConstraintAxisHorizontal;
         nudgeBtns.spacing = 6.0;
         nudgeBtns.distribution = UIStackViewDistributionFillEqually;
-        UIImageSymbolConfiguration *dirCfg = [UIImageSymbolConfiguration configurationWithPointSize:13.0 weight:UIImageSymbolWeightMedium];
+        UIImageSymbolConfiguration *dirCfg = [UIImageSymbolConfiguration configurationWithPointSize:12.5 weight:UIImageSymbolWeightMedium];
         for (NSInteger d = 0; d < 4; ++d) {
             UIButton *db = [UIButton buttonWithType:UIButtonTypeSystem];
             [db setImage:[UIImage systemImageNamed:dirIcons[d] withConfiguration:dirCfg] forState:UIControlStateNormal];
             [EBLabTheme styleInkButton:db primary:NO];
-            [db.heightAnchor constraintEqualToConstant:34.0].active = YES;
+            db.contentEdgeInsets = UIEdgeInsetsZero;
+            [db.widthAnchor constraintEqualToConstant:36.0].active = YES;
+            [db.heightAnchor constraintEqualToConstant:32.0].active = YES;
             db.tag = d;
             [db addTarget:self action:@selector(onTapNudgeSelectedPlant:) forControlEvents:UIControlEventTouchUpInside];
             [nudgeBtns addArrangedSubview:db];
         }
 
         UIStackView *nudgeInner = [[UIStackView alloc] initWithArrangedSubviews:@[_nudgeCoordLabel, nudgeBtns]];
-        nudgeInner.axis = UILayoutConstraintAxisVertical;
+        nudgeInner.axis = UILayoutConstraintAxisHorizontal;
+        nudgeInner.alignment = UIStackViewAlignmentCenter;
         nudgeInner.spacing = 8.0;
         nudgeInner.translatesAutoresizingMaskIntoConstraints = NO;
         [nudgeBox addSubview:nudgeInner];
         [NSLayoutConstraint activateConstraints:@[
-            [nudgeInner.topAnchor constraintEqualToAnchor:nudgeBox.topAnchor constant:9],
-            [nudgeInner.bottomAnchor constraintEqualToAnchor:nudgeBox.bottomAnchor constant:-9],
+            [nudgeInner.topAnchor constraintEqualToAnchor:nudgeBox.topAnchor constant:7],
+            [nudgeInner.bottomAnchor constraintEqualToAnchor:nudgeBox.bottomAnchor constant:-7],
             [nudgeInner.leadingAnchor constraintEqualToAnchor:nudgeBox.leadingAnchor constant:12],
-            [nudgeInner.trailingAnchor constraintEqualToAnchor:nudgeBox.trailingAnchor constant:-12],
+            [nudgeInner.trailingAnchor constraintEqualToAnchor:nudgeBox.trailingAnchor constant:-10],
         ]];
         [_stepContentStack addArrangedSubview:nudgeBox];
     }
@@ -1427,47 +1437,47 @@
 
 - (void)buildPage2WaterFaunaLight {
     UILabel *wLbl = nil;
-    UIView *wRow = [self sliderRowWithTitle:@"初始浇水量 (关键)" min:100 max:650 value:(float)_vm.initialWaterML tag:0
+    UIView *wRow = [self sliderRowWithTitle:@"初始浇水" min:100 max:650 value:(float)_vm.initialWaterML tag:0
                                      action:@selector(onWaterChanged:) outValueLabel:&wLbl outSlider:nil];
     wLbl.text = [NSString stringWithFormat:@"%.0f mL", _vm.initialWaterML];
 
     _waterWFPSLabel = [[UILabel alloc] init];
-    _waterWFPSLabel.font = [EBLabTheme monoMetricFontOfSize:12.5 weight:UIFontWeightMedium];
+    _waterWFPSLabel.font = [EBLabTheme monoMetricFontOfSize:12.0 weight:UIFontWeightMedium];
     [self refreshWaterWFPSLabel];
 
     UILabel *spLbl = nil;
-    UIView *spRow = [self sliderRowWithTitle:@"白跳虫（控霉主力）" min:0 max:80 value:(float)_vm.initSpringtails tag:0
+    UIView *spRow = [self sliderRowWithTitle:@"白跳虫 · 抑霉" min:0 max:80 value:(float)_vm.initSpringtails tag:0
                                       action:@selector(onSpringtailChanged:) outValueLabel:&spLbl outSlider:nil];
     spLbl.text = [NSString stringWithFormat:@"%ld 只", (long)_vm.initSpringtails];
 
     UIView *isoSection = nil;
     if ([_vm isIsopodUnlocked]) {
         UILabel *isoLbl = nil;
-        isoSection = [self sliderRowWithTitle:@"白鼠妇（枯叶碎屑分解者）" min:0 max:20 value:(float)_vm.initIsopods tag:0
+        isoSection = [self sliderRowWithTitle:@"白鼠妇 · 分解" min:0 max:20 value:(float)_vm.initIsopods tag:0
                                        action:@selector(onIsopodChanged:) outValueLabel:&isoLbl outSlider:nil];
         isoLbl.text = [NSString stringWithFormat:@"%ld 只", (long)_vm.initIsopods];
     } else {
-        isoSection = [self lockedFaunaCardWithText:[NSString stringWithFormat:@"未解锁微动物 · 白鼠妇（%@）", _vm.isopodUnlockHint]];
+        isoSection = [self lockedFaunaCardWithText:[NSString stringWithFormat:@"白鼠妇（%@）", _vm.isopodUnlockHint]];
     }
 
     UIView *snailSection = nil;
     if ([_vm isSnailUnlocked]) {
         UILabel *snLbl = nil;
-        snailSection = [self sliderRowWithTitle:@"迷你琥珀蜗牛（植食啃食者）" min:0 max:10 value:(float)_vm.initSnails tag:0
+        snailSection = [self sliderRowWithTitle:@"琥珀蜗牛 · 植食" min:0 max:10 value:(float)_vm.initSnails tag:0
                                          action:@selector(onSnailChanged:) outValueLabel:&snLbl outSlider:nil];
         snLbl.text = [NSString stringWithFormat:@"%ld 只", (long)_vm.initSnails];
     } else {
-        snailSection = [self lockedFaunaCardWithText:[NSString stringWithFormat:@"未解锁微动物 · 迷你琥珀蜗牛（%@）", _vm.snailUnlockHint]];
+        snailSection = [self lockedFaunaCardWithText:[NSString stringWithFormat:@"琥珀蜗牛（%@）", _vm.snailUnlockHint]];
     }
 
     UIView *predSection = nil;
     if ([_vm isPredatorUnlocked]) {
         UILabel *prLbl = nil;
-        predSection = [self sliderRowWithTitle:@"热带拟蝎（肉食天敌控群）" min:0 max:6 value:(float)_vm.initPredators tag:0
+        predSection = [self sliderRowWithTitle:@"热带拟蝎 · 捕食" min:0 max:6 value:(float)_vm.initPredators tag:0
                                         action:@selector(onPredatorChanged:) outValueLabel:&prLbl outSlider:nil];
         prLbl.text = [NSString stringWithFormat:@"%ld 只", (long)_vm.initPredators];
     } else {
-        predSection = [self lockedFaunaCardWithText:[NSString stringWithFormat:@"未解锁微动物 · 热带拟蝎（%@）", _vm.predatorUnlockHint]];
+        predSection = [self lockedFaunaCardWithText:[NSString stringWithFormat:@"热带拟蝎（%@）", _vm.predatorUnlockHint]];
     }
 
     _foodWebHintLabel = [[UILabel alloc] init];
@@ -1497,15 +1507,48 @@
     [_stepContentStack addArrangedSubview:snailSection];
     [_stepContentStack addArrangedSubview:predSection];
     [_stepContentStack addArrangedSubview:_foodWebHintLabel];
-    [_stepContentStack addArrangedSubview:[self sectionLabel:@"书桌位置与光照"]];
+    [_stepContentStack addArrangedSubview:[self sectionLabel:@"书桌光照与室温"]];
     [_stepContentStack addArrangedSubview:slotSeg];
     [_stepContentStack addArrangedSubview:tempRow];
+}
+
+- (UIView *)summaryTileWithTitle:(NSString *)title value:(NSString *)value {
+    UIView *tile = [[UIView alloc] init];
+    tile.backgroundColor = [[EBLabTheme surfaceRaised] colorWithAlphaComponent:0.92];
+    tile.layer.cornerRadius = [EBLabTheme radiusMedium];
+    tile.layer.cornerCurve = kCACornerCurveContinuous;
+    tile.layer.borderWidth = 0.5;
+    tile.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
+
+    UILabel *t = [[UILabel alloc] init];
+    t.font = [EBLabTheme bodyFontOfSize:11.0];
+    t.textColor = [EBLabTheme inkMuted];
+    t.text = title;
+
+    UILabel *v = [[UILabel alloc] init];
+    v.font = [EBLabTheme monoMetricFontOfSize:13.0 weight:UIFontWeightSemibold];
+    v.textColor = [EBLabTheme inkPrimary];
+    v.numberOfLines = 2;
+    v.text = value;
+
+    UIStackView *col = [[UIStackView alloc] initWithArrangedSubviews:@[t, v]];
+    col.axis = UILayoutConstraintAxisVertical;
+    col.spacing = 3.0;
+    col.translatesAutoresizingMaskIntoConstraints = NO;
+    [tile addSubview:col];
+    [NSLayoutConstraint activateConstraints:@[
+        [col.topAnchor constraintEqualToAnchor:tile.topAnchor constant:9],
+        [col.bottomAnchor constraintEqualToAnchor:tile.bottomAnchor constant:-9],
+        [col.leadingAnchor constraintEqualToAnchor:tile.leadingAnchor constant:11],
+        [col.trailingAnchor constraintEqualToAnchor:tile.trailingAnchor constant:-11],
+    ]];
+    return tile;
 }
 
 - (void)buildPage3Seal {
     UITextField *nameField = [[UITextField alloc] init];
     nameField.text = _vm.bottleName;
-    nameField.placeholder = @"给这个生态瓶起个名字";
+    nameField.placeholder = @"输入生态瓶名称";
     nameField.font = [EBLabTheme serifTitleFontOfSize:16.0];
     nameField.textColor = [EBLabTheme inkPrimary];
     nameField.backgroundColor = [[EBLabTheme surfaceRaised] colorWithAlphaComponent:0.92];
@@ -1519,68 +1562,79 @@
     [nameField addTarget:self action:@selector(onNameChanged:) forControlEvents:UIControlEventEditingChanged];
     [nameField.heightAnchor constraintEqualToConstant:44.0].active = YES;
 
-    UILabel *ledger = [[UILabel alloc] init];
-    ledger.numberOfLines = 0;
-    NSArray *shapeNames = @[@"球形瓶", @"广口卡扣罐", @"水滴窄口瓶", @"药房钟罩瓶", @"锥形烧瓶", @"六棱几何瓶"];
-    NSArray *lightNames = @[@"植物灯", @"窗边散射", @"窗台直晒", @"背光角落"];
-    NSMutableString *ledgerText = [NSMutableString stringWithFormat:
-                                   @"• 容器：%@（%.1f L） · 排水 %.1f / 炭 %.1f / 土 %.1f cm\n"
-                                   @"• 植物：%ld 株（含插穗 %ld 株） · 跳虫 %ld / 鼠妇 %ld / 蜗牛 %ld / 拟蝎 %ld\n"
-                                   @"• 浇水：%.0f mL（WFPS %.0f%%）\n"
-                                   @"• 环境：%.0f °C · %@（%.0f μmol）",
-                                   shapeNames[MIN(5, MAX(0, _vm.bottleShape))], _vm.volumeL,
-                                   _vm.drainageThicknessCM, _vm.charcoalThicknessCM, _vm.substrateThicknessCM,
-                                   (long)_vm.plants.count, (long)_vm.draftCuttingCount,
-                                   (long)_vm.initSpringtails, (long)_vm.initIsopods, (long)_vm.initSnails, (long)_vm.initPredators,
-                                   _vm.initialWaterML, _vm.estimatedWFPSPercent,
-                                   _vm.ambientTempC, lightNames[MIN(3, MAX(0, (NSInteger)_vm.lightPos))], _vm.lightIntensityUmol];
-    if (_vm.projectedGeneration > 0) {
-        [ledgerText appendFormat:@"\n• 世代谱系：F%ld（母瓶高储糖驯化加成）", (long)_vm.projectedGeneration];
-    }
-    for (NSString *warn in _vm.compatibilityNotices) {
-        if ([warn hasPrefix:@"⚠"]) {
-            [ledgerText appendFormat:@"\n• %@", warn];
-        }
-    }
-    NSMutableParagraphStyle *ps = [[NSMutableParagraphStyle alloc] init];
-    ps.lineSpacing = 5.0;
-    ps.lineBreakStrategy = NSLineBreakStrategyStandard;
-    ledger.attributedText = [[NSAttributedString alloc] initWithString:ledgerText attributes:@{
-        NSFontAttributeName: [EBLabTheme monoMetricFontOfSize:12.5 weight:UIFontWeightRegular],
-        NSForegroundColorAttributeName: [EBLabTheme inkPrimary],
-        NSParagraphStyleAttributeName: ps,
-    }];
+    NSArray *shapeNames = @[@"球形瓶", @"广口罐", @"水滴瓶", @"钟罩瓶", @"烧瓶", @"六棱瓶"];
+    NSArray *lightNames = @[@"植物灯", @"窗散射", @"窗直晒", @"背光"];
 
-    UIView *paperBox = [[UIView alloc] init];
-    paperBox.backgroundColor = [EBLabTheme surfaceSunken];
-    paperBox.layer.cornerRadius = [EBLabTheme radiusMedium];
-    paperBox.layer.cornerCurve = kCACornerCurveContinuous;
-    paperBox.layer.borderWidth = 0.0;
-    ledger.translatesAutoresizingMaskIntoConstraints = NO;
-    [paperBox addSubview:ledger];
-    [NSLayoutConstraint activateConstraints:@[
-        [ledger.topAnchor constraintEqualToAnchor:paperBox.topAnchor constant:12],
-        [ledger.bottomAnchor constraintEqualToAnchor:paperBox.bottomAnchor constant:-12],
-        [ledger.leadingAnchor constraintEqualToAnchor:paperBox.leadingAnchor constant:14],
-        [ledger.trailingAnchor constraintEqualToAnchor:paperBox.trailingAnchor constant:-14],
-    ]];
+    UIView *t1 = [self summaryTileWithTitle:@"瓶器与底床"
+                                      value:[NSString stringWithFormat:@"%@ %.1fL\n排%.1f·炭%.1f·土%.1fcm",
+                                             shapeNames[MIN(5, MAX(0, _vm.bottleShape))], _vm.volumeL,
+                                             _vm.drainageThicknessCM, _vm.charcoalThicknessCM, _vm.substrateThicknessCM]];
+    UIView *t2 = [self summaryTileWithTitle:@"植物与微动物"
+                                      value:[NSString stringWithFormat:@"植物 %ld 株%@\n跳%ld·鼠%ld·蜗%ld·蝎%ld",
+                                             (long)_vm.plants.count,
+                                             (_vm.projectedGeneration > 0 ? [NSString stringWithFormat:@" · F%ld", (long)_vm.projectedGeneration] : @""),
+                                             (long)_vm.initSpringtails, (long)_vm.initIsopods,
+                                             (long)_vm.initSnails, (long)_vm.initPredators]];
+    UIView *t3 = [self summaryTileWithTitle:@"初始浇水"
+                                      value:[NSString stringWithFormat:@"%.0f mL\nWFPS %.0f%%",
+                                             _vm.initialWaterML, _vm.estimatedWFPSPercent]];
+    UIView *t4 = [self summaryTileWithTitle:@"光照与室温"
+                                      value:[NSString stringWithFormat:@"%@ · %.0f μmol\n室温 %.0f °C",
+                                             lightNames[MIN(3, MAX(0, (NSInteger)_vm.lightPos))],
+                                             _vm.lightIntensityUmol, _vm.ambientTempC]];
+
+    UIStackView *r1 = [[UIStackView alloc] initWithArrangedSubviews:@[t1, t2]];
+    r1.axis = UILayoutConstraintAxisHorizontal;
+    r1.distribution = UIStackViewDistributionFillEqually;
+    r1.spacing = 8.0;
+    UIStackView *r2 = [[UIStackView alloc] initWithArrangedSubviews:@[t3, t4]];
+    r2.axis = UILayoutConstraintAxisHorizontal;
+    r2.distribution = UIStackViewDistributionFillEqually;
+    r2.spacing = 8.0;
 
     [_stepContentStack addArrangedSubview:[self sectionLabel:@"瓶签命名"]];
     [_stepContentStack addArrangedSubview:nameField];
-    [_stepContentStack addArrangedSubview:paperBox];
+    [_stepContentStack addArrangedSubview:r1];
+    [_stepContentStack addArrangedSubview:r2];
+
+    NSMutableArray<NSString *> *warns = [NSMutableArray array];
+    for (NSString *w in _vm.compatibilityNotices) {
+        if ([w hasPrefix:@"⚠"]) { [warns addObject:w]; }
+    }
+    if (warns.count > 0) {
+        UIView *warnBox = [[UIView alloc] init];
+        warnBox.backgroundColor = [[EBLabTheme amberWarn] colorWithAlphaComponent:0.10];
+        warnBox.layer.cornerRadius = [EBLabTheme radiusMedium];
+        warnBox.layer.cornerCurve = kCACornerCurveContinuous;
+        UILabel *wl = [[UILabel alloc] init];
+        wl.numberOfLines = 0;
+        wl.attributedText = [EBLabTheme attributedBodyText:[warns componentsJoinedByString:@"\n"]
+                                                  fontSize:11.5
+                                                     color:[EBLabTheme amberWarn]
+                                               lineSpacing:3.0];
+        wl.translatesAutoresizingMaskIntoConstraints = NO;
+        [warnBox addSubview:wl];
+        [NSLayoutConstraint activateConstraints:@[
+            [wl.topAnchor constraintEqualToAnchor:warnBox.topAnchor constant:8],
+            [wl.bottomAnchor constraintEqualToAnchor:warnBox.bottomAnchor constant:-8],
+            [wl.leadingAnchor constraintEqualToAnchor:warnBox.leadingAnchor constant:12],
+            [wl.trailingAnchor constraintEqualToAnchor:warnBox.trailingAnchor constant:-12],
+        ]];
+        [_stepContentStack addArrangedSubview:warnBox];
+    }
 }
 
 - (void)refreshWaterWFPSLabel {
     double wfps = _vm.estimatedWFPSPercent;
     if (wfps > 68.0) {
         _waterWFPSLabel.textColor = [EBLabTheme rustDanger];
-        _waterWFPSLabel.text = [NSString stringWithFormat:@"孔隙饱水度 WFPS %.0f%%（偏涝，易厌氧腐败）", wfps];
+        _waterWFPSLabel.text = [NSString stringWithFormat:@"WFPS %.0f%% · 偏涝（易厌氧）", wfps];
     } else if (wfps < 30.0) {
         _waterWFPSLabel.textColor = [EBLabTheme amberWarn];
-        _waterWFPSLabel.text = [NSString stringWithFormat:@"孔隙饱水度 WFPS %.0f%%（偏干，生长偏慢）", wfps];
+        _waterWFPSLabel.text = [NSString stringWithFormat:@"WFPS %.0f%% · 偏干", wfps];
     } else {
         _waterWFPSLabel.textColor = [EBLabTheme mossAccent];
-        _waterWFPSLabel.text = [NSString stringWithFormat:@"孔隙饱水度 WFPS %.0f%%（推荐 40–60%%）", wfps];
+        _waterWFPSLabel.text = [NSString stringWithFormat:@"WFPS %.0f%% · 适宜（40–60%%）", wfps];
     }
 }
 
@@ -1589,24 +1643,23 @@
 - (void)onTapToggleStageZoom {
     _stageExpanded = !_stageExpanded;
     [self.view removeConstraint:_scnViewHeightConstraint];
-    CGFloat normalMult = (_uiPage == 1) ? 0.35 : 0.40;
     _scnViewHeightConstraint = [_scnView.heightAnchor constraintEqualToAnchor:self.view.heightAnchor
-                                                                   multiplier:(_stageExpanded ? 0.62 : normalMult)];
+                                                                   multiplier:(_stageExpanded ? 0.62 : 0.29)];
     _scnViewHeightConstraint.active = YES;
-    if (_uiPage == 1) {
-        BOOL hideTip = !_stageExpanded;
-        _stickyNote.hidden = hideTip;
-        _stickyNoteZeroHeight.active = hideTip;
-    }
     [self updateStageModePills];
-    [UIView animateWithDuration:0.28 delay:0 usingSpringWithDamping:0.86 initialSpringVelocity:0.4
-                        options:UIViewAnimationOptionCurveEaseOut animations:^{
+    BOOL reduceMotion = UIAccessibilityIsReduceMotionEnabled();
+    [UIView animateWithDuration:(reduceMotion ? 0.14 : 0.28)
+                          delay:0
+         usingSpringWithDamping:1.0
+          initialSpringVelocity:0.25
+                        options:UIViewAnimationOptionCurveEaseOut
+                     animations:^{
         [self.view layoutIfNeeded];
     } completion:nil];
     if (_stageExpanded) {
         [_cameraController setCameraOrbitPitch:(_uiPage == 1 ? 0.54f : 0.28f) distance:(_uiPage == 1 ? 0.40f : 0.48f) animated:YES];
     } else {
-        [_cameraController setCameraOrbitPitch:0.24f distance:0.46f animated:YES];
+        [_cameraController setCameraOrbitPitch:0.24f distance:0.50f animated:YES];
     }
 }
 
@@ -1959,8 +2012,10 @@
 - (void)refreshFoodWebHintLabel {
     if (!_foodWebHintLabel) { return; }
     NSString *msg = [_vm foodWebHintText];
-    UIColor *col = [msg hasPrefix:@"⚠"] ? [EBLabTheme amberWarn]
-                 : ([msg hasPrefix:@"★"] ? [EBLabTheme mossAccent] : [EBLabTheme inkMuted]);
+    BOOL hasAlert = ([msg hasPrefix:@"⚠"] || [msg hasPrefix:@"★"]);
+    _foodWebHintLabel.hidden = !hasAlert;
+    if (!hasAlert) { return; }
+    UIColor *col = [msg hasPrefix:@"⚠"] ? [EBLabTheme amberWarn] : [EBLabTheme mossAccent];
     _foodWebHintLabel.attributedText = [EBLabTheme attributedBodyText:msg fontSize:11.5 color:col lineSpacing:3.0];
 }
 
@@ -2040,14 +2095,20 @@
 }
 
 - (void)onTapImportRecipeCode {
-    UIAlertController *ac = [UIAlertController alertControllerWithTitle:@"导入配方码"
-                                                               message:@"粘贴 ECO-... 配方短码以复现完全一致的配方"
-                                                        preferredStyle:UIAlertControllerStyleAlert];
-    [ac addTextFieldWithConfigurationHandler:^(UITextField *tf) {
+    EBLabDialogController *dlg = [EBLabDialogController dialogWithTitle:@"导入配方码"
+                                                                message:@"粘贴 ECO-... 配方短码以复现完全一致的初始瓶"
+                                                                   tone:EBLabDialogToneNeutral
+                                                             symbolName:@"qrcode.viewfinder"
+                                                         preferredStyle:EBLabDialogStyleAlert];
+    [dlg addTextFieldWithConfigurationHandler:^(UITextField *tf) {
         tf.placeholder = @"ECO-...";
+        tf.autocapitalizationType = UITextAutocapitalizationTypeAllCharacters;
+        tf.autocorrectionType = UITextAutocorrectionTypeNo;
     }];
-    [ac addAction:[UIAlertAction actionWithTitle:@"导入" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
-        NSString *code = ac.textFields.firstObject.text ?: @"";
+    __weak EBLabDialogController *weakDlg = dlg;
+    [dlg addAction:[EBLabDialogAction actionWithTitle:@"取消" style:EBLabDialogActionStyleCancel handler:nil]];
+    [dlg addAction:[EBLabDialogAction actionWithTitle:@"导入" style:EBLabDialogActionStylePrimary handler:^(EBLabDialogAction *a) {
+        NSString *code = weakDlg.textFields.firstObject.text ?: @"";
         EBBottleConfig *cfg = nil;
         uint64_t seed = 0;
         NSError *err = nil;
@@ -2074,15 +2135,16 @@
             [self renderPageAnimated:YES forward:YES];
             [self refreshBottleRadarChart];
         } else {
-            UIAlertController *e = [UIAlertController alertControllerWithTitle:@"导入失败"
-                                                                      message:err.localizedDescription ?: @"配方码无效"
-                                                               preferredStyle:UIAlertControllerStyleAlert];
-            [e addAction:[UIAlertAction actionWithTitle:@"确定" style:UIAlertActionStyleDefault handler:nil]];
-            [self presentViewController:e animated:YES completion:nil];
+            EBLabDialogController *e = [EBLabDialogController dialogWithTitle:@"导入失败"
+                                                                      message:err.localizedDescription ?: @"配方码格式无效"
+                                                                         tone:EBLabDialogToneWarning
+                                                                   symbolName:nil
+                                                               preferredStyle:EBLabDialogStyleAlert];
+            [e addAction:[EBLabDialogAction actionWithTitle:@"知道了" style:EBLabDialogActionStylePrimary handler:nil]];
+            [e presentFromViewController:self animated:YES];
         }
     }]];
-    [ac addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:ac animated:YES completion:nil];
+    [dlg presentFromViewController:self animated:YES];
 }
 
 - (void)onTapPrev {
@@ -2100,11 +2162,13 @@
         EBBottleRecord *created = [_vm sealAndCreateBottleWithError:&err];
         if (!created) {
             _didSeal = NO;
-            UIAlertController *ac = [UIAlertController alertControllerWithTitle:@"封瓶失败"
-                                                                       message:err.localizedDescription
-                                                                preferredStyle:UIAlertControllerStyleAlert];
-            [ac addAction:[UIAlertAction actionWithTitle:@"确定" style:UIAlertActionStyleDefault handler:nil]];
-            [self presentViewController:ac animated:YES completion:nil];
+            EBLabDialogController *dlg = [EBLabDialogController dialogWithTitle:@"封瓶失败"
+                                                                        message:err.localizedDescription ?: @"请检查瓶内配置后重试"
+                                                                           tone:EBLabDialogToneWarning
+                                                                     symbolName:nil
+                                                                 preferredStyle:EBLabDialogStyleAlert];
+            [dlg addAction:[EBLabDialogAction actionWithTitle:@"知道了" style:EBLabDialogActionStylePrimary handler:nil]];
+            [dlg presentFromViewController:self animated:YES];
             return;
         }
         [EBLabTheme animateStampInView:_scnView];

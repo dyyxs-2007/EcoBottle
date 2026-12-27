@@ -28,9 +28,9 @@
     self = [super init];
     if (self) {
         _targetY = targetY;
-        _yaw = 0.25f;
-        _pitch = 0.20f;
-        _defaultDistance = 0.74f;
+        _yaw = 0.20f;
+        _pitch = 0.17f;
+        _defaultDistance = 0.66f;
         _distance = _defaultDistance;
         _framingOffsetY = 0.0f;
         _framingDistScale = 1.0f;
@@ -42,8 +42,8 @@
         _cameraNode = [SCNNode node];
         _cameraNode.camera = [SCNCamera camera];
         _cameraNode.camera.zNear = 0.01;
-        _cameraNode.camera.zFar = 10.0;
-        _cameraNode.camera.fieldOfView = 40.0;
+        _cameraNode.camera.zFar = 12.0;
+        _cameraNode.camera.fieldOfView = 45.0;
         _cameraNode.camera.wantsHDR = YES;
         _cameraNode.camera.wantsExposureAdaptation = NO;
         _cameraNode.camera.exposureOffset = -0.08;
@@ -51,11 +51,13 @@
         _cameraNode.camera.saturation = 1.04;
         _cameraNode.camera.bloomIntensity = 0.0;
         _cameraNode.camera.bloomThreshold = 1.40;
-        _cameraNode.camera.wantsDepthOfField = YES;
+        // Disable low-sample DOF in normal view to prevent temporal bokeh shimmer and keep the
+        // clear conservatory window & outdoor rainforest crisp; DOF engages only in macro magnifier.
+        _cameraNode.camera.wantsDepthOfField = NO;
         _cameraNode.camera.focusDistance = _distance;
-        _cameraNode.camera.fStop = 2.8;
+        _cameraNode.camera.fStop = 2.2;
         _cameraNode.camera.apertureBladeCount = 6;
-        _cameraNode.camera.focalBlurSampleCount = 10;
+        _cameraNode.camera.focalBlurSampleCount = 16;
         _cameraNode.camera.screenSpaceAmbientOcclusionIntensity = 0.0;
         _cameraNode.camera.screenSpaceAmbientOcclusionRadius = 0.018;
         _cameraNode.camera.screenSpaceAmbientOcclusionBias = 0.002;
@@ -105,8 +107,8 @@
 
 - (void)applyCameraTransform {
     float baseY = _magnifierEnabled ? (_targetY * 0.72f) : _targetY;
-    float minPitch = (_framingOffsetY < -0.001f) ? 0.16f : 0.08f;
-    _pitch = MAX(minPitch, MIN(1.12f, _pitch));
+    float minPitch = -0.02f;
+    _pitch = MAX(minPitch, MIN(1.20f, _pitch));
     _pivotNode.position = SCNVector3Make(0, baseY, 0);
     _pivotNode.eulerAngles = SCNVector3Make(-_pitch + _parallaxY, _yaw + _parallaxX, 0);
     float camZ = _distance * _framingDistScale;
@@ -136,7 +138,7 @@
 }
 
 - (void)setDefaultDistance:(float)distance {
-    _defaultDistance = MAX(0.24f, MIN(0.95f, distance));
+    _defaultDistance = MAX(0.22f, MIN(1.12f, distance));
     if (!_magnifierEnabled) {
         _distance = _defaultDistance;
         [self applyCameraTransform];
@@ -147,9 +149,8 @@
     [SCNTransaction begin];
     [SCNTransaction setAnimationDuration:animated ? 0.30 : 0.0];
     [SCNTransaction setAnimationTimingFunction:[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut]];
-    float minPitch = (_framingOffsetY < -0.001f) ? 0.16f : 0.08f;
-    _pitch = MAX(minPitch, MIN(1.12f, pitch));
-    _distance = MAX(0.16f, MIN(0.95f, distance));
+    _pitch = MAX(-0.02f, MIN(1.20f, pitch));
+    _distance = MAX(0.15f, MIN(1.12f, distance));
     [self applyCameraTransform];
     [SCNTransaction commit];
 }
@@ -161,8 +162,7 @@
     [SCNTransaction setAnimationTimingFunction:[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut]];
     _framingOffsetY = offsetY;
     _framingDistScale = MAX(0.7f, MIN(2.0f, distMul));
-    float minPitch = (_framingOffsetY < -0.001f) ? 0.18f : 0.08f;
-    if (_pitch < minPitch) { _pitch = minPitch; }
+    if (_pitch < -0.02f) { _pitch = -0.02f; }
     [self applyCameraTransform];
     [SCNTransaction commit];
 }
@@ -185,14 +185,12 @@
         _pitch = 0.18f;
         _cameraNode.camera.wantsDepthOfField = YES;
         _cameraNode.camera.focusDistance = 0.18;
-        _cameraNode.camera.fStop = 1.8;
-        _cameraNode.camera.focalBlurSampleCount = 12;
+        _cameraNode.camera.fStop = 2.2;
+        _cameraNode.camera.focalBlurSampleCount = 16;
     } else {
         _distance = _defaultDistance;
         _pitch = 0.20f;
-        _cameraNode.camera.wantsDepthOfField = YES;
-        _cameraNode.camera.fStop = 2.8;
-        _cameraNode.camera.focalBlurSampleCount = 10;
+        _cameraNode.camera.wantsDepthOfField = NO;
     }
     [self applyCameraTransform];
     [SCNTransaction commit];
@@ -201,15 +199,14 @@
 - (void)onPan:(UIPanGestureRecognizer *)gr {
     CGPoint tr = [gr translationInView:gr.view];
     [gr setTranslation:CGPointZero inView:gr.view];
-    _yaw -= (float)tr.x * 0.008f;
-    float minPitch = (_framingOffsetY < -0.001f) ? 0.16f : 0.08f;
-    _pitch = MAX(minPitch, MIN(1.12f, _pitch + (float)tr.y * 0.006f));
+    _yaw -= (float)tr.x * 0.0085f;
+    _pitch = MAX(-0.02f, MIN(1.20f, _pitch + (float)tr.y * 0.0065f));
     [self applyCameraTransform];
 }
 
 - (void)onPinch:(UIPinchGestureRecognizer *)gr {
     if (gr.state == UIGestureRecognizerStateChanged) {
-        _distance = MAX(0.14f, MIN(0.95f, _distance / (float)gr.scale));
+        _distance = MAX(0.14f, MIN(1.12f, _distance / (float)gr.scale));
         gr.scale = 1.0;
         if (_cameraNode.camera.wantsDepthOfField) {
             _cameraNode.camera.focusDistance = MAX(0.08, _distance - 0.03);

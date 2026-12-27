@@ -285,6 +285,7 @@ static void EBAppend3DMaidenhairFanPinna(NSMutableData *verts, NSMutableData *no
     SCNNode *_mainApicalBudNode;
     SCNNode *_sideBranchApicalBud[kEBNumSideBranches];
     SCNNode *_seedKernelNode;
+    SCNNode *_basalCrownNode;
 
     NSMutableArray<SCNNode *> *_leafNodes;
     SCNMaterial *_leafMaterial;
@@ -1119,10 +1120,36 @@ static void EBAppend3DMaidenhairFanPinna(NSMutableData *verts, NSMutableData *no
     seedGeom.materials = @[seedMat];
     _seedKernelNode = [SCNNode nodeWithGeometry:seedGeom];
     _seedKernelNode.scale = SCNVector3Make(1.0f, 0.72f, 1.35f);
-    _seedKernelNode.position = SCNVector3Make(0.0f, 0.0020f, 0.0f);
+    _seedKernelNode.position = SCNVector3Make(0.0f, 0.0028f, 0.0f);
     _seedKernelNode.castsShadow = NO;
     _seedKernelNode.hidden = YES;
     [_rootNode addChildNode:_seedKernelNode];
+
+    // Grounded tapered basal root-crown buried neatly into topsoil (-2.6mm..+0.6mm relative to soil surface)
+    // so rosette, fern, peperomia, bromeliad, and grass species emerge organically with zero visible cylinder stump.
+    BOOL isRosetteHeart = (_speciesCode == 8 || _speciesCode == 12);
+    SCNCone *crownGeom = [SCNCone coneWithTopRadius:(isRosetteHeart ? 0.0020 : 0.0018)
+                                       bottomRadius:(isRosetteHeart ? 0.0034 : 0.0030)
+                                             height:(isRosetteHeart ? 0.0032 : 0.0030)];
+    crownGeom.radialSegmentCount = 12;
+    SCNMaterial *crownMat = [SCNMaterial material];
+    crownMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    if (_speciesCode == 8) {
+        crownMat.diffuse.contents = [UIColor colorWithRed:0.24 green:0.38 blue:0.28 alpha:1.0];
+    } else if (_speciesCode == 12) {
+        crownMat.diffuse.contents = [UIColor colorWithRed:0.18 green:0.30 blue:0.14 alpha:1.0];
+    } else if (_speciesCode == 11) {
+        crownMat.diffuse.contents = [UIColor colorWithRed:0.32 green:0.18 blue:0.15 alpha:1.0];
+    } else {
+        crownMat.diffuse.contents = [UIColor colorWithRed:0.18 green:0.15 blue:0.11 alpha:1.0];
+    }
+    crownMat.roughness.contents = @(0.84);
+    crownGeom.materials = @[crownMat];
+    _basalCrownNode = [SCNNode nodeWithGeometry:crownGeom];
+    _basalCrownNode.position = SCNVector3Make(0.0f, 0.0014f, 0.0f);
+    _basalCrownNode.castsShadow = NO;
+    _basalCrownNode.hidden = YES;
+    [_rootNode addChildNode:_basalCrownNode];
 }
 
 - (void)buildLeafPool {
@@ -1299,6 +1326,7 @@ static void EBAppend3DMaidenhairFanPinna(NSMutableData *verts, NSMutableData *no
         _activeLeafCount = 0;
         if (_seedKernelNode) { _seedKernelNode.hidden = YES; }
         if (_mainApicalBudNode) { _mainApicalBudNode.hidden = YES; }
+        if (_basalCrownNode) { _basalCrownNode.hidden = YES; }
         for (int b = 0; b < kEBNumSideBranches; ++b) {
             _sideBranchPivot[b].hidden = YES;
         }
@@ -1359,22 +1387,31 @@ static void EBAppend3DMaidenhairFanPinna(NSMutableData *verts, NSMutableData *no
         ? (1.0f + 0.20f * fmaxf(0.0f, 1.0f - (float)(state.interceptedPAR / 45.0)))
         : 1.0f;
 
+    BOOL isBasalRosette = (_growthMode == EBPlantGrowthMossCushion || _speciesCode == 8 || _speciesCode == 3 || _speciesCode == 11 || _speciesCode == 12 || _speciesCode == 13);
+
     float rawH = (float)MAX(0.010, state.heightCM * 0.0088);
     float maxCapH = (_maxStemHeightM > 0.015f) ? (_maxStemHeightM * 0.86f) : 0.11f;
-    if (_growthMode == EBPlantGrowthMossCushion || _speciesCode == 8 || _speciesCode == 11 || _speciesCode == 12 || _speciesCode == 13) {
-        maxCapH = fminf(maxCapH, 0.022f);
-        rawH = (float)MAX(0.008, state.heightCM * 0.008);
-    } else if (_speciesCode == 3) {
-        // Maidenhair Fern keeps low basal crown (wire rachis fronds carry height visually)
-        maxCapH = fminf(maxCapH, 0.014f);
-        rawH = 0.011f;
+    if (_speciesCode == 8 || _speciesCode == 12) {
+        // Tight basal rosette anchored directly in topsoil (rootNode sits 2.6mm below topsoil surface)
+        maxCapH = 0.0046f;
+        rawH = 0.0042f;
+    } else if (_speciesCode == 3 || _speciesCode == 11 || _speciesCode == 13) {
+        // Basal tuft (Maidenhair wire rachis, Peperomia petioles, Dwarf Sweet Flag blades) emerging right at soil level
+        maxCapH = 0.0034f;
+        rawH = 0.0031f;
+    } else if (_growthMode == EBPlantGrowthMossCushion) {
+        // Moss sprigs hug topsoil cushion directly
+        maxCapH = 0.0030f;
+        rawH = 0.0028f;
     } else if (_speciesCode == 0 || _speciesCode == 1) {
         maxCapH = fminf(maxCapH, 0.044f);
         rawH = (float)MAX(0.012, state.heightCM * 0.0070);
     }
     // Smooth asymptotic environmental equilibrium curve (never a brick-wall freeze)
-    float eqH = maxCapH * tanhf((rawH * etiolation * (0.82f + 0.24f * envVigor)) / fmaxf(0.008f, maxCapH));
-    float totalH = fmaxf(0.0045f, eqH * (0.24f + 0.76f * seedMaturity));
+    float eqH = maxCapH * tanhf((rawH * etiolation * (0.82f + 0.24f * envVigor)) / fmaxf(0.0025f, maxCapH));
+    float totalH = isBasalRosette
+        ? fmaxf(0.0026f, fminf(maxCapH, 0.0026f + (eqH - 0.0026f) * seedMaturity))
+        : fmaxf(0.0045f, eqH * (0.24f + 0.76f * seedMaturity));
 
     float segLen = totalH / (float)kEBStemSegments;
     float stemRadius = (float)MAX(0.00055, MIN(0.0024, 0.00080 + state.stemGC * 0.0017)) / sqrtf(etiolation);
@@ -1462,7 +1499,12 @@ static void EBAppend3DMaidenhairFanPinna(NSMutableData *verts, NSMutableData *no
     }
 
     float activeMainH = fmaxf(0.0035f, totalH * fminf(1.0f, maxMainNorm + 0.02f));
-    BOOL hideStems = (_growthMode == EBPlantGrowthMossCushion || _speciesCode == 8 || _speciesCode == 3 || _speciesCode == 11 || _speciesCode == 12 || _speciesCode == 13);
+    BOOL hideStems = isBasalRosette;
+    if (_basalCrownNode) {
+        _basalCrownNode.hidden = !hideStems || (_growthMode == EBPlantGrowthMossCushion);
+        float cScale = 0.55f + 0.45f * seedMaturity;
+        _basalCrownNode.scale = SCNVector3Make(cScale, 1.0f, cScale);
+    }
 
     NSUInteger budSegIdx = 0;
     float budLocalY = 0.0f;
@@ -1741,6 +1783,7 @@ static void EBAppend3DMaidenhairFanPinna(NSMutableData *verts, NSMutableData *no
 
         // 3. Soil / hardscape floor clearance
         if (_floorYAtXZ) {
+            BOOL basalFloor = (_growthMode == EBPlantGrowthMossCushion || _speciesCode == 8 || _speciesCode == 3 || _speciesCode == 11 || _speciesCode == 12 || _speciesCode == 13);
             float effYaw = worldYaw + yawDelta;
             float fdx = sinf(effYaw);
             float fdz = cosf(effYaw);
@@ -1748,12 +1791,12 @@ static void EBAppend3DMaidenhairFanPinna(NSMutableData *verts, NSMutableData *no
             float tipX = leafOriginX + fdx * reach;
             float tipZ = leafOriginZ + fdz * reach;
             float leafLen = leafReach * s;
-            float tipY = approxY - sinf(tilt) * leafLen - 0.0048f * s;
-            float minAllowedY = _floorYAtXZ(tipX, tipZ) + 0.0030f;
+            float tipY = approxY - sinf(tilt) * leafLen - (basalFloor ? 0.0018f : 0.0048f) * s;
+            float minAllowedY = _floorYAtXZ(tipX, tipZ) + (basalFloor ? 0.0009f : 0.0030f);
             if (tipY < minAllowedY) {
                 float deficit = minAllowedY - tipY;
                 float liftAngle = asinf(fminf(0.88f, deficit / fmaxf(0.010f, leafLen)));
-                tilt = fmaxf(-0.95f, tilt - liftAngle - 0.08f);
+                tilt = fmaxf(-0.95f, tilt - liftAngle - (basalFloor ? 0.03f : 0.08f));
             }
         }
 

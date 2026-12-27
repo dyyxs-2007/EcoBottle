@@ -54,6 +54,10 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
     double _currentLightUmol;
     double _lastPlantStateSimMinutes;
     BOOL _plantsNeedInitialSync;
+    BOOL _hasSmoothedDiurnal;
+    double _smoothedSunIntensity;
+    double _smoothedAmbientIntensity;
+    SCNVector3 _smoothedSunDir;
     uint32_t _visualSeed;
     float _tapShake;
     float _lastDropletPhase;
@@ -299,66 +303,120 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
 }
 
 - (void)buildDeskAndLights {
-    // 1) Authentic chamfered Nordic white-oak botanical workbench with visible beveled front edge at z = +0.23m
+    // 1) Compact, intimate solid-oak window-side botanical workbench (1.24m x 0.72m, front bevel at z = +0.16m)
     _deskNode = [SCNNode node];
     [_scene.rootNode addChildNode:_deskNode];
 
     SCNMaterial *deskMat = [SCNMaterial material];
     deskMat.lightingModelName = SCNLightingModelPhysicallyBased;
     deskMat.diffuse.contents = [EBProceduralTextures woodDeskTexture];
-    deskMat.diffuse.contentsTransform = SCNMatrix4MakeScale(3.6f, 2.8f, 1.0f);
+    deskMat.diffuse.contentsTransform = SCNMatrix4MakeScale(2.1f, 1.4f, 1.0f);
     deskMat.diffuse.wrapS = SCNWrapModeRepeat;
     deskMat.diffuse.wrapT = SCNWrapModeRepeat;
     deskMat.normal.contents = [EBProceduralTextures woodDeskNormalTexture];
-    deskMat.normal.contentsTransform = SCNMatrix4MakeScale(3.6f, 2.8f, 1.0f);
+    deskMat.normal.contentsTransform = SCNMatrix4MakeScale(2.1f, 1.4f, 1.0f);
     deskMat.normal.wrapS = SCNWrapModeRepeat;
     deskMat.normal.wrapT = SCNWrapModeRepeat;
     deskMat.normal.intensity = 0.14;
     deskMat.roughness.contents = [EBProceduralTextures woodDeskRoughnessTexture];
-    deskMat.roughness.contentsTransform = SCNMatrix4MakeScale(3.6f, 2.8f, 1.0f);
+    deskMat.roughness.contentsTransform = SCNMatrix4MakeScale(2.1f, 1.4f, 1.0f);
     deskMat.roughness.wrapS = SCNWrapModeRepeat;
     deskMat.roughness.wrapT = SCNWrapModeRepeat;
 
-    SCNBox *deskSlab = [SCNBox boxWithWidth:2.65 height:0.044 length:1.90 chamferRadius:0.006];
+    SCNBox *deskSlab = [SCNBox boxWithWidth:1.24 height:0.038 length:0.72 chamferRadius:0.005];
     deskSlab.materials = @[deskMat];
     SCNNode *slabNode = [SCNNode nodeWithGeometry:deskSlab];
-    slabNode.position = SCNVector3Make(0, -0.022f, -0.72f); // Front beveled edge at z = +0.23m!
+    slabNode.position = SCNVector3Make(0, -0.019f, -0.20f); // Compact window-side table: z in [-0.56, +0.16]!
     slabNode.renderingOrder = 0;
     slabNode.castsShadow = NO;
     [_deskNode addChildNode:slabNode];
 
-    // Recessed under-table oak apron + sturdy corner legs + warm stone conservatory floor below
+    // Crafted oak apron, 4 sturdy tapered legs, and a slatted under-desk botanical storage shelf
     SCNMaterial *apronMat = [SCNMaterial material];
     apronMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    apronMat.diffuse.contents = [UIColor colorWithRed:0.56 green:0.48 blue:0.39 alpha:1.0];
-    apronMat.roughness.contents = @(0.74);
+    apronMat.diffuse.contents = [UIColor colorWithRed:0.58 green:0.48 blue:0.37 alpha:1.0];
+    apronMat.roughness.contents = @(0.68);
 
-    SCNBox *frontApron = [SCNBox boxWithWidth:2.42 height:0.058 length:0.028 chamferRadius:0.002];
+    SCNBox *frontApron = [SCNBox boxWithWidth:1.10 height:0.048 length:0.024 chamferRadius:0.002];
     frontApron.materials = @[apronMat];
-    SCNNode *apronNode = [SCNNode nodeWithGeometry:frontApron];
-    apronNode.position = SCNVector3Make(0, -0.072f, 0.175f);
-    apronNode.castsShadow = NO;
-    [_deskNode addChildNode:apronNode];
+    SCNNode *fApronNode = [SCNNode nodeWithGeometry:frontApron];
+    fApronNode.position = SCNVector3Make(0, -0.062f, 0.10f);
+    fApronNode.castsShadow = NO;
+    [_deskNode addChildNode:fApronNode];
 
-    for (int side = -1; side <= 1; side += 2) {
-        SCNBox *leg = [SCNBox boxWithWidth:0.056 height:0.68 length:0.056 chamferRadius:0.004];
-        leg.materials = @[apronMat];
-        SCNNode *legNode = [SCNNode nodeWithGeometry:leg];
-        legNode.position = SCNVector3Make(side * 1.16f, -0.38f, 0.15f);
-        legNode.castsShadow = NO;
-        [_deskNode addChildNode:legNode];
+    SCNNode *bApronNode = [SCNNode nodeWithGeometry:frontApron];
+    bApronNode.position = SCNVector3Make(0, -0.062f, -0.50f);
+    bApronNode.castsShadow = NO;
+    [_deskNode addChildNode:bApronNode];
+
+    const float legX[2] = {-0.54f, 0.54f};
+    const float legZ[2] = {-0.49f, 0.09f};
+    for (int ix = 0; ix < 2; ++ix) {
+        for (int iz = 0; iz < 2; ++iz) {
+            SCNBox *leg = [SCNBox boxWithWidth:0.044 height:0.64 length:0.044 chamferRadius:0.0035];
+            leg.materials = @[apronMat];
+            SCNNode *legNode = [SCNNode nodeWithGeometry:leg];
+            legNode.position = SCNVector3Make(legX[ix], -0.34f, legZ[iz]);
+            legNode.castsShadow = NO;
+            [_deskNode addChildNode:legNode];
+        }
+        // Side stretchers connecting front & back legs
+        SCNBox *sideRail = [SCNBox boxWithWidth:0.024 height:0.042 length:0.56 chamferRadius:0.002];
+        sideRail.materials = @[apronMat];
+        SCNNode *sr = [SCNNode nodeWithGeometry:sideRail];
+        sr.position = SCNVector3Make(legX[ix], -0.062f, -0.20f);
+        sr.castsShadow = NO;
+        [_deskNode addChildNode:sr];
     }
 
+    // Lower slatted oak storage shelf at y = -0.44m (fills under-desk visual space with warm craft)
+    for (int s = 0; s < 5; ++s) {
+        float sz = -0.43f + (float)s * 0.115f;
+        SCNBox *slat = [SCNBox boxWithWidth:1.06 height:0.016 length:0.082 chamferRadius:0.002];
+        slat.materials = @[deskMat];
+        SCNNode *sn = [SCNNode nodeWithGeometry:slat];
+        sn.position = SCNVector3Make(0, -0.44f, sz);
+        sn.castsShadow = NO;
+        [_deskNode addChildNode:sn];
+    }
+    for (int ix = 0; ix < 2; ++ix) {
+        SCNBox *bearer = [SCNBox boxWithWidth:0.026 height:0.026 length:0.58 chamferRadius:0.002];
+        bearer.materials = @[apronMat];
+        SCNNode *bn = [SCNNode nodeWithGeometry:bearer];
+        bn.position = SCNVector3Make(legX[ix], -0.456f, -0.20f);
+        bn.castsShadow = NO;
+        [_deskNode addChildNode:bn];
+    }
+
+    // Warm Scandinavian oak plank flooring + braided natural jute rug directly under workbench
     SCNMaterial *floorMat = [SCNMaterial material];
     floorMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    floorMat.diffuse.contents = [UIColor colorWithRed:0.74 green:0.70 blue:0.64 alpha:1.0];
-    floorMat.roughness.contents = @(0.88);
-    SCNBox *studioFloor = [SCNBox boxWithWidth:3.80 height:0.04 length:3.70 chamferRadius:0.0];
+    floorMat.diffuse.contents = [EBProceduralTextures studioFloorHerringboneTexture];
+    floorMat.diffuse.contentsTransform = SCNMatrix4MakeScale(4.0f, 4.0f, 1.0f);
+    floorMat.diffuse.wrapS = SCNWrapModeRepeat;
+    floorMat.diffuse.wrapT = SCNWrapModeRepeat;
+    floorMat.roughness.contents = @(0.62);
+    SCNBox *studioFloor = [SCNBox boxWithWidth:2.60 height:0.04 length:2.60 chamferRadius:0.0];
     studioFloor.materials = @[floorMat];
     SCNNode *floorNode = [SCNNode nodeWithGeometry:studioFloor];
-    floorNode.position = SCNVector3Make(0, -0.72f, 0.05f);
+    floorNode.position = SCNVector3Make(0, -0.68f, 0.16f);
     floorNode.castsShadow = NO;
     [_deskNode addChildNode:floorNode];
+
+    SCNMaterial *rugMat = [SCNMaterial material];
+    rugMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    rugMat.diffuse.contents = [EBProceduralTextures wovenJuteRugTexture];
+    rugMat.diffuse.contentsTransform = SCNMatrix4MakeScale(2.5f, 1.8f, 1.0f);
+    rugMat.diffuse.wrapS = SCNWrapModeRepeat;
+    rugMat.diffuse.wrapT = SCNWrapModeRepeat;
+    rugMat.roughness.contents = @(0.94);
+    rugMat.doubleSided = YES;
+    SCNBox *juteRug = [SCNBox boxWithWidth:1.68 height:0.008 length:1.18 chamferRadius:0.003];
+    juteRug.materials = @[rugMat];
+    SCNNode *rugNode = [SCNNode nodeWithGeometry:juteRug];
+    rugNode.position = SCNVector3Make(0, -0.656f, -0.18f);
+    rugNode.castsShadow = NO;
+    [_deskNode addChildNode:rugNode];
 
     // Handmade natural woven linen-cork mat grounding the glass vessel on the workbench
     SCNMaterial *coasterTopMat = [SCNMaterial material];
@@ -383,17 +441,130 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
     _coasterNode.castsShadow = NO;
     [_scene.rootNode addChildNode:_coasterNode];
 
-    // 2) Spacious Airy Sunlit Botanical Glasshouse Conservatory Enclosure (walls at +-1.75m / -1.65m -> open atmosphere!)
+    // Helper 1: smooth 3D arched organic broadleaf blade (6x10 curved surface with midrib V-camber & Monstera lobes)
+    auto buildCurvedLeafGeom = ^SCNGeometry *(float len, float maxW, float archH, float tipDroop, float vCup, BOOL monsteraLobes, SCNMaterial *mat) {
+        const int nx = 6, ny = 10;
+        std::vector<SCNVector3> verts, norms;
+        std::vector<CGPoint> uvs;
+        std::vector<int32_t> idx;
+        for (int iy = 0; iy <= ny; ++iy) {
+            float v = (float)iy / (float)ny;
+            float env = sinf(powf(v, 0.72f) * (float)M_PI) * (1.0f - 0.08f * v);
+            if (monsteraLobes) {
+                float notch1 = expf(-powf((v - 0.34f) * 14.0f, 2.0f)) * 0.48f;
+                float notch2 = expf(-powf((v - 0.62f) * 15.0f, 2.0f)) * 0.44f;
+                env *= (1.0f - fminf(0.58f, notch1 + notch2));
+            }
+            float z = v * len;
+            float yCenter = sinf(v * (float)M_PI * 0.88f) * archH - (v * v * v) * tipDroop;
+            for (int ix = 0; ix <= nx; ++ix) {
+                float u = (float)ix / (float)nx;
+                float dx = (u - 0.5f) * 2.0f;
+                float x = dx * (maxW * 0.5f) * fmaxf(0.03f, env);
+                float y = yCenter + fabsf(dx) * vCup * sinf(v * (float)M_PI);
+                verts.push_back(SCNVector3Make(x, y, z));
+                float nxL = (dx < 0 ? 0.28f : (dx > 0 ? -0.28f : 0.0f));
+                norms.push_back(EBVNorm(SCNVector3Make(nxL, 0.94f, -0.10f + 0.25f * v)));
+                uvs.push_back(CGPointMake(u, 1.0f - v));
+            }
+        }
+        int stride = nx + 1;
+        for (int iy = 0; iy < ny; ++iy) {
+            for (int ix = 0; ix < nx; ++ix) {
+                int32_t a = iy * stride + ix, b = a + 1;
+                int32_t c = a + stride, d = c + 1;
+                idx.push_back(a); idx.push_back(c); idx.push_back(d);
+                idx.push_back(a); idx.push_back(d); idx.push_back(b);
+            }
+        }
+        SCNGeometrySource *vs = [SCNGeometrySource geometrySourceWithVertices:verts.data() count:verts.size()];
+        SCNGeometrySource *ns = [SCNGeometrySource geometrySourceWithNormals:norms.data() count:norms.size()];
+        SCNGeometrySource *ts = [SCNGeometrySource geometrySourceWithTextureCoordinates:uvs.data() count:uvs.size()];
+        SCNGeometryElement *el = [SCNGeometryElement geometryElementWithData:[NSData dataWithBytes:idx.data() length:idx.size() * sizeof(int32_t)]
+                                                               primitiveType:SCNGeometryPrimitiveTypeTriangles
+                                                              primitiveCount:idx.size() / 3
+                                                               bytesPerIndex:sizeof(int32_t)];
+        SCNGeometry *g = [SCNGeometry geometryWithSources:@[vs, ns, ts] elements:@[el]];
+        g.materials = @[mat];
+        return g;
+    };
+
+    // Helper 2: true multi-pinna 3D compound arching Fern / Palm frond (central rachis + paired V-folded 3D leaflets!)
+    auto buildCompoundFrondGeom = ^SCNGeometry *(float totalLen, float maxPinnaLen, float maxPinnaW, float archH, float droopH, int pairs, SCNMaterial *mat) {
+        std::vector<SCNVector3> verts, norms;
+        std::vector<CGPoint> uvs;
+        std::vector<int32_t> idx;
+
+        auto appendTri = [&](SCNVector3 a, SCNVector3 b, SCNVector3 c, SCNVector3 n, CGPoint ua, CGPoint ub, CGPoint uc) {
+            int32_t base = (int32_t)verts.size();
+            verts.push_back(a); verts.push_back(b); verts.push_back(c);
+            norms.push_back(n); norms.push_back(n); norms.push_back(n);
+            uvs.push_back(ua); uvs.push_back(ub); uvs.push_back(uc);
+            idx.push_back(base); idx.push_back(base + 1); idx.push_back(base + 2);
+        };
+
+        auto spinePt = [&](float t) -> SCNVector3 {
+            float z = t * totalLen;
+            float y = sinf(t * (float)M_PI * 0.86f) * archH - (t * t * t) * droopH;
+            return SCNVector3Make(0.0f, y, z);
+        };
+
+        // Slender central rachis ribbon along the arch
+        const int rSegs = 12;
+        for (int s = 0; s < rSegs; ++s) {
+            float t0 = (float)s / (float)rSegs, t1 = (float)(s + 1) / (float)rSegs;
+            SCNVector3 p0 = spinePt(t0), p1 = spinePt(t1);
+            float rw0 = 0.0022f * (1.0f - 0.65f * t0), rw1 = 0.0022f * (1.0f - 0.65f * t1);
+            SCNVector3 n = SCNVector3Make(0, 1, 0);
+            appendTri(SCNVector3Make(-rw0, p0.y, p0.z), SCNVector3Make(rw0, p0.y, p0.z), SCNVector3Make(rw1, p1.y, p1.z), n, CGPointMake(0.5, t0), CGPointMake(0.5, t0), CGPointMake(0.5, t1));
+            appendTri(SCNVector3Make(-rw0, p0.y, p0.z), SCNVector3Make(rw1, p1.y, p1.z), SCNVector3Make(-rw1, p1.y, p1.z), n, CGPointMake(0.5, t0), CGPointMake(0.5, t1), CGPointMake(0.5, t1));
+        }
+
+        // Paired 3D arched pinnae leaflets radiating left & right along the curving rachis
+        for (int i = 1; i <= pairs; ++i) {
+            float t = 0.14f + 0.82f * ((float)i / (float)(pairs + 1));
+            SCNVector3 o = spinePt(t);
+            float env = sinf(powf((t - 0.10f) / 0.90f, 0.72f) * (float)M_PI);
+            float pLen = maxPinnaLen * fmaxf(0.22f, env);
+            float pW = maxPinnaW * fmaxf(0.32f, env);
+            float forwardSwept = 0.34f + 0.42f * t;
+
+            for (int side = -1; side <= 1; side += 2) {
+                float sx = (float)side;
+                SCNVector3 mid = SCNVector3Make(o.x + sx * pLen * 0.54f, o.y + pLen * 0.14f, o.z + pLen * 0.54f * forwardSwept);
+                SCNVector3 tip = SCNVector3Make(o.x + sx * pLen,         o.y - pLen * 0.08f, o.z + pLen * forwardSwept * 1.15f);
+                SCNVector3 mL  = SCNVector3Make(mid.x, mid.y + pW * 0.16f, mid.z - pW * 0.55f);
+                SCNVector3 mR  = SCNVector3Make(mid.x, mid.y + pW * 0.16f, mid.z + pW * 0.55f);
+                SCNVector3 nA  = EBVNorm(SCNVector3Make(-sx * 0.22f, 0.95f, -0.18f));
+                SCNVector3 nB  = EBVNorm(SCNVector3Make(-sx * 0.22f, 0.95f,  0.18f));
+                appendTri(o, mL, tip, nA, CGPointMake(0.5, 0.0), CGPointMake(0.1, 0.5), CGPointMake(0.5, 1.0));
+                appendTri(o, tip, mR, nB, CGPointMake(0.5, 0.0), CGPointMake(0.5, 1.0), CGPointMake(0.9, 0.5));
+            }
+        }
+
+        SCNGeometrySource *vs = [SCNGeometrySource geometrySourceWithVertices:verts.data() count:verts.size()];
+        SCNGeometrySource *ns = [SCNGeometrySource geometrySourceWithNormals:norms.data() count:norms.size()];
+        SCNGeometrySource *ts = [SCNGeometrySource geometrySourceWithTextureCoordinates:uvs.data() count:uvs.size()];
+        SCNGeometryElement *el = [SCNGeometryElement geometryElementWithData:[NSData dataWithBytes:idx.data() length:idx.size() * sizeof(int32_t)]
+                                                               primitiveType:SCNGeometryPrimitiveTypeTriangles
+                                                              primitiveCount:idx.size() / 3
+                                                               bytesPerIndex:sizeof(int32_t)];
+        SCNGeometry *g = [SCNGeometry geometryWithSources:@[vs, ns, ts] elements:@[el]];
+        g.materials = @[mat];
+        return g;
+    };
+
+    // 2) Intimate Cozy Botanical Conservatory Room (2.36m x 2.32m, snug against the sunlit rainforest bay window!)
     _roomNode = [SCNNode node];
     [_scene.rootNode addChildNode:_roomNode];
 
     _wallMat = [SCNMaterial material];
     _wallMat.lightingModelName = SCNLightingModelPhysicallyBased;
     _wallMat.diffuse.contents = [EBProceduralTextures studioPlasterWallTexture];
-    _wallMat.diffuse.contentsTransform = SCNMatrix4MakeScale(5.5f, 4.0f, 1.0f);
+    _wallMat.diffuse.contentsTransform = SCNMatrix4MakeScale(4.0f, 3.0f, 1.0f);
     _wallMat.diffuse.wrapS = SCNWrapModeRepeat;
     _wallMat.diffuse.wrapT = SCNWrapModeRepeat;
-    _wallMat.roughness.contents = @(0.92);
+    _wallMat.roughness.contents = @(0.91);
 
     auto addWall = ^(float w, float h, float l, float x, float y, float z, SCNMaterial *mat) {
         SCNBox *box = [SCNBox boxWithWidth:w height:h length:l chamferRadius:0.0];
@@ -403,116 +574,161 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
         wn.castsShadow = NO;
         [self->_roomNode addChildNode:wn];
     };
-    // Carve a true recessed window aperture in the rear wall at x in [-1.06, -0.18], y in [0.01, 0.87]
-    // so the 3-layer outdoor botanical garden has authentic 3D parallax behind the window mullions.
+    // Carve an expansive floor-to-header glasshouse window aperture in the close rear wall (z = -0.98m):
+    // x in [-0.92, +0.52] (width 1.44m, center -0.20m), y in [-0.42, +0.94] (height 1.36m, center +0.26m)
     SCNMaterial *narrowWallMat = [_wallMat copy];
-    narrowWallMat.diffuse.contentsTransform = SCNMatrix4MakeScale(1.25f, 4.0f, 1.0f);
+    narrowWallMat.diffuse.contentsTransform = SCNMatrix4MakeScale(0.9f, 3.0f, 1.0f);
     SCNMaterial *headerWallMat = [_wallMat copy];
-    headerWallMat.diffuse.contentsTransform = SCNMatrix4MakeScale(1.40f, 2.2f, 1.0f);
+    headerWallMat.diffuse.contentsTransform = SCNMatrix4MakeScale(1.8f, 0.7f, 1.0f);
 
-    addWall(0.765f, 2.50f, 0.04f, -1.4425f,  1.02f, -1.65f, narrowWallMat); // Rear-left flank wall
-    addWall(2.005f, 2.50f, 0.04f,  0.8225f,  1.02f, -1.65f, _wallMat); // Rear-right main wall
-    addWall(0.880f, 0.24f, 0.04f, -0.6200f, -0.11f, -1.65f, headerWallMat); // Rear dado beneath sill
-    addWall(0.880f, 1.40f, 0.04f, -0.6200f,  1.57f, -1.65f, headerWallMat); // Rear header above transom
-    // Shallow recessed window jambs giving real architectural wall thickness
-    addWall(0.024f, 0.88f, 0.08f, -1.060f, 0.44f, -1.66f, headerWallMat);
-    addWall(0.024f, 0.88f, 0.08f, -0.180f, 0.44f, -1.66f, headerWallMat);
-    addWall(0.900f, 0.024f, 0.08f, -0.620f, 0.875f, -1.66f, headerWallMat);
+    addWall(0.28f, 1.88f, 0.04f, -1.06f,  0.24f, -0.98f, narrowWallMat); // Rear-left wall pier
+    addWall(0.68f, 1.88f, 0.04f,  0.86f,  0.24f, -0.98f, _wallMat);      // Rear-right wall flank
+    addWall(1.44f, 0.28f, 0.04f, -0.20f, -0.56f, -0.98f, headerWallMat); // Low dado below window sill
+    addWall(1.44f, 0.24f, 0.04f, -0.20f,  1.06f, -0.98f, headerWallMat); // Compact header above window
+    // Architectural recessed window jambs
+    addWall(0.024f, 1.38f, 0.09f, -0.92f, 0.26f, -0.995f, headerWallMat);
+    addWall(0.024f, 1.38f, 0.09f,  0.52f, 0.26f, -0.995f, headerWallMat);
+    addWall(1.464f, 0.024f, 0.09f, -0.20f, 0.945f, -0.995f, headerWallMat);
 
-    addWall(3.65f, 2.50f, 0.04f,  0.0f, 1.02f,  1.75f, _wallMat); // Front ambient bounce wall
-    addWall(0.04f, 2.50f, 3.45f, -1.75f, 1.02f, 0.05f, _wallMat); // Left wall
-    addWall(0.04f, 2.50f, 3.45f,  1.75f, 1.02f, 0.05f, _wallMat); // Right wall
-    addWall(3.65f, 0.04f, 3.45f,  0.0f, 2.25f,  0.05f, _wallMat); // Airy high skylight ceiling
+    // Intimate cozy enclosing walls & warm timber ceiling (x in [-1.18, +1.18], z in [-0.98, +1.34])
+    addWall(2.40f, 1.88f, 0.04f,  0.0f,  0.24f,  1.34f, _wallMat); // Rear bounce wall behind viewer
+    addWall(0.04f, 1.88f, 2.36f, -1.18f, 0.24f,  0.18f, _wallMat); // Left cozy wall
+    addWall(0.04f, 1.88f, 2.36f,  1.18f, 0.24f,  0.18f, _wallMat); // Right cozy wall
+    addWall(2.40f, 0.04f, 2.36f,  0.0f,  1.16f,  0.18f, _wallMat); // Cozy conservatory ceiling
 
-    // Bright Scandinavian botanical studio materials
-    SCNMaterial *oakTrimMat = [SCNMaterial material];
-    oakTrimMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    oakTrimMat.diffuse.contents = [UIColor colorWithRed:0.70 green:0.57 blue:0.42 alpha:1.0];
-    oakTrimMat.roughness.contents = @(0.54);
+    // Modern editorial botanical studio materials (travertine, blackened bronze, smoked walnut, stoneware, textured real foliage)
+    SCNMaterial *travertineMat = [SCNMaterial material];
+    travertineMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    travertineMat.diffuse.contents = [UIColor colorWithRed:0.86 green:0.84 blue:0.79 alpha:1.0];
+    travertineMat.roughness.contents = @(0.74);
 
-    SCNMaterial *sageMullionMat = [SCNMaterial material];
-    sageMullionMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    sageMullionMat.diffuse.contents = [UIColor colorWithRed:0.88 green:0.88 blue:0.84 alpha:1.0];
-    sageMullionMat.roughness.contents = @(0.62);
+    SCNMaterial *bronzeFrameMat = [SCNMaterial material];
+    bronzeFrameMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    bronzeFrameMat.diffuse.contents = [UIColor colorWithRed:0.15 green:0.16 blue:0.15 alpha:1.0];
+    bronzeFrameMat.metalness.contents = @(0.68);
+    bronzeFrameMat.roughness.contents = @(0.34);
 
     SCNMaterial *walnutPropMat = [SCNMaterial material];
     walnutPropMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    walnutPropMat.diffuse.contents = [UIColor colorWithRed:0.44 green:0.34 blue:0.25 alpha:1.0];
-    walnutPropMat.roughness.contents = @(0.50);
-
-    SCNMaterial *wainscotMat = [SCNMaterial material];
-    wainscotMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    wainscotMat.diffuse.contents = [UIColor colorWithRed:0.83 green:0.84 blue:0.80 alpha:1.0];
-    wainscotMat.roughness.contents = @(0.86);
-
-    SCNMaterial *darkMetalMat = [SCNMaterial material];
-    darkMetalMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    darkMetalMat.diffuse.contents = [UIColor colorWithRed:0.22 green:0.23 blue:0.24 alpha:1.0];
-    darkMetalMat.metalness.contents = @(0.65);
-    darkMetalMat.roughness.contents = @(0.42);
+    walnutPropMat.diffuse.contents = [UIColor colorWithRed:0.30 green:0.23 blue:0.17 alpha:1.0];
+    walnutPropMat.roughness.contents = @(0.48);
 
     SCNMaterial *brassPropMat = [SCNMaterial material];
     brassPropMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    brassPropMat.diffuse.contents = [UIColor colorWithRed:0.80 green:0.66 blue:0.36 alpha:1.0];
+    brassPropMat.diffuse.contents = [UIColor colorWithRed:0.78 green:0.65 blue:0.38 alpha:1.0];
     brassPropMat.metalness.contents = @(0.88);
-    brassPropMat.roughness.contents = @(0.25);
+    brassPropMat.roughness.contents = @(0.24);
 
-    SCNMaterial *amberGlassMat = [SCNMaterial material];
-    amberGlassMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    amberGlassMat.diffuse.contents = [UIColor colorWithRed:0.55 green:0.30 blue:0.12 alpha:1.0];
-    amberGlassMat.roughness.contents = @(0.28);
-    amberGlassMat.metalness.contents = @(0.05);
-    amberGlassMat.transparency = 0.88;
+    SCNMaterial *steelToolMat = [SCNMaterial material];
+    steelToolMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    steelToolMat.diffuse.contents = [UIColor colorWithRed:0.76 green:0.78 blue:0.80 alpha:1.0];
+    steelToolMat.metalness.contents = @(0.90);
+    steelToolMat.roughness.contents = @(0.22);
 
-    SCNMaterial *stonewareMat = [SCNMaterial material];
-    stonewareMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    stonewareMat.diffuse.contents = [UIColor colorWithRed:0.78 green:0.78 blue:0.74 alpha:1.0];
-    stonewareMat.roughness.contents = @(0.72);
+    SCNMaterial *smokedGlassMat = [SCNMaterial material];
+    smokedGlassMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    smokedGlassMat.diffuse.contents = [UIColor colorWithRed:0.20 green:0.23 blue:0.21 alpha:1.0];
+    smokedGlassMat.roughness.contents = @(0.08);
+    smokedGlassMat.metalness.contents = @(0.05);
+    smokedGlassMat.transparency = 0.72;
+    smokedGlassMat.fresnelExponent = 2.4;
 
-    SCNMaterial *celadonMat = [SCNMaterial material];
-    celadonMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    celadonMat.diffuse.contents = [UIColor colorWithRed:0.52 green:0.66 blue:0.57 alpha:1.0];
-    celadonMat.roughness.contents = @(0.28);
+    SCNMaterial *creamStonewareMat = [SCNMaterial material];
+    creamStonewareMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    creamStonewareMat.diffuse.contents = [UIColor colorWithRed:0.90 green:0.88 blue:0.84 alpha:1.0];
+    creamStonewareMat.roughness.contents = @(0.66);
 
-    SCNMaterial *terracottaMat = [SCNMaterial material];
-    terracottaMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    terracottaMat.diffuse.contents = [UIColor colorWithRed:0.72 green:0.46 blue:0.35 alpha:1.0];
-    terracottaMat.roughness.contents = @(0.76);
+    SCNMaterial *warmTerracottaMat = [SCNMaterial material];
+    warmTerracottaMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    warmTerracottaMat.diffuse.contents = [UIColor colorWithRed:0.67 green:0.44 blue:0.33 alpha:1.0];
+    warmTerracottaMat.roughness.contents = @(0.78);
+    warmTerracottaMat.doubleSided = YES;
 
-    SCNMaterial *foliagePropMat = [SCNMaterial material];
-    foliagePropMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    foliagePropMat.diffuse.contents = [UIColor colorWithRed:0.29 green:0.50 blue:0.28 alpha:1.0];
-    foliagePropMat.roughness.contents = @(0.54);
-    foliagePropMat.doubleSided = YES;
+    SCNMaterial *basaltCeramicMat = [SCNMaterial material];
+    basaltCeramicMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    basaltCeramicMat.diffuse.contents = [UIColor colorWithRed:0.24 green:0.25 blue:0.25 alpha:1.0];
+    basaltCeramicMat.roughness.contents = @(0.64);
 
-    // Bright pale-sage wainscot + honey-oak dado molding rail around all 4 expansive conservatory walls
-    auto addWainscotRun = ^(float lenX, float lenZ, float posX, float posZ) {
-        SCNBox *panel = [SCNBox boxWithWidth:lenX height:0.085 length:lenZ chamferRadius:0.0];
-        panel.materials = @[wainscotMat];
+    SCNMaterial *slateTrayMat = [SCNMaterial material];
+    slateTrayMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    slateTrayMat.diffuse.contents = [UIColor colorWithRed:0.30 green:0.31 blue:0.30 alpha:1.0];
+    slateTrayMat.roughness.contents = @(0.72);
+
+    SCNMaterial *potSoilMat = [SCNMaterial material];
+    potSoilMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    potSoilMat.diffuse.contents = [UIColor colorWithRed:0.15 green:0.12 blue:0.09 alpha:1.0];
+    potSoilMat.roughness.contents = @(0.94);
+
+    // Textured realistic indoor foliage materials using botanical leaf diffuse & normal maps
+    SCNMaterial *monsteraLeafMat = [SCNMaterial material];
+    monsteraLeafMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    monsteraLeafMat.diffuse.contents = [EBProceduralTextures leafDiffuseTextureForSpeciesCode:5];
+    monsteraLeafMat.normal.contents = [EBProceduralTextures leafNormalTexture];
+    monsteraLeafMat.normal.intensity = 0.65;
+    monsteraLeafMat.multiply.contents = [UIColor colorWithRed:0.62 green:0.78 blue:0.58 alpha:1.0];
+    monsteraLeafMat.roughness.contents = @(0.30);
+    monsteraLeafMat.doubleSided = YES;
+
+    SCNMaterial *fernLeafMat = [SCNMaterial material];
+    fernLeafMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    fernLeafMat.diffuse.contents = [UIColor colorWithRed:0.17 green:0.38 blue:0.16 alpha:1.0];
+    fernLeafMat.normal.contents = [EBProceduralTextures leafNormalTexture];
+    fernLeafMat.normal.intensity = 0.35;
+    fernLeafMat.roughness.contents = @(0.66);
+    fernLeafMat.doubleSided = YES;
+
+    SCNMaterial *peperomiaMat = [SCNMaterial material];
+    peperomiaMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    peperomiaMat.diffuse.contents = [EBProceduralTextures leafDiffuseTextureForSpeciesCode:11];
+    peperomiaMat.normal.contents = [EBProceduralTextures leafNormalTextureForSpeciesCode:11];
+    peperomiaMat.normal.intensity = 0.55;
+    peperomiaMat.roughness.contents = @(0.34);
+    peperomiaMat.doubleSided = YES;
+
+    SCNMaterial *pothosLeafMat = [SCNMaterial material];
+    pothosLeafMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    pothosLeafMat.diffuse.contents = [EBProceduralTextures leafDiffuseTextureForSpeciesCode:0];
+    pothosLeafMat.normal.contents = [EBProceduralTextures leafNormalTexture];
+    pothosLeafMat.normal.intensity = 0.45;
+    pothosLeafMat.multiply.contents = [UIColor colorWithRed:0.78 green:0.92 blue:0.72 alpha:1.0];
+    pothosLeafMat.roughness.contents = @(0.34);
+    pothosLeafMat.doubleSided = YES;
+
+    SCNMaterial *plantStemMat = [SCNMaterial material];
+    plantStemMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    plantStemMat.diffuse.contents = [UIColor colorWithRed:0.16 green:0.34 blue:0.14 alpha:1.0];
+    plantStemMat.roughness.contents = @(0.54);
+
+    SCNMaterial *succulentPropMat = [SCNMaterial material];
+    succulentPropMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    succulentPropMat.diffuse.contents = [UIColor colorWithRed:0.36 green:0.52 blue:0.41 alpha:1.0];
+    succulentPropMat.roughness.contents = @(0.48);
+    succulentPropMat.doubleSided = YES;
+
+    // Warm exposed oak ceiling beam for cozy architectural character
+    SCNBox *beam = [SCNBox boxWithWidth:2.36 height:0.065 length:0.075 chamferRadius:0.004];
+    beam.materials = @[apronMat];
+    SCNNode *beamNode = [SCNNode nodeWithGeometry:beam];
+    beamNode.position = SCNVector3Make(0, 1.11f, -0.42f);
+    beamNode.castsShadow = NO;
+    [_roomNode addChildNode:beamNode];
+
+    // Minimalist honed-travertine architectural baseboard sitting cleanly on the hardwood floor (y = -0.66m)
+    auto addBaseboardRun = ^(float lenX, float lenZ, float posX, float posZ) {
+        SCNBox *panel = [SCNBox boxWithWidth:lenX height:0.065 length:lenZ chamferRadius:0.001];
+        panel.materials = @[travertineMat];
         SCNNode *pn = [SCNNode nodeWithGeometry:panel];
-        pn.position = SCNVector3Make(posX, 0.0425f, posZ);
+        pn.position = SCNVector3Make(posX, -0.628f, posZ);
         pn.castsShadow = NO;
         [self->_roomNode addChildNode:pn];
-
-        SCNBox *rail = [SCNBox boxWithWidth:(lenX > lenZ ? lenX : 0.018f)
-                                     height:0.014f
-                                     length:(lenZ > lenX ? lenZ : 0.018f)
-                              chamferRadius:0.002f];
-        rail.materials = @[oakTrimMat];
-        SCNNode *rn = [SCNNode nodeWithGeometry:rail];
-        rn.position = SCNVector3Make(posX, 0.088f, posZ);
-        rn.castsShadow = NO;
-        [self->_roomNode addChildNode:rn];
     };
-    // Split rear wainscot around the glasshouse window opening so no rail cuts across the window
-    addWainscotRun(0.70f, 0.016f, -1.41f, -1.62f);
-    addWainscotRun(1.94f, 0.016f,  0.79f, -1.62f);
-    addWainscotRun(3.52f, 0.016f,  0.0f,  1.72f);
-    addWainscotRun(0.016f, 3.38f, -1.72f, 0.05f);
-    addWainscotRun(0.016f, 3.38f,  1.72f, 0.05f);
+    addBaseboardRun(2.36f, 0.014f,  0.0f,  -0.955f);
+    addBaseboardRun(2.36f, 0.014f,  0.0f,   1.315f);
+    addBaseboardRun(0.014f, 2.30f, -1.155f, 0.18f);
+    addBaseboardRun(0.014f, 2.30f,  1.155f, 0.18f);
 
-    // Soft daylight plaster wash across upper-right rear conservatory wall
-    SCNPlane *wallWash = [SCNPlane planeWithWidth:1.10 height:0.78];
+    // Subtle sunlit plaster bounce across upper-right gallery wall
+    SCNPlane *wallWash = [SCNPlane planeWithWidth:0.85 height:0.65];
     SCNMaterial *washMat = [SCNMaterial material];
     washMat.diffuse.contents = [EBProceduralTextures dappledSunGoboTexture];
     washMat.blendMode = SCNBlendModeAlpha;
@@ -521,227 +737,484 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
     washMat.lightingModelName = SCNLightingModelConstant;
     wallWash.materials = @[washMat];
     _wallSunWashNode = [SCNNode nodeWithGeometry:wallWash];
-    _wallSunWashNode.position = SCNVector3Make(-0.18f, 0.42f, -1.622f);
+    _wallSunWashNode.position = SCNVector3Make(0.84f, 0.36f, -0.955f);
     _wallSunWashNode.renderingOrder = 1;
     _wallSunWashNode.castsShadow = NO;
     [_roomNode addChildNode:_wallSunWashNode];
 
-    // 2a) Tall Panoramic Conservatory Glasshouse Window + 3-Layer Outdoor Parallax Botanical Garden
+    // 2a) Panoramic Clear-Glass Conservatory Bay Window + Photorealistic Tropical Rainforest & Rocky Creek Outside
     _windowOutsideNode = [SCNNode node];
     [_roomNode addChildNode:_windowOutsideNode];
 
-    // Layer 1 (Far Sky + Warm Horizon Haze, z = -3.35m)
+    // Pure unobstructed high-resolution tropical rainforest & rocky stream photograph (16:9 true aspect, ZERO cartoon overlays!)
     _windowSkyMat = [SCNMaterial material];
     _windowSkyMat.lightingModelName = SCNLightingModelConstant;
     _windowSkyMat.diffuse.contents = [EBProceduralTextures windowSkyLayerTextureForLightPos:_currentLightPos];
-    SCNPlane *skyPlane = [SCNPlane planeWithWidth:2.85 height:2.10];
+    _windowMidMat = nil;
+    _windowNearMat = nil;
+    SCNPlane *skyPlane = [SCNPlane planeWithWidth:2.88 height:1.62];
     skyPlane.materials = @[_windowSkyMat];
     SCNNode *skyNode = [SCNNode nodeWithGeometry:skyPlane];
-    skyNode.position = SCNVector3Make(-0.62f, 0.56f, -3.35f);
+    skyNode.position = SCNVector3Make(-0.20f, 0.24f, -1.68f);
     skyNode.castsShadow = NO;
     [_windowOutsideNode addChildNode:skyNode];
 
-    // Layer 2 (Mid-ground Sun-Dappled Garden Trees & Foliage Bokeh, z = -2.35m)
-    _windowMidMat = [SCNMaterial material];
-    _windowMidMat.lightingModelName = SCNLightingModelConstant;
-    _windowMidMat.diffuse.contents = [EBProceduralTextures windowMidFoliageLayerTextureForLightPos:_currentLightPos];
-    _windowMidMat.blendMode = SCNBlendModeAlpha;
-    _windowMidMat.transparencyMode = SCNTransparencyModeAOne;
-    _windowMidMat.writesToDepthBuffer = NO;
-    SCNPlane *midPlane = [SCNPlane planeWithWidth:2.15 height:1.48];
-    midPlane.materials = @[_windowMidMat];
-    SCNNode *midNode = [SCNNode nodeWithGeometry:midPlane];
-    midNode.position = SCNVector3Make(-0.62f, 0.45f, -2.35f);
-    midNode.renderingOrder = 1;
-    midNode.castsShadow = NO;
-    [_windowOutsideNode addChildNode:midNode];
-
-    // Layer 3 (Near Outside-Window Overhanging Foliage Silhouettes, z = -1.84m)
-    _windowNearMat = [SCNMaterial material];
-    _windowNearMat.lightingModelName = SCNLightingModelConstant;
-    _windowNearMat.diffuse.contents = [EBProceduralTextures windowNearSilhouetteLayerTextureForLightPos:_currentLightPos];
-    _windowNearMat.blendMode = SCNBlendModeAlpha;
-    _windowNearMat.transparencyMode = SCNTransparencyModeAOne;
-    _windowNearMat.writesToDepthBuffer = NO;
-    SCNPlane *nearPlane = [SCNPlane planeWithWidth:1.38 height:1.04];
-    nearPlane.materials = @[_windowNearMat];
-    SCNNode *nearNode = [SCNNode nodeWithGeometry:nearPlane];
-    nearNode.position = SCNVector3Make(-0.62f, 0.44f, -1.84f);
-    nearNode.renderingOrder = 2;
-    nearNode.castsShadow = NO;
-    [_windowOutsideNode addChildNode:nearNode];
-
     SCNNode *winGroup = [SCNNode node];
-    winGroup.position = SCNVector3Make(-0.62f, 0.44f, -1.62f);
+    winGroup.position = SCNVector3Make(-0.20f, 0.26f, -0.96f);
     [_roomNode addChildNode:winGroup];
 
-    // Subtle clear glass sheen pane inside mullions
-    _windowPaneMat = [SCNMaterial material];
-    _windowPaneMat.lightingModelName = SCNLightingModelConstant;
-    _windowPaneMat.diffuse.contents = [UIColor colorWithRed:0.96 green:0.98 blue:1.00 alpha:0.06];
-    _windowPaneMat.blendMode = SCNBlendModeAlpha;
-    _windowPaneMat.writesToDepthBuffer = NO;
-    SCNPlane *winPane = [SCNPlane planeWithWidth:0.88 height:0.86];
+    // Crystal-clear architectural window glass pane using the exact bottle optical Fresnel glass shader
+    _windowPaneMat = [self createClearCrystalGlassMaterial];
+    _windowPaneMat.roughness.contents = @(0.050);
+    SCNPlane *winPane = [SCNPlane planeWithWidth:1.44 height:1.36];
     winPane.materials = @[_windowPaneMat];
     SCNNode *winPaneNode = [SCNNode nodeWithGeometry:winPane];
+    winPaneNode.categoryBitMask = kEBLightMaskGlass;
     winPaneNode.renderingOrder = 3;
     winPaneNode.castsShadow = NO;
     [winGroup addChildNode:winPaneNode];
 
-    // Bright honey-oak windowsill + sage-white conservatory glazing mullions
-    SCNBox *sillBox = [SCNBox boxWithWidth:0.96 height:0.022 length:0.095 chamferRadius:0.003];
-    sillBox.materials = @[oakTrimMat];
+    // Honed warm limestone/travertine deep architectural window sill
+    SCNBox *sillBox = [SCNBox boxWithWidth:1.52 height:0.024 length:0.125 chamferRadius:0.0025];
+    sillBox.materials = @[travertineMat];
     SCNNode *sillNode = [SCNNode nodeWithGeometry:sillBox];
-    sillNode.position = SCNVector3Make(0, -0.438f, 0.036f);
+    sillNode.position = SCNVector3Make(0, -0.685f, 0.035f);
     sillNode.castsShadow = NO;
     [winGroup addChildNode:sillNode];
 
-    const float vMulX[4] = {-0.445f, -0.148f, 0.148f, 0.445f};
-    const float vMulW[4] = {0.024f, 0.014f, 0.014f, 0.024f};
+    // Ultra-slim blackened-bronze steel conservatory glazing bars (3 wide unobstructed panoramic bays + sleek transom)
+    const float vMulX[4] = {-0.720f, -0.240f, 0.240f, 0.720f};
+    const float vMulW[4] = {0.018f, 0.010f, 0.010f, 0.018f};
     for (int i = 0; i < 4; ++i) {
-        SCNBox *mb = [SCNBox boxWithWidth:vMulW[i] height:0.88 length:0.028 chamferRadius:0.002];
-        mb.materials = @[sageMullionMat];
+        SCNBox *mb = [SCNBox boxWithWidth:vMulW[i] height:1.37 length:0.022 chamferRadius:0.0015];
+        mb.materials = @[bronzeFrameMat];
         SCNNode *mn = [SCNNode nodeWithGeometry:mb];
-        mn.position = SCNVector3Make(vMulX[i], 0.0f, 0.012f);
+        mn.position = SCNVector3Make(vMulX[i], 0.0f, 0.008f);
         mn.castsShadow = NO;
         [winGroup addChildNode:mn];
     }
-    const float hMulY[3] = {-0.14f, 0.14f, 0.435f};
+    const float hMulY[3] = {-0.676f, 0.340f, 0.680f};
     for (int i = 0; i < 3; ++i) {
-        SCNBox *hb = [SCNBox boxWithWidth:0.90 height:(i == 2 ? 0.024f : 0.014f) length:0.028 chamferRadius:0.002];
-        hb.materials = @[sageMullionMat];
+        SCNBox *hb = [SCNBox boxWithWidth:1.46 height:(i == 1 ? 0.010f : 0.018f) length:0.022 chamferRadius:0.0015];
+        hb.materials = @[bronzeFrameMat];
         SCNNode *hn = [SCNNode nodeWithGeometry:hb];
-        hn.position = SCNVector3Make(0, hMulY[i], 0.012f);
+        hn.position = SCNVector3Make(0, hMulY[i], 0.008f);
         hn.castsShadow = NO;
         [winGroup addChildNode:hn];
     }
 
-    // Two terracotta windowsill plants basking in conservatory light (left & outer-left)
-    const float sillPotX[2] = {-0.04f, 0.25f};
-    for (int p = 0; p < 2; ++p) {
-        SCNCylinder *pot = [SCNCylinder cylinderWithRadius:0.028 height:0.046];
-        pot.radialSegmentCount = 14;
-        pot.materials = @[terracottaMat];
-        SCNNode *pn = [SCNNode nodeWithGeometry:pot];
-        pn.position = SCNVector3Make(sillPotX[p], -0.405f, 0.046f);
-        pn.castsShadow = NO;
-        [winGroup addChildNode:pn];
-        for (int l = 0; l < 6; ++l) {
-            float ang = (float)(2.0 * M_PI * l / 6.0 + p * 0.4);
-            SCNBox *leaf = [SCNBox boxWithWidth:0.014 height:0.002 length:0.036 chamferRadius:0.001];
-            leaf.materials = @[foliagePropMat];
-            SCNNode *ln = [SCNNode nodeWithGeometry:leaf];
-            ln.position = SCNVector3Make(sillPotX[p] + cosf(ang) * 0.020f, -0.372f, 0.046f + sinf(ang) * 0.020f);
-            ln.eulerAngles = SCNVector3Make(-0.45f, -ang + (float)(M_PI * 0.5), 0);
+    // Contact shadow helper for grounded planters, vessels, and shelf items
+    SCNPlane *propAoPlane = [SCNPlane planeWithWidth:1.0 height:1.0];
+    SCNMaterial *propAoMat = [SCNMaterial material];
+    propAoMat.diffuse.contents = [EBProceduralTextures contactShadowTexture];
+    propAoMat.blendMode = SCNBlendModeMultiply;
+    propAoMat.writesToDepthBuffer = NO;
+    propAoMat.lightingModelName = SCNLightingModelConstant;
+    propAoPlane.materials = @[propAoMat];
+
+    auto addGroundAO = ^(SCNNode *parent, float diameter, float yOff) {
+        SCNNode *ao = [SCNNode nodeWithGeometry:propAoPlane];
+        ao.eulerAngles = SCNVector3Make((float)(-M_PI * 0.5), 0, 0);
+        ao.position = SCNVector3Make(0, yOff, 0);
+        ao.scale = SCNVector3Make(diameter, diameter, 1.0f);
+        ao.renderingOrder = 2;
+        ao.castsShadow = NO;
+        [parent addChildNode:ao];
+    };
+
+    // 2b) Grounded Under-Desk Storage Props on Lower Slatted Shelf (y = -0.432m — eliminates empty space under desk!)
+    {
+        // Stacked matte terracotta nursery pots (left side of lower shelf)
+        SCNNode *potStack = [SCNNode node];
+        potStack.position = SCNVector3Make(-0.32f, -0.432f, -0.22f);
+        [_deskNode addChildNode:potStack];
+        addGroundAO(potStack, 0.22f, 0.001f);
+        std::vector<SCNVector3> nPotProf = {
+            SCNVector3Make(0.044f, 0.000f, 0.00f),
+            SCNVector3Make(0.062f, 0.095f, 0.78f),
+            SCNVector3Make(0.068f, 0.112f, 0.94f),
+            SCNVector3Make(0.058f, 0.114f, 1.00f),
+        };
+        SCNGeometry *nPotGeom = [self buildLatheFromRadii:nPotProf radialSegs:22 invertWinding:NO];
+        nPotGeom.materials = @[warmTerracottaMat];
+        for (int k = 0; k < 2; ++k) {
+            SCNNode *np = [SCNNode nodeWithGeometry:nPotGeom];
+            np.position = SCNVector3Make(0, k * 0.036f, 0);
+            np.castsShadow = NO;
+            [potStack addChildNode:np];
+        }
+        SCNNode *sidePot = [SCNNode nodeWithGeometry:nPotGeom];
+        sidePot.position = SCNVector3Make(0.13f, 0.0f, 0.04f);
+        sidePot.scale = SCNVector3Make(0.82f, 0.82f, 0.82f);
+        sidePot.castsShadow = NO;
+        [potStack addChildNode:sidePot];
+
+        // Woven natural seagrass storage basket (right side of lower shelf)
+        SCNNode *basket = [SCNNode node];
+        basket.position = SCNVector3Make(0.28f, -0.432f, -0.20f);
+        [_deskNode addChildNode:basket];
+        addGroundAO(basket, 0.28f, 0.001f);
+        std::vector<SCNVector3> bskProf = {
+            SCNVector3Make(0.095f, 0.000f, 0.00f),
+            SCNVector3Make(0.118f, 0.065f, 0.42f),
+            SCNVector3Make(0.115f, 0.155f, 0.92f),
+            SCNVector3Make(0.106f, 0.158f, 1.00f),
+        };
+        SCNGeometry *bskGeom = [self buildLatheFromRadii:bskProf radialSegs:24 invertWinding:NO];
+        bskGeom.materials = @[rugMat];
+        SCNNode *bskNode = [SCNNode nodeWithGeometry:bskGeom];
+        bskNode.castsShadow = NO;
+        [basket addChildNode:bskNode];
+    }
+
+    // 2c) Tall Floor-Standing Botanical Conservatory Planters Framing BOTH Sides of Compact Workbench!
+    // Floor Plant 1: Left Floor Corner Tall Potted Monstera Deliciosa (rising from floor y=-0.66m past tabletop!)
+    SCNNode *floorMonstera = [SCNNode node];
+    floorMonstera.position = SCNVector3Make(-0.84f, -0.66f, -0.40f);
+    [_roomNode addChildNode:floorMonstera];
+    addGroundAO(floorMonstera, 0.44f, 0.002f);
+    {
+        // Walnut low cross plant stand + tall ribbed matte cream stoneware planter
+        for (int leg = 0; leg < 4; ++leg) {
+            float a = (float)(M_PI * 0.25 + leg * M_PI * 0.5);
+            SCNCylinder *stLeg = [SCNCylinder cylinderWithRadius:0.011 height:0.20];
+            stLeg.radialSegmentCount = 10;
+            stLeg.materials = @[walnutPropMat];
+            SCNNode *ln = [SCNNode nodeWithGeometry:stLeg];
+            ln.position = SCNVector3Make(cosf(a) * 0.125f, 0.10f, sinf(a) * 0.125f);
             ln.castsShadow = NO;
-            [winGroup addChildNode:ln];
+            [floorMonstera addChildNode:ln];
+        }
+        std::vector<SCNVector3> potProf = {
+            SCNVector3Make(0.095f, 0.080f, 0.00f),
+            SCNVector3Make(0.124f, 0.160f, 0.30f),
+            SCNVector3Make(0.134f, 0.320f, 0.85f),
+            SCNVector3Make(0.138f, 0.360f, 0.96f),
+            SCNVector3Make(0.124f, 0.365f, 1.00f),
+        };
+        SCNGeometry *potGeom = [self buildLatheFromRadii:potProf radialSegs:32 invertWinding:NO];
+        potGeom.materials = @[creamStonewareMat];
+        SCNNode *potNode = [SCNNode nodeWithGeometry:potGeom];
+        potNode.castsShadow = NO;
+        [floorMonstera addChildNode:potNode];
+
+        SCNCylinder *potSoil = [SCNCylinder cylinderWithRadius:0.120 height:0.014];
+        potSoil.radialSegmentCount = 24;
+        potSoil.materials = @[potSoilMat];
+        SCNNode *psn = [SCNNode nodeWithGeometry:potSoil];
+        psn.position = SCNVector3Make(0, 0.345f, 0);
+        psn.castsShadow = NO;
+        [floorMonstera addChildNode:psn];
+
+        // 11 big lush fenestrated glossy 3D Monstera blades fanning generously up past tabletop level (up to y = +0.44m!)
+        SCNGeometry *mBlade = buildCurvedLeafGeom(0.26f, 0.21f, 0.048f, 0.056f, 0.016f, YES, monsteraLeafMat);
+        for (int k = 0; k < 11; ++k) {
+            float tier = (float)k / 10.0f;
+            float ya = 0.25f + (float)k * 2.39996f;
+            float stemH = 0.28f + 0.44f * tier;
+            float outR = 0.14f - 0.05f * tier;
+            float tipX = sinf(ya) * outR;
+            float tipZ = cosf(ya) * outR;
+            float tipY = 0.34f + stemH;
+            std::vector<SCNVector3> petPts = {
+                SCNVector3Make(sinf(ya) * 0.018f, 0.34f, cosf(ya) * 0.018f),
+                SCNVector3Make(tipX * 0.56f, 0.34f + stemH * 0.65f, tipZ * 0.56f),
+                SCNVector3Make(tipX, tipY, tipZ),
+            };
+            SCNNode *petNode = [self buildSmoothRoundedTubeFromPoints:petPts filletRadius:0.045f tubeRadius:0.0046f material:plantStemMat];
+            petNode.castsShadow = NO;
+            [floorMonstera addChildNode:petNode];
+
+            SCNNode *leafN = [SCNNode nodeWithGeometry:mBlade];
+            leafN.position = SCNVector3Make(tipX, tipY, tipZ);
+            float sc = 1.08f - 0.24f * tier;
+            leafN.scale = SCNVector3Make(sc, sc, sc);
+            leafN.eulerAngles = SCNVector3Make(0.26f + 0.16f * (k % 3), ya, (k % 2 == 0 ? 0.14f : -0.14f));
+            leafN.castsShadow = NO;
+            [floorMonstera addChildNode:leafN];
         }
     }
 
-    // Upper-left suspended terracotta hanging pothos planter near conservatory window
-    SCNNode *hangPot = [SCNNode node];
-    hangPot.position = SCNVector3Make(-0.62f, 0.52f, -1.36f);
-    [_roomNode addChildNode:hangPot];
-    SCNCylinder *cord = [SCNCylinder cylinderWithRadius:0.0014 height:0.42];
-    cord.radialSegmentCount = 6;
-    cord.materials = @[oakTrimMat];
-    SCNNode *cordNode = [SCNNode nodeWithGeometry:cord];
-    cordNode.position = SCNVector3Make(0, 0.21f, 0);
-    cordNode.castsShadow = NO;
-    [hangPot addChildNode:cordNode];
-    SCNCone *basket = [SCNCone coneWithTopRadius:0.042 bottomRadius:0.026 height:0.052];
-    basket.radialSegmentCount = 14;
-    basket.materials = @[terracottaMat];
-    SCNNode *basketNode = [SCNNode nodeWithGeometry:basket];
-    basketNode.castsShadow = NO;
-    [hangPot addChildNode:basketNode];
-    for (int v = 0; v < 5; ++v) {
-        float ang = -0.7f + v * 0.36f;
-        SCNBox *vine = [SCNBox boxWithWidth:0.012 height:0.068 + (v % 2) * 0.025 length:0.003 chamferRadius:0.001];
-        vine.materials = @[foliagePropMat];
-        SCNNode *vn = [SCNNode nodeWithGeometry:vine];
-        vn.position = SCNVector3Make(sinf(ang) * 0.038f, -0.012f - (v % 2) * 0.012f, cosf(ang) * 0.036f);
-        vn.eulerAngles = SCNVector3Make(0.18f, ang, 0.12f * (v - 2));
-        vn.castsShadow = NO;
-        [hangPot addChildNode:vn];
+    // Floor Plant 2: Right Floor Corner Tall Lush Parlour Palm (rising past tabletop with 14 multi-pinna 3D fronds!)
+    SCNNode *floorPalm = [SCNNode node];
+    floorPalm.position = SCNVector3Make(0.84f, -0.66f, -0.38f);
+    [_roomNode addChildNode:floorPalm];
+    addGroundAO(floorPalm, 0.42f, 0.002f);
+    {
+        std::vector<SCNVector3> potProf = {
+            SCNVector3Make(0.095f, 0.000f, 0.00f),
+            SCNVector3Make(0.124f, 0.100f, 0.34f),
+            SCNVector3Make(0.132f, 0.285f, 0.88f),
+            SCNVector3Make(0.122f, 0.295f, 1.00f),
+        };
+        SCNGeometry *potGeom = [self buildLatheFromRadii:potProf radialSegs:28 invertWinding:NO];
+        potGeom.materials = @[basaltCeramicMat];
+        SCNNode *potNode = [SCNNode nodeWithGeometry:potGeom];
+        potNode.castsShadow = NO;
+        [floorPalm addChildNode:potNode];
+
+        SCNCylinder *potSoil = [SCNCylinder cylinderWithRadius:0.116 height:0.014];
+        potSoil.radialSegmentCount = 22;
+        potSoil.materials = @[potSoilMat];
+        SCNNode *psn = [SCNNode nodeWithGeometry:potSoil];
+        psn.position = SCNVector3Make(0, 0.278f, 0);
+        psn.castsShadow = NO;
+        [floorPalm addChildNode:psn];
+
+        SCNGeometry *palmFrond = buildCompoundFrondGeom(0.46f, 0.115f, 0.018f, 0.16f, 0.14f, 14, fernLeafMat);
+        for (int k = 0; k < 14; ++k) {
+            float tier = (float)k / 13.0f;
+            float ya = (float)k * 2.39996f + 0.5f;
+            float sc = 1.08f - 0.30f * tier;
+            float stemH = 0.22f + 0.22f * tier;
+            std::vector<SCNVector3> stPts = {
+                SCNVector3Make(sinf(ya) * 0.020f, 0.275f, cosf(ya) * 0.020f),
+                SCNVector3Make(sinf(ya) * 0.055f, 0.275f + stemH, cosf(ya) * 0.055f),
+            };
+            SCNNode *st = [self buildSmoothRoundedTubeFromPoints:stPts filletRadius:0.02f tubeRadius:0.0038f material:plantStemMat];
+            st.castsShadow = NO;
+            [floorPalm addChildNode:st];
+
+            SCNNode *fn = [SCNNode nodeWithGeometry:palmFrond];
+            fn.position = stPts.back();
+            fn.scale = SCNVector3Make(sc, sc, sc);
+            fn.eulerAngles = SCNVector3Make(-0.35f - 0.50f * tier, ya, (k % 2 == 0 ? 0.10f : -0.10f));
+            fn.castsShadow = NO;
+            [floorPalm addChildNode:fn];
+        }
     }
 
-    // 2b) Floating Light-Oak Conservatory Wall Shelf (Rear-Right Wall)
+    // 2d) Lush, Generously Scaled Tabletop Potted Plants (Grounded Solidly on Compact Workbench!)
+    // Tabletop Plant 1: Left-Rear Lush Cascading Boston Fern (18 true multi-pinna 3D compound fronds in matte terracotta!)
+    SCNNode *deskFern = [SCNNode node];
+    deskFern.position = SCNVector3Make(-0.48f, 0.0f, -0.40f);
+    [_roomNode addChildNode:deskFern];
+    addGroundAO(deskFern, 0.25f, 0.0008f);
+    {
+        std::vector<SCNVector3> potProf = {
+            SCNVector3Make(0.058f, 0.000f, 0.00f),
+            SCNVector3Make(0.074f, 0.032f, 0.28f),
+            SCNVector3Make(0.084f, 0.098f, 0.85f),
+            SCNVector3Make(0.088f, 0.114f, 0.96f),
+            SCNVector3Make(0.078f, 0.116f, 1.00f),
+        };
+        SCNGeometry *potGeom = [self buildLatheFromRadii:potProf radialSegs:28 invertWinding:NO];
+        potGeom.materials = @[warmTerracottaMat];
+        SCNNode *potNode = [SCNNode nodeWithGeometry:potGeom];
+        potNode.castsShadow = NO;
+        [deskFern addChildNode:potNode];
+
+        SCNCylinder *potSoil = [SCNCylinder cylinderWithRadius:0.075 height:0.010];
+        potSoil.radialSegmentCount = 22;
+        potSoil.materials = @[potSoilMat];
+        SCNNode *psn = [SCNNode nodeWithGeometry:potSoil];
+        psn.position = SCNVector3Make(0, 0.106f, 0);
+        psn.castsShadow = NO;
+        [deskFern addChildNode:psn];
+
+        SCNGeometry *bostonFrond = buildCompoundFrondGeom(0.24f, 0.044f, 0.010f, 0.082f, 0.095f, 15, fernLeafMat);
+        for (int k = 0; k < 18; ++k) {
+            float tier = (float)k / 17.0f;
+            float ya = (float)k * 2.39996f + 0.18f;
+            float sc = 1.12f - 0.36f * tier;
+            float pitch = -0.18f - 0.72f * tier; // outer fronds cascade lushly over rim, inner fronds fountain up
+            SCNNode *fn = [SCNNode nodeWithGeometry:bostonFrond];
+            fn.position = SCNVector3Make(sinf(ya) * 0.014f, 0.108f, cosf(ya) * 0.014f);
+            fn.scale = SCNVector3Make(sc, sc, sc);
+            fn.eulerAngles = SCNVector3Make(pitch, ya, (k % 2 == 0 ? 0.12f : -0.12f));
+            fn.castsShadow = NO;
+            [deskFern addChildNode:fn];
+        }
+    }
+
+    // Tabletop Plant 2: Right-Rear Lush Potted Watermelon Peperomia / Calathea Bush + Clear Glass Cutting Vase
+    SCNNode *deskPeperomia = [SCNNode node];
+    deskPeperomia.position = SCNVector3Make(0.48f, 0.0f, -0.40f);
+    [_roomNode addChildNode:deskPeperomia];
+    addGroundAO(deskPeperomia, 0.24f, 0.0008f);
+    {
+        std::vector<SCNVector3> potProf = {
+            SCNVector3Make(0.056f, 0.000f, 0.00f),
+            SCNVector3Make(0.072f, 0.028f, 0.25f),
+            SCNVector3Make(0.082f, 0.096f, 0.86f),
+            SCNVector3Make(0.074f, 0.114f, 1.00f),
+        };
+        SCNGeometry *potGeom = [self buildLatheFromRadii:potProf radialSegs:28 invertWinding:NO];
+        potGeom.materials = @[creamStonewareMat];
+        SCNNode *potNode = [SCNNode nodeWithGeometry:potGeom];
+        potNode.castsShadow = NO;
+        [deskPeperomia addChildNode:potNode];
+
+        SCNCylinder *potSoil = [SCNCylinder cylinderWithRadius:0.072 height:0.010];
+        potSoil.radialSegmentCount = 22;
+        potSoil.materials = @[potSoilMat];
+        SCNNode *psn = [SCNNode nodeWithGeometry:potSoil];
+        psn.position = SCNVector3Make(0, 0.104f, 0);
+        psn.castsShadow = NO;
+        [deskPeperomia addChildNode:psn];
+
+        SCNGeometry *pepBlade = buildCurvedLeafGeom(0.115f, 0.094f, 0.022f, 0.028f, 0.008f, NO, peperomiaMat);
+        for (int k = 0; k < 12; ++k) {
+            float tier = (float)k / 11.0f;
+            float ya = (float)k * 2.39996f + 0.42f;
+            float stemH = 0.065f + 0.085f * tier;
+            float outR = 0.062f - 0.026f * tier;
+            SCNVector3 tip = SCNVector3Make(sinf(ya) * outR, 0.102f + stemH, cosf(ya) * outR);
+            std::vector<SCNVector3> petPts = {
+                SCNVector3Make(sinf(ya) * 0.010f, 0.100f, cosf(ya) * 0.010f),
+                SCNVector3Make(tip.x * 0.55f, 0.102f + stemH * 0.65f, tip.z * 0.55f),
+                tip,
+            };
+            SCNNode *pet = [self buildSmoothRoundedTubeFromPoints:petPts filletRadius:0.018f tubeRadius:0.0022f material:plantStemMat];
+            pet.castsShadow = NO;
+            [deskPeperomia addChildNode:pet];
+
+            SCNNode *ln = [SCNNode nodeWithGeometry:pepBlade];
+            ln.position = tip;
+            float sc = 1.08f - 0.28f * tier;
+            ln.scale = SCNVector3Make(sc, sc, sc);
+            ln.eulerAngles = SCNVector3Make(0.22f + 0.14f * (k % 3), ya, (k % 2 == 0 ? 0.12f : -0.12f));
+            ln.castsShadow = NO;
+            [deskPeperomia addChildNode:ln];
+        }
+    }
+
+    // Plant 3: Upper-Left Suspended Bone-White Ceramic Planter with Lush 9-Vine 3D Cascading Trailing Pothos
+    SCNNode *hangPot = [SCNNode node];
+    hangPot.position = SCNVector3Make(-0.46f, 0.66f, -0.68f);
+    [_roomNode addChildNode:hangPot];
+    {
+        SCNCylinder *rod = [SCNCylinder cylinderWithRadius:0.0016 height:0.52];
+        rod.radialSegmentCount = 8;
+        rod.materials = @[brassPropMat];
+        SCNNode *rodNode = [SCNNode nodeWithGeometry:rod];
+        rodNode.position = SCNVector3Make(0, 0.26f, 0);
+        rodNode.castsShadow = NO;
+        [hangPot addChildNode:rodNode];
+
+        std::vector<SCNVector3> bowlProf = {
+            SCNVector3Make(0.014f, -0.048f, 0.00f),
+            SCNVector3Make(0.048f, -0.036f, 0.24f),
+            SCNVector3Make(0.072f, -0.005f, 0.65f),
+            SCNVector3Make(0.075f,  0.028f, 0.94f),
+            SCNVector3Make(0.066f,  0.030f, 1.00f),
+        };
+        SCNGeometry *bowlGeom = [self buildLatheFromRadii:bowlProf radialSegs:24 invertWinding:NO];
+        bowlGeom.materials = @[creamStonewareMat];
+        SCNNode *bowlNode = [SCNNode nodeWithGeometry:bowlGeom];
+        bowlNode.castsShadow = NO;
+        [hangPot addChildNode:bowlNode];
+
+        SCNGeometry *pBlade = buildCurvedLeafGeom(0.062f, 0.046f, 0.010f, 0.012f, 0.005f, NO, pothosLeafMat);
+        for (int v = 0; v < 9; ++v) {
+            float ya = -1.65f + (float)v * 0.42f;
+            float vLen = 0.16f + (v % 3) * 0.065f;
+            float rRim = 0.072f;
+            std::vector<SCNVector3> vinePts = {
+                SCNVector3Make(sinf(ya) * 0.028f,  0.026f, cosf(ya) * 0.028f),
+                SCNVector3Make(sinf(ya) * (rRim + 0.014f), 0.014f, cosf(ya) * (rRim + 0.014f)),
+                SCNVector3Make(sinf(ya + 0.09f) * (rRim + 0.022f), -vLen * 0.48f, cosf(ya + 0.09f) * (rRim + 0.022f)),
+                SCNVector3Make(sinf(ya - 0.07f) * (rRim + 0.012f), -vLen, cosf(ya - 0.07f) * (rRim + 0.012f)),
+            };
+            SCNNode *vineStem = [self buildSmoothRoundedTubeFromPoints:vinePts filletRadius:0.018f tubeRadius:0.0018f material:plantStemMat];
+            vineStem.castsShadow = NO;
+            [hangPot addChildNode:vineStem];
+
+            for (int l = 0; l < 5; ++l) {
+                float lf = 0.16f + 0.20f * (float)l;
+                SCNVector3 pA = vinePts[1], pB = vinePts[3];
+                float lx = pA.x + (pB.x - pA.x) * lf;
+                float ly = pA.y + (pB.y - pA.y) * lf;
+                float lz = pA.z + (pB.z - pA.z) * lf;
+                SCNNode *ln = [SCNNode nodeWithGeometry:pBlade];
+                ln.position = SCNVector3Make(lx, ly, lz);
+                float sc = 1.08f - 0.12f * (float)l;
+                ln.scale = SCNVector3Make(sc, sc, sc);
+                ln.eulerAngles = SCNVector3Make(0.45f + 0.10f * l, ya + ((l % 2 == 0) ? 0.58f : -0.58f), ((l % 2 == 0) ? 0.24f : -0.24f));
+                ln.castsShadow = NO;
+                [hangPot addChildNode:ln];
+            }
+        }
+    }
+
+    // 2e) Cozy Rear-Right Wall Smoked-Walnut Shelf & Framed Botanical Herbarium Prints
     _wallShelfNode = [SCNNode node];
-    _wallShelfNode.position = SCNVector3Make(-0.08f, 0.255f, -1.56f);
+    _wallShelfNode.position = SCNVector3Make(0.84f, 0.36f, -0.90f);
     [_roomNode addChildNode:_wallShelfNode];
 
-    SCNBox *shelfPlank = [SCNBox boxWithWidth:0.36 height:0.016 length:0.11 chamferRadius:0.002];
-    shelfPlank.materials = @[oakTrimMat];
+    SCNBox *shelfPlank = [SCNBox boxWithWidth:0.42 height:0.018 length:0.12 chamferRadius:0.002];
+    shelfPlank.materials = @[walnutPropMat];
     SCNNode *plankNode = [SCNNode nodeWithGeometry:shelfPlank];
     plankNode.castsShadow = NO;
     [_wallShelfNode addChildNode:plankNode];
 
     for (int side = -1; side <= 1; side += 2) {
-        SCNBox *brk = [SCNBox boxWithWidth:0.010 height:0.034 length:0.078 chamferRadius:0.001];
-        brk.materials = @[darkMetalMat];
+        SCNBox *brk = [SCNBox boxWithWidth:0.009 height:0.032 length:0.082 chamferRadius:0.001];
+        brk.materials = @[bronzeFrameMat];
         SCNNode *bn = [SCNNode nodeWithGeometry:brk];
-        bn.position = SCNVector3Make(side * 0.12f, -0.024f, -0.014f);
+        bn.position = SCNVector3Make(side * 0.14f, -0.024f, -0.014f);
         bn.castsShadow = NO;
         [_wallShelfNode addChildNode:bn];
     }
 
-    // Shelf prop 1: Celadon glazed apothecary flask
-    SCNCylinder *vaseBody = [SCNCylinder cylinderWithRadius:0.022 height:0.072];
-    vaseBody.radialSegmentCount = 16;
-    vaseBody.materials = @[celadonMat];
-    SCNNode *vaseNode = [SCNNode nodeWithGeometry:vaseBody];
-    vaseNode.position = SCNVector3Make(-0.105f, 0.044f, 0.006f);
-    vaseNode.castsShadow = NO;
-    [_wallShelfNode addChildNode:vaseNode];
-    SCNCylinder *vaseNeck = [SCNCylinder cylinderWithRadius:0.0085 height:0.020];
-    vaseNeck.radialSegmentCount = 14;
-    vaseNeck.materials = @[celadonMat];
-    SCNNode *vaseNeckNode = [SCNNode nodeWithGeometry:vaseNeck];
-    vaseNeckNode.position = SCNVector3Make(-0.105f, 0.088f, 0.006f);
-    vaseNeckNode.castsShadow = NO;
-    [_wallShelfNode addChildNode:vaseNeckNode];
+    {
+        std::vector<SCNVector3> vaseProf = {
+            SCNVector3Make(0.018f, 0.009f, 0.00f),
+            SCNVector3Make(0.030f, 0.036f, 0.30f),
+            SCNVector3Make(0.026f, 0.072f, 0.65f),
+            SCNVector3Make(0.011f, 0.095f, 0.88f),
+            SCNVector3Make(0.013f, 0.112f, 1.00f),
+        };
+        SCNGeometry *vGeom = [self buildLatheFromRadii:vaseProf radialSegs:24 invertWinding:NO];
+        vGeom.materials = @[creamStonewareMat];
+        SCNNode *vn = [SCNNode nodeWithGeometry:vGeom];
+        vn.position = SCNVector3Make(-0.11f, 0.0f, 0.005f);
+        vn.castsShadow = NO;
+        [_wallShelfNode addChildNode:vn];
 
-    // Shelf prop 2: Botanical field guides + mini specimen moss globe
-    SCNMaterial *mossBookMat = [SCNMaterial material];
-    mossBookMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    mossBookMat.diffuse.contents = [UIColor colorWithRed:0.30 green:0.44 blue:0.33 alpha:1.0];
-    mossBookMat.roughness.contents = @(0.80);
+        SCNGeometry *sprigLeaf = buildCurvedLeafGeom(0.046f, 0.026f, 0.007f, 0.007f, 0.003f, NO, fernLeafMat);
+        std::vector<SCNVector3> stPts = {
+            SCNVector3Make(-0.11f, 0.095f, 0.005f),
+            SCNVector3Make(-0.095f, 0.155f, 0.012f),
+            SCNVector3Make(-0.070f, 0.205f, 0.018f),
+        };
+        SCNNode *st = [self buildSmoothRoundedTubeFromPoints:stPts filletRadius:0.02f tubeRadius:0.0014f material:plantStemMat];
+        st.castsShadow = NO;
+        [_wallShelfNode addChildNode:st];
+        for (int e = 0; e < 5; ++e) {
+            float u = 0.28f + 0.16f * e;
+            SCNNode *el = [SCNNode nodeWithGeometry:sprigLeaf];
+            el.position = SCNVector3Make(-0.11f + 0.038f * u, 0.115f + 0.090f * u, 0.008f + 0.010f * u);
+            el.eulerAngles = SCNVector3Make(-0.25f, (e % 2 == 0 ? 0.9f : -0.9f), 0.15f);
+            el.castsShadow = NO;
+            [_wallShelfNode addChildNode:el];
+        }
+    }
 
-    SCNBox *book1 = [SCNBox boxWithWidth:0.095 height:0.016 length:0.070 chamferRadius:0.002];
-    book1.materials = @[mossBookMat];
+    SCNMaterial *linenBookMat = [SCNMaterial material];
+    linenBookMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    linenBookMat.diffuse.contents = [UIColor colorWithRed:0.84 green:0.81 blue:0.74 alpha:1.0];
+    linenBookMat.roughness.contents = @(0.88);
+    SCNMaterial *oliveBookMat = [SCNMaterial material];
+    oliveBookMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    oliveBookMat.diffuse.contents = [UIColor colorWithRed:0.31 green:0.37 blue:0.29 alpha:1.0];
+    oliveBookMat.roughness.contents = @(0.86);
+
+    SCNBox *book1 = [SCNBox boxWithWidth:0.115 height:0.016 length:0.082 chamferRadius:0.002];
+    book1.materials = @[oliveBookMat];
     SCNNode *b1n = [SCNNode nodeWithGeometry:book1];
-    b1n.position = SCNVector3Make(0.010f, 0.016f, 0.005f);
+    b1n.position = SCNVector3Make(0.055f, 0.017f, 0.004f);
     b1n.castsShadow = NO;
     [_wallShelfNode addChildNode:b1n];
 
-    SCNBox *book2 = [SCNBox boxWithWidth:0.088 height:0.014 length:0.064 chamferRadius:0.002];
-    book2.materials = @[stonewareMat];
+    SCNBox *book2 = [SCNBox boxWithWidth:0.104 height:0.013 length:0.074 chamferRadius:0.002];
+    book2.materials = @[linenBookMat];
     SCNNode *b2n = [SCNNode nodeWithGeometry:book2];
-    b2n.position = SCNVector3Make(0.008f, 0.031f, 0.007f);
-    b2n.eulerAngles = SCNVector3Make(0, 0.08f, 0);
+    b2n.position = SCNVector3Make(0.052f, 0.0315f, 0.006f);
+    b2n.eulerAngles = SCNVector3Make(0, 0.06f, 0);
     b2n.castsShadow = NO;
     [_wallShelfNode addChildNode:b2n];
 
-    SCNCylinder *shPot = [SCNCylinder cylinderWithRadius:0.022 height:0.034];
-    shPot.radialSegmentCount = 14;
-    shPot.materials = @[terracottaMat];
-    SCNNode *shPotNode = [SCNNode nodeWithGeometry:shPot];
-    shPotNode.position = SCNVector3Make(0.115f, 0.025f, 0.005f);
-    shPotNode.castsShadow = NO;
-    [_wallShelfNode addChildNode:shPotNode];
-    for (int p = 0; p < 5; ++p) {
-        float ang = (float)(M_PI * 0.4 * p + 0.25);
-        SCNBox *drape = [SCNBox boxWithWidth:0.011 height:0.002 length:0.030 chamferRadius:0.001];
-        drape.materials = @[foliagePropMat];
-        SCNNode *dn = [SCNNode nodeWithGeometry:drape];
-        dn.position = SCNVector3Make(0.115f + cosf(ang) * 0.016f, 0.044f, 0.005f + sinf(ang) * 0.016f);
-        dn.eulerAngles = SCNVector3Make(-0.34f, -ang + (float)(M_PI * 0.5), 0);
-        dn.castsShadow = NO;
-        [_wallShelfNode addChildNode:dn];
-    }
-
-    // 2c) Framed Botanical Herbarium Prints adorning rear, front, left, and right walls
     auto addFramedPrint = ^(float width, float height, SCNVector3 pos, float yawY, NSInteger variant) {
         SCNNode *fg = [SCNNode node];
         fg.position = pos;
@@ -749,12 +1222,12 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
         [self->_roomNode addChildNode:fg];
 
         SCNBox *frameBox = [SCNBox boxWithWidth:width height:height length:0.010 chamferRadius:0.001];
-        frameBox.materials = @[walnutPropMat];
+        frameBox.materials = @[bronzeFrameMat];
         SCNNode *fn = [SCNNode nodeWithGeometry:frameBox];
         fn.castsShadow = NO;
         [fg addChildNode:fn];
 
-        SCNPlane *artPlane = [SCNPlane planeWithWidth:width - 0.014f height:height - 0.014f];
+        SCNPlane *artPlane = [SCNPlane planeWithWidth:width - 0.012f height:height - 0.012f];
         SCNMaterial *artMat = [SCNMaterial material];
         artMat.lightingModelName = SCNLightingModelPhysicallyBased;
         artMat.diffuse.contents = [EBProceduralTextures botanicalWallPrintTextureVariant:variant];
@@ -765,128 +1238,137 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
         an.castsShadow = NO;
         [fg addChildNode:an];
     };
-    addFramedPrint(0.125f, 0.145f, SCNVector3Make(-0.08f, 0.165f, -1.615f), 0.0f, 0);
-    addFramedPrint(0.220f, 0.270f, SCNVector3Make( 0.14f, 0.300f,  1.715f), (float)M_PI, 1);
-    addFramedPrint(0.200f, 0.250f, SCNVector3Make( 1.715f, 0.300f, -0.20f), (float)(-M_PI * 0.5), 0);
-    addFramedPrint(0.200f, 0.250f, SCNVector3Make(-1.715f, 0.300f,  0.20f), (float)( M_PI * 0.5), 1);
+    addFramedPrint(0.180f, 0.220f, SCNVector3Make( 0.84f, 0.160f, -0.952f), 0.0f, 0);
+    addFramedPrint(0.220f, 0.270f, SCNVector3Make( 0.12f, 0.280f,  1.312f), (float)M_PI, 1);
+    addFramedPrint(0.200f, 0.250f, SCNVector3Make( 1.152f, 0.280f, -0.10f), (float)(-M_PI * 0.5), 0);
+    addFramedPrint(0.200f, 0.250f, SCNVector3Make(-1.152f, 0.280f,  0.10f), (float)( M_PI * 0.5), 1);
 
-    // 3) Curated Minimal Bokeh Props (pushed back into f/2.8 depth-of-field blur for editorial restraint)
+    // 3) Curated Modern Botanical Workbench Vignette (Snug Rear-Left of Hero Bottle on Honed Slate Tray)
     _tablePropsNode = [SCNNode node];
     [_scene.rootNode addChildNode:_tablePropsNode];
 
-    SCNPlane *vaseAO = [SCNPlane planeWithWidth:0.096 height:0.096];
-    SCNMaterial *propAoMat = [SCNMaterial material];
-    propAoMat.diffuse.contents = [EBProceduralTextures contactShadowTexture];
-    propAoMat.blendMode = SCNBlendModeMultiply;
-    propAoMat.writesToDepthBuffer = NO;
-    propAoMat.lightingModelName = SCNLightingModelConstant;
-    vaseAO.materials = @[propAoMat];
-
-    // Distant Rear-Left: Amber Glass Plant Mister + Mini Corked Specimen Vial (softly blurred in DOF)
     SCNNode *leftProps = [SCNNode node];
-    leftProps.position = SCNVector3Make(-0.275f, 0.0f, -0.68f);
+    leftProps.position = SCNVector3Make(-0.23f, 0.0f, -0.34f);
+    leftProps.eulerAngles = SCNVector3Make(0, 0.26f, 0);
     [_tablePropsNode addChildNode:leftProps];
+    addGroundAO(leftProps, 0.22f, 0.0007f);
 
-    SCNNode *misterAo = [SCNNode nodeWithGeometry:vaseAO];
-    misterAo.eulerAngles = SCNVector3Make((float)(-M_PI * 0.5), 0, 0);
-    misterAo.position = SCNVector3Make(0, 0.0007f, 0);
-    misterAo.renderingOrder = 2;
-    misterAo.castsShadow = NO;
-    [leftProps addChildNode:misterAo];
+    SCNBox *trayBox = [SCNBox boxWithWidth:0.165 height:0.007 length:0.095 chamferRadius:0.003];
+    trayBox.materials = @[slateTrayMat];
+    SCNNode *trayNode = [SCNNode nodeWithGeometry:trayBox];
+    trayNode.position = SCNVector3Make(0.020f, 0.0035f, -0.006f);
+    trayNode.castsShadow = NO;
+    [leftProps addChildNode:trayNode];
 
-    SCNCylinder *misterBody = [SCNCylinder cylinderWithRadius:0.022 height:0.058];
-    misterBody.radialSegmentCount = 20;
-    misterBody.materials = @[amberGlassMat];
-    SCNNode *mbNode = [SCNNode nodeWithGeometry:misterBody];
-    mbNode.position = SCNVector3Make(0, 0.029f, 0);
-    mbNode.castsShadow = NO;
-    [leftProps addChildNode:mbNode];
+    // Designer Lathe-Turned Smoked-Glass & Brushed-Brass Botanical Plant Mister
+    {
+        SCNNode *mister = [SCNNode node];
+        mister.position = SCNVector3Make(-0.026f, 0.007f, 0.002f);
+        [leftProps addChildNode:mister];
 
-    SCNCone *misterShoulder = [SCNCone coneWithTopRadius:0.0085 bottomRadius:0.022 height:0.017];
-    misterShoulder.radialSegmentCount = 20;
-    misterShoulder.materials = @[amberGlassMat];
-    SCNNode *msNode = [SCNNode nodeWithGeometry:misterShoulder];
-    msNode.position = SCNVector3Make(0, 0.066f, 0);
-    msNode.castsShadow = NO;
-    [leftProps addChildNode:msNode];
+        std::vector<SCNVector3> glassProf = {
+            SCNVector3Make(0.022f, 0.000f, 0.00f),
+            SCNVector3Make(0.029f, 0.012f, 0.18f),
+            SCNVector3Make(0.030f, 0.034f, 0.52f),
+            SCNVector3Make(0.021f, 0.056f, 0.78f),
+            SCNVector3Make(0.011f, 0.068f, 0.94f),
+            SCNVector3Make(0.011f, 0.074f, 1.00f),
+        };
+        SCNGeometry *mBodyGeom = [self buildLatheFromRadii:glassProf radialSegs:28 invertWinding:NO];
+        mBodyGeom.materials = @[smokedGlassMat];
+        SCNNode *mBodyNode = [SCNNode nodeWithGeometry:mBodyGeom];
+        mBodyNode.categoryBitMask = kEBLightMaskGlass;
+        mBodyNode.renderingOrder = 14;
+        mBodyNode.castsShadow = NO;
+        [mister addChildNode:mBodyNode];
 
-    SCNCylinder *brassCollar = [SCNCylinder cylinderWithRadius:0.0095 height:0.010];
-    brassCollar.radialSegmentCount = 16;
-    brassCollar.materials = @[brassPropMat];
-    SCNNode *bcNode = [SCNNode nodeWithGeometry:brassCollar];
-    bcNode.position = SCNVector3Make(0, 0.077f, 0);
-    bcNode.castsShadow = NO;
-    [leftProps addChildNode:bcNode];
+        std::vector<SCNVector3> pumpProf = {
+            SCNVector3Make(0.0115f, 0.072f, 0.00f),
+            SCNVector3Make(0.0120f, 0.084f, 0.45f),
+            SCNVector3Make(0.0085f, 0.090f, 0.72f),
+            SCNVector3Make(0.0072f, 0.098f, 0.90f),
+            SCNVector3Make(0.0010f, 0.100f, 1.00f),
+        };
+        SCNGeometry *pumpGeom = [self buildLatheFromRadii:pumpProf radialSegs:20 invertWinding:NO];
+        pumpGeom.materials = @[brassPropMat];
+        SCNNode *pumpNode = [SCNNode nodeWithGeometry:pumpGeom];
+        pumpNode.castsShadow = NO;
+        [mister addChildNode:pumpNode];
 
-    SCNBox *nozzle = [SCNBox boxWithWidth:0.026 height:0.008 length:0.010 chamferRadius:0.002];
-    nozzle.materials = @[brassPropMat];
-    SCNNode *nozNode = [SCNNode nodeWithGeometry:nozzle];
-    nozNode.position = SCNVector3Make(0.008f, 0.085f, 0);
-    nozNode.castsShadow = NO;
-    [leftProps addChildNode:nozNode];
+        std::vector<SCNVector3> spoutPts = {
+            SCNVector3Make(0.006f, 0.088f, 0.0f),
+            SCNVector3Make(0.024f, 0.092f, 0.0f),
+            SCNVector3Make(0.034f, 0.094f, 0.0f),
+        };
+        SCNNode *spoutNode = [self buildSmoothRoundedTubeFromPoints:spoutPts filletRadius:0.008f tubeRadius:0.0022f material:brassPropMat];
+        spoutNode.castsShadow = NO;
+        [mister addChildNode:spoutNode];
 
-    SCNNode *miniJar = [SCNNode node];
-    miniJar.position = SCNVector3Make(0.058f, 0.0f, -0.045f);
-    [leftProps addChildNode:miniJar];
-
-    SCNMaterial *clearSampleMat = [self createClearCrystalGlassMaterial];
-    SCNCylinder *mjGlass = [SCNCylinder cylinderWithRadius:0.017 height:0.044];
-    mjGlass.radialSegmentCount = 16;
-    mjGlass.materials = @[clearSampleMat];
-    SCNNode *mjGlassNode = [SCNNode nodeWithGeometry:mjGlass];
-    mjGlassNode.position = SCNVector3Make(0, 0.022f, 0);
-    mjGlassNode.renderingOrder = 18;
-    mjGlassNode.castsShadow = NO;
-    [miniJar addChildNode:mjGlassNode];
-
-    SCNCylinder *mjSoil = [SCNCylinder cylinderWithRadius:0.015 height:0.014];
-    mjSoil.radialSegmentCount = 14;
-    mjSoil.materials = @[walnutPropMat];
-    SCNNode *mjSoilNode = [SCNNode nodeWithGeometry:mjSoil];
-    mjSoilNode.position = SCNVector3Make(0, 0.009f, 0);
-    mjSoilNode.castsShadow = NO;
-    [miniJar addChildNode:mjSoilNode];
-
-    SCNSphere *mjMoss = [SCNSphere sphereWithRadius:0.013];
-    mjMoss.segmentCount = 12;
-    mjMoss.materials = @[foliagePropMat];
-    SCNNode *mjMossNode = [SCNNode nodeWithGeometry:mjMoss];
-    mjMossNode.scale = SCNVector3Make(1.0f, 0.55f, 1.0f);
-    mjMossNode.position = SCNVector3Make(0, 0.018f, 0);
-    mjMossNode.castsShadow = NO;
-    [miniJar addChildNode:mjMossNode];
-
-    SCNCylinder *mjCork = [SCNCylinder cylinderWithRadius:0.012 height:0.008];
-    mjCork.radialSegmentCount = 14;
-    mjCork.materials = @[oakTrimMat];
-    SCNNode *mjCorkNode = [SCNNode nodeWithGeometry:mjCork];
-    mjCorkNode.position = SCNVector3Make(0, 0.045f, 0);
-    mjCorkNode.castsShadow = NO;
-    [miniJar addChildNode:mjCorkNode];
-
-    // Subtle out-of-focus foreground botanical leaf cluster framing the far lower-left workbench edge
-    _foregroundLeafNode = [SCNNode node];
-    _foregroundLeafNode.position = SCNVector3Make(-0.34f, 0.018f, 0.21f);
-    [_tablePropsNode addChildNode:_foregroundLeafNode];
-
-    SCNMaterial *fgLeafMat = [SCNMaterial material];
-    fgLeafMat.lightingModelName = SCNLightingModelPhysicallyBased;
-    fgLeafMat.diffuse.contents = [UIColor colorWithRed:0.20 green:0.42 blue:0.22 alpha:1.0];
-    fgLeafMat.roughness.contents = @(0.46);
-    fgLeafMat.doubleSided = YES;
-
-    const float fgYaws[3] = {0.42f, 0.78f, 0.14f};
-    const float fgPitches[3] = {-0.38f, -0.58f, -0.22f};
-    const float fgLens[3] = {0.095f, 0.082f, 0.072f};
-    for (int f = 0; f < 3; ++f) {
-        SCNBox *leafBlade = [SCNBox boxWithWidth:0.032 height:0.0018 length:fgLens[f] chamferRadius:0.0008];
-        leafBlade.materials = @[fgLeafMat];
-        SCNNode *ln = [SCNNode nodeWithGeometry:leafBlade];
-        ln.position = SCNVector3Make(0.03f * f, 0.032f + 0.014f * f, -0.018f * f);
-        ln.eulerAngles = SCNVector3Make(fgPitches[f], fgYaws[f], 0.16f * (f - 1));
-        ln.castsShadow = NO;
-        [_foregroundLeafNode addChildNode:ln];
+        SCNTorus *fingerRing = [SCNTorus torusWithRingRadius:0.0095 pipeRadius:0.0014];
+        fingerRing.ringSegmentCount = 20;
+        fingerRing.pipeSegmentCount = 8;
+        fingerRing.materials = @[brassPropMat];
+        SCNNode *ringNode = [SCNNode nodeWithGeometry:fingerRing];
+        ringNode.eulerAngles = SCNVector3Make((float)(M_PI * 0.5), 0, 0);
+        ringNode.position = SCNVector3Make(-0.017f, 0.082f, 0.0f);
+        ringNode.castsShadow = NO;
+        [mister addChildNode:ringNode];
     }
+
+    // Companion Mini Cream Stoneware Succulent Dish + Slender Stainless-Steel Terrarium Tweezers
+    {
+        SCNNode *dish = [SCNNode node];
+        dish.position = SCNVector3Make(0.056f, 0.007f, -0.014f);
+        [leftProps addChildNode:dish];
+
+        std::vector<SCNVector3> dishProf = {
+            SCNVector3Make(0.022f, 0.000f, 0.00f),
+            SCNVector3Make(0.030f, 0.012f, 0.40f),
+            SCNVector3Make(0.031f, 0.028f, 0.90f),
+            SCNVector3Make(0.027f, 0.029f, 1.00f),
+        };
+        SCNGeometry *dishGeom = [self buildLatheFromRadii:dishProf radialSegs:24 invertWinding:NO];
+        dishGeom.materials = @[creamStonewareMat];
+        SCNNode *dishNode = [SCNNode nodeWithGeometry:dishGeom];
+        dishNode.castsShadow = NO;
+        [dish addChildNode:dishNode];
+
+        SCNCylinder *dSoil = [SCNCylinder cylinderWithRadius:0.026 height:0.005];
+        dSoil.radialSegmentCount = 18;
+        dSoil.materials = @[potSoilMat];
+        SCNNode *dsn = [SCNNode nodeWithGeometry:dSoil];
+        dsn.position = SCNVector3Make(0, 0.024f, 0);
+        dsn.castsShadow = NO;
+        [dish addChildNode:dsn];
+
+        SCNGeometry *sPetal = buildCurvedLeafGeom(0.024f, 0.014f, 0.005f, 0.002f, 0.0035f, NO, succulentPropMat);
+        for (int p = 0; p < 12; ++p) {
+            float tf = (float)p / 11.0f;
+            float ya = (float)p * 2.39996f;
+            float sc = 1.08f - 0.52f * tf;
+            SCNNode *pn = [SCNNode nodeWithGeometry:sPetal];
+            pn.position = SCNVector3Make(0, 0.026f + 0.005f * tf, 0);
+            pn.scale = SCNVector3Make(sc, sc, sc);
+            pn.eulerAngles = SCNVector3Make(-0.14f - 0.72f * tf, ya, 0);
+            pn.castsShadow = NO;
+            [dish addChildNode:pn];
+        }
+
+        // Brushed-steel terrarium aquascaping tweezers resting neatly on the slate tray front edge
+        for (int arm = -1; arm <= 1; arm += 2) {
+            SCNBox *tweezerArm = [SCNBox boxWithWidth:0.115 height:0.0018 length:0.0032 chamferRadius:0.0005];
+            tweezerArm.materials = @[steelToolMat];
+            SCNNode *tn = [SCNNode nodeWithGeometry:tweezerArm];
+            tn.position = SCNVector3Make(0.024f, 0.009f, 0.028f + arm * 0.0026f);
+            tn.eulerAngles = SCNVector3Make(0, -0.05f + arm * 0.032f, 0);
+            tn.castsShadow = NO;
+            [leftProps addChildNode:tn];
+        }
+    }
+
+    // NOTE: Removed floating mid-air _foregroundLeafNode slabs; Phase 2 replaces room decor with grounded 3D potted plants.
+    _foregroundLeafNode = [SCNNode node];
+    _foregroundLeafNode.hidden = YES;
 
     // Dappled window sunlit light patch across tabletop
     SCNPlane *goboPlane = [SCNPlane planeWithWidth:0.82 height:0.64];
@@ -1200,8 +1682,8 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
 
     if (!isCutout) {
         _windowSkyMat.diffuse.contents = [EBProceduralTextures windowSkyLayerTextureForLightPos:lightPos];
-        _windowMidMat.diffuse.contents = [EBProceduralTextures windowMidFoliageLayerTextureForLightPos:lightPos];
-        _windowNearMat.diffuse.contents = [EBProceduralTextures windowNearSilhouetteLayerTextureForLightPos:lightPos];
+        if (_windowMidMat) { _windowMidMat.diffuse.contents = [EBProceduralTextures windowMidFoliageLayerTextureForLightPos:lightPos]; }
+        if (_windowNearMat) { _windowNearMat.diffuse.contents = [EBProceduralTextures windowNearSilhouetteLayerTextureForLightPos:lightPos]; }
         switch (lightPos) {
             case EBLightWindowDirect:
                 _sunLightNode.light.color = [UIColor colorWithRed:1.00 green:0.93 blue:0.80 alpha:1.0];
@@ -2299,7 +2781,7 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
 - (void)applyVisualState:(EBVisualState *)state moldTexture:(UIImage *)moldTexture deltaTime:(NSTimeInterval)dt {
     BOOL isCutout = (_environmentStyle == EBSceneEnvironmentPortraitCutout);
     if (!isCutout && !_preserveZoneLighting) {
-        // Subtle diurnal color temperature drift: crisp cool morning -> clear midday -> warm golden afternoon
+        // Subtle diurnal color temperature drift with exponential temporal damping (eliminates abrupt jumps & flicker)
         double h = state.hourOfDay;
         double warmBias = (h >= 15.0 && h <= 19.5) ? sin(((h - 15.0) / 4.5) * M_PI) : 0.0;
         double coolBias = (h >= 5.5 && h <= 9.5) ? sin(((h - 5.5) / 4.0) * M_PI) : 0.0;
@@ -2308,12 +2790,31 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
         sr = MIN(1.0, sr + 0.05 * warmBias - 0.04 * coolBias);
         sg = MIN(1.0, sg + 0.01 * warmBias + 0.01 * coolBias);
         sb = MIN(1.0, MAX(0.72, sb - 0.10 * warmBias + 0.06 * coolBias));
-        _sunLightNode.light.color = [UIColor colorWithRed:sr green:sg blue:sb alpha:1.0];
-        _sunLightNode.light.intensity = state.sunIntensity;
+
+        double targetSun = state.sunIntensity;
+        double targetAmb = state.ambientIntensity * 0.78;
         SCNVector3 d = state.lightDirection;
-        _sunLightNode.position = SCNVector3Make(d.x * 0.6f, fmaxf(0.12f, d.y * 0.6f), d.z * 0.6f);
+        SCNVector3 targetDir = SCNVector3Make(d.x * 0.6f, fmaxf(0.12f, d.y * 0.6f), d.z * 0.6f);
+        if (!_hasSmoothedDiurnal || dt <= 0.0) {
+            _hasSmoothedDiurnal = YES;
+            _smoothedSunIntensity = targetSun;
+            _smoothedAmbientIntensity = targetAmb;
+            _smoothedSunDir = targetDir;
+        } else {
+            double k = 1.0 - exp(-MIN(0.05, dt) * 6.0);
+            _smoothedSunIntensity += (targetSun - _smoothedSunIntensity) * k;
+            _smoothedAmbientIntensity += (targetAmb - _smoothedAmbientIntensity) * k;
+            _smoothedSunDir.x += (float)((targetDir.x - _smoothedSunDir.x) * k);
+            _smoothedSunDir.y += (float)((targetDir.y - _smoothedSunDir.y) * k);
+            _smoothedSunDir.z += (float)((targetDir.z - _smoothedSunDir.z) * k);
+        }
+        _sunLightNode.light.color = [UIColor colorWithRed:sr green:sg blue:sb alpha:1.0];
+        _sunLightNode.light.intensity = _smoothedSunIntensity;
+        _sunLightNode.position = _smoothedSunDir;
         [_sunLightNode lookAt:SCNVector3Make(0, _bottleHeightM * 0.45f, 0)];
-        _ambientLightNode.light.intensity = state.ambientIntensity * 0.78;
+        _ambientLightNode.light.intensity = _smoothedAmbientIntensity;
+    } else if (!isCutout && _preserveZoneLighting) {
+        _hasSmoothedDiurnal = NO;
     }
 
     if (!_preserveZoneLighting && _environmentStyle == EBSceneEnvironmentDesk && _currentLightPos == EBLightGrowLamp) {

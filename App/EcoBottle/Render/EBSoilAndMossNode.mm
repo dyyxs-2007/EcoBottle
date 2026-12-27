@@ -632,7 +632,7 @@ static inline float EBWrapAngleDiff(float a, float b) {
 }
 
 - (float)topRimYAtAngle:(float)ang {
-    float rEst = [self conformalRadiusAtY:_soilTopY inset:kWallInsetM];
+    float rEst = [self conformalRadiusAtY:_soilTopY angle:ang inset:kWallInsetM];
     float x = rEst * cosf(ang), z = rEst * sinf(ang);
     return _soilTopY + [self slopeOffsetAtX:x z:z] + EBSoilRimWave(ang);
 }
@@ -640,7 +640,7 @@ static inline float EBWrapAngleDiff(float a, float b) {
 - (float)topsoilYAtX:(float)x z:(float)z {
     float ang = atan2f(z, x);
     float yRimEst = [self topRimYAtAngle:ang];
-    float rTop = [self conformalRadiusAtY:yRimEst];
+    float rTop = [self conformalRadiusAtY:yRimEst angle:ang inset:kWallInsetM];
     float rf = fminf(1.0f, hypotf(x, z) / fmaxf(0.005f, rTop));
     float rf3 = rf * rf * rf;
     float edgeTaper = 1.0f - rf3;

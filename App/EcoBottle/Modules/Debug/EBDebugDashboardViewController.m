@@ -1,6 +1,7 @@
 #import "EBDebugDashboardViewController.h"
 #import "EBDebugChartView.h"
 #import "EBSimulationEngine.h"
+#import "EBLabTheme.h"
 
 @interface EBDebugDashboardViewController () <EBSimulationObserver>
 @end
@@ -205,11 +206,13 @@
         EBOfflineSummary *s = summaries.firstObject;
         if (!s) { return; }
         NSString *msg = [NSString stringWithFormat:@"%@\n%@", s.headline, [s.lines componentsJoinedByString:@"\n"]];
-        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"你不在的时候……"
-                                                                       message:msg
-                                                                preferredStyle:UIAlertControllerStyleAlert];
-        [alert addAction:[UIAlertAction actionWithTitle:@"知道了" style:UIAlertActionStyleDefault handler:nil]];
-        [self presentViewController:alert animated:YES completion:nil];
+        EBLabDialogController *dlg = [EBLabDialogController dialogWithTitle:@"你不在的时候……"
+                                                                    message:msg
+                                                                       tone:EBLabDialogToneNeutral
+                                                                 symbolName:@"clock.arrow.circlepath"
+                                                             preferredStyle:EBLabDialogStyleAlert];
+        [dlg addAction:[EBLabDialogAction actionWithTitle:@"知道了" style:EBLabDialogActionStylePrimary handler:nil]];
+        [dlg presentFromViewController:self animated:YES];
     }];
 }
 

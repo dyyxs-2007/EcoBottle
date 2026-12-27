@@ -87,10 +87,10 @@
 
     UILabel *sumLbl = [[UILabel alloc] init];
     sumLbl.numberOfLines = 0;
-    sumLbl.attributedText = [EBLabTheme attributedBodyText:@"达成实验里程碑可陆续解锁稀有植物、植食蜗牛、捕食拟蝎与高阶培养权限。"
+    sumLbl.attributedText = [EBLabTheme attributedBodyText:@"达成里程碑逐步解锁稀有植物与微生态生物。"
                                                   fontSize:12.0
                                                      color:[EBLabTheme inkSecondary]
-                                               lineSpacing:3.5];
+                                               lineSpacing:3.0];
 
     UIStackView *sumStack = [[UIStackView alloc] initWithArrangedSubviews:@[sumHead, sumBar, sumLbl]];
     sumStack.axis = UILayoutConstraintAxisVertical;
@@ -233,6 +233,8 @@
 
     NSInteger _focusedSlot;
     NSInteger _lastLitSlot;
+    NSInteger _lastDotFocusedSlot;
+    NSUInteger _lastDotOccupancyMask;
     NSString *_lastBuiltBottleID;
     NSString *_lastBuiltBottleSignature;
     double _lastAppliedSimMinute;
@@ -429,11 +431,11 @@
     }
 
     _cameraController = [[EBBottleCameraController alloc] initWithScene:_sceneBuilder.scene
-                                                                targetY:_sceneBuilder.bottleHeightM * 0.38f
+                                                                targetY:_sceneBuilder.bottleHeightM * 0.42f
                                                  enableMotionAndHaptics:NO];
-    [_cameraController setDefaultDistance:0.71f];
-    [_cameraController setCameraOrbitPitch:0.25f distance:0.71f animated:NO];
-    [_cameraController setVerticalFramingOffset:-0.020f distanceMultiplier:1.0f animated:NO];
+    [_cameraController setDefaultDistance:0.64f];
+    [_cameraController setCameraOrbitPitch:0.18f distance:0.64f animated:NO];
+    [_cameraController setVerticalFramingOffset:-0.022f distanceMultiplier:1.0f animated:NO];
     [_sceneBuilder updateForCameraWorldPosition:_cameraController.cameraWorldPosition];
     __weak typeof(_sceneBuilder) weakBuilder = _sceneBuilder;
     _cameraController.onCameraDidMove = ^(SCNVector3 camPos) {
@@ -450,6 +452,15 @@
     _scnView.playing = NO;
     [self.view addSubview:_scnView];
     [_cameraController attachToView:_scnView];
+
+    UIView *topScrim = [EBLabTheme topNavigationScrimView];
+    [self.view addSubview:topScrim];
+    [NSLayoutConstraint activateConstraints:@[
+        [topScrim.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [topScrim.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [topScrim.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [topScrim.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:26.0],
+    ]];
 }
 
 - (void)setupFloatingStudioUI {
@@ -761,23 +772,35 @@
     _zoneTitleLabel.text = item.zoneTitle;
     _zoneMetaLabel.text = [NSString stringWithFormat:@"%.0f μmol", item.defaultLightIntensityUmol];
 
-    BOOL reduceMotion = UIAccessibilityIsReduceMotionEnabled();
-    void (^updateDots)(void) = ^{
-        for (NSInteger i = 0; i < (NSInteger)self->_slotDotViews.count && i < (NSInteger)self->_vm.slots.count; ++i) {
-            BOOL active = (i == self->_focusedSlot);
-            BOOL occupied = (self->_vm.slots[i].record != nil);
-            self->_slotDotWidthConstraints[i].constant = active ? 16.0 : (occupied ? 5.0 : 4.0);
-            self->_slotDotViews[i].backgroundColor = active
-                ? [EBLabTheme mossAccent]
-                : (occupied ? [[EBLabTheme mossAccent] colorWithAlphaComponent:0.35] : [EBLabTheme hairlineColor]);
-        }
-        [self->_zonePill.contentView layoutIfNeeded];
-    };
-    if (force && !reduceMotion) {
-        [UIView animateWithDuration:0.20 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:updateDots completion:nil];
-    } else {
-        updateDots();
+    NSUInteger occMask = 0;
+    for (NSInteger i = 0; i < (NSInteger)_vm.slots.count && i < 16; ++i) {
+        if (_vm.slots[i].record != nil) { occMask |= (1u << i); }
     }
+    BOOL dotsChanged = force || (_lastDotFocusedSlot != _focusedSlot) || (_lastDotOccupancyMask != occMask);
+    if (dotsChanged) {
+        _lastDotFocusedSlot = _focusedSlot;
+        _lastDotOccupancyMask = occMask;
+        BOOL reduceMotion = UIAccessibilityIsReduceMotionEnabled();
+        void (^updateDots)(void) = ^{
+            for (NSInteger i = 0; i < (NSInteger)self->_slotDotViews.count && i < (NSInteger)self->_vm.slots.count; ++i) {
+                BOOL active = (i == self->_focusedSlot);
+                BOOL occupied = (self->_vm.slots[i].record != nil);
+                self->_slotDotWidthConstraints[i].constant = active ? 16.0 : (occupied ? 5.0 : 4.0);
+                self->_slotDotViews[i].backgroundColor = active
+                    ? [EBLabTheme mossAccent]
+                    : (occupied ? [[EBLabTheme mossAccent] colorWithAlphaComponent:0.35] : [EBLabTheme hairlineColor]);
+            }
+            [self->_zonePill.contentView layoutIfNeeded];
+        };
+        if (force && !reduceMotion) {
+            [UIView animateWithDuration:0.20 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:updateDots completion:nil];
+        } else {
+            updateDots();
+        }
+    }
+
+    // Keep Desk showcase zone lighting rock-steady (never flicker across diurnal ticks on Desk)
+    _sceneBuilder.preserveZoneLighting = YES;
 
     if (item.record) {
         NSString *sig = [self bottleSignatureForRecord:item.record];
@@ -790,7 +813,7 @@
             _sceneBuilder.soilNode.rootNode.hidden = NO;
             _lastAppliedSimMinute = -1.0;
         }
-        BOOL needsVisualSync = (_lastAppliedSimMinute < 0.0) || fabs(item.snapshot.simTimeMinutes - _lastAppliedSimMinute) >= 15.0;
+        BOOL needsVisualSync = (_lastAppliedSimMinute < 0.0) || fabs(item.snapshot.simTimeMinutes - _lastAppliedSimMinute) >= 30.0;
         if (item.snapshot && needsVisualSync) {
             _lastAppliedSimMinute = item.snapshot.simTimeMinutes;
             EBVisualState *vs = [_visualMapper visualStateFromPrevious:nil current:item.snapshot alpha:1.0

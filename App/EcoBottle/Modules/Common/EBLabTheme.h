@@ -57,6 +57,10 @@ NS_ASSUME_NONNULL_BEGIN
                            sourceView:(nullable UIView *)sourceView
                         barButtonItem:(nullable UIBarButtonItem *)barItem;
 
+/// Non-interactive translucent warm-linen gradient scrim placed over full-bleed 3D scenes
+/// behind the transparent navigation bar so dark-ink status bar, title, and nav icons stay crisp.
++ (UIView *)topNavigationScrimView;
+
 + (void)animatePageTurnInView:(UIView *)view forward:(BOOL)forward;
 + (void)animateStampInView:(UIView *)view;
 
@@ -70,6 +74,81 @@ NS_ASSUME_NONNULL_BEGIN
 + (UIImage *)bottleShapeSilhouetteIcon:(NSInteger)shape
                                   size:(CGSize)size
                              tintColor:(nullable UIColor *)tintColor;
+
+@end
+
+#pragma mark - Unified Botanical Dialog System
+
+typedef NS_ENUM(NSInteger, EBLabDialogStyle) {
+    EBLabDialogStyleAlert = 0,
+    EBLabDialogStyleSheet = 1,
+};
+
+typedef NS_ENUM(NSInteger, EBLabDialogTone) {
+    EBLabDialogToneNeutral = 0,
+    EBLabDialogToneSuccess = 1,
+    EBLabDialogToneWarning = 2,
+    EBLabDialogToneDanger = 3,
+};
+
+typedef NS_ENUM(NSInteger, EBLabDialogActionStyle) {
+    EBLabDialogActionStyleDefault = 0,
+    EBLabDialogActionStylePrimary = 1,
+    EBLabDialogActionStyleDestructive = 2,
+    EBLabDialogActionStyleCancel = 3,
+};
+
+@interface EBLabDialogAction : NSObject
+@property (nonatomic, copy, readonly) NSString *title;
+@property (nonatomic, copy, nullable, readonly) NSString *subtitle;
+@property (nonatomic, copy, nullable, readonly) NSString *symbolName;
+@property (nonatomic, assign, readonly) EBLabDialogActionStyle style;
+@property (nonatomic, copy, nullable, readonly) void (^handler)(EBLabDialogAction *action);
+
++ (instancetype)actionWithTitle:(NSString *)title
+                          style:(EBLabDialogActionStyle)style
+                        handler:(nullable void (^)(EBLabDialogAction *action))handler;
+
++ (instancetype)actionWithTitle:(NSString *)title
+                       subtitle:(nullable NSString *)subtitle
+                     symbolName:(nullable NSString *)symbolName
+                          style:(EBLabDialogActionStyle)style
+                        handler:(nullable void (^)(EBLabDialogAction *action))handler;
+@end
+
+/// Unified decoupled botanical-studio modal dialog & action sheet replacing all UIAlertController instances.
+/// Shares EcoBottle's linen/ink/moss/serif/hairline visual language with Lab Contracts and Specimen Shelf.
+@interface EBLabDialogController : UIViewController
+
+@property (nonatomic, copy, nullable) NSString *dialogTitle;
+@property (nonatomic, copy, nullable) NSString *message;
+@property (nonatomic, copy, nullable) NSString *symbolName;
+@property (nonatomic, assign) EBLabDialogTone tone;
+@property (nonatomic, assign, readonly) EBLabDialogStyle preferredStyle;
+@property (nonatomic, strong, nullable) UIView *customContentView;
+@property (nonatomic, assign) BOOL showsLoadingIndicator;
+@property (nonatomic, assign) BOOL dismissesOnBackdropTap;
+@property (nonatomic, readonly, copy) NSArray<UITextField *> *textFields;
+@property (nonatomic, readonly, copy) NSArray<EBLabDialogAction *> *actions;
+
++ (instancetype)dialogWithTitle:(nullable NSString *)title
+                        message:(nullable NSString *)message
+                 preferredStyle:(EBLabDialogStyle)style;
+
++ (instancetype)dialogWithTitle:(nullable NSString *)title
+                        message:(nullable NSString *)message
+                           tone:(EBLabDialogTone)tone
+                     symbolName:(nullable NSString *)symbolName
+                 preferredStyle:(EBLabDialogStyle)style;
+
++ (instancetype)loadingDialogWithTitle:(NSString *)title
+                               message:(nullable NSString *)message;
+
+- (void)addAction:(EBLabDialogAction *)action;
+- (void)addTextFieldWithConfigurationHandler:(nullable void (^)(UITextField *textField))configurationHandler;
+
+- (void)presentFromViewController:(UIViewController *)presenter animated:(BOOL)animated;
+- (void)dismissDialogAnimated:(BOOL)animated completion:(nullable dispatch_block_t)completion;
 
 @end
 

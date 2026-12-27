@@ -43,6 +43,37 @@
 
 @end
 
+@interface EBTopNavScrimView : UIView
+@end
+
+@implementation EBTopNavScrimView
+
++ (Class)layerClass {
+    return [CAGradientLayer class];
+}
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    self = [super initWithFrame:frame];
+    if (self) {
+        self.userInteractionEnabled = NO;
+        self.backgroundColor = [UIColor clearColor];
+        CAGradientLayer *grad = (CAGradientLayer *)self.layer;
+        UIColor *linen = [EBLabTheme paperColor];
+        grad.colors = @[
+            (id)[linen colorWithAlphaComponent:0.86].CGColor,
+            (id)[linen colorWithAlphaComponent:0.74].CGColor,
+            (id)[linen colorWithAlphaComponent:0.28].CGColor,
+            (id)[linen colorWithAlphaComponent:0.0].CGColor,
+        ];
+        grad.locations = @[@0.0, @0.56, @0.80, @1.0];
+        grad.startPoint = CGPointMake(0.5, 0.0);
+        grad.endPoint = CGPointMake(0.5, 1.0);
+    }
+    return self;
+}
+
+@end
+
 @implementation EBLabTheme
 
 + (UIColor *)paperColor { return [UIColor colorWithRed:0.957 green:0.941 blue:0.910 alpha:1.0]; }    // #F4F0E8 serene warm linen
@@ -255,6 +286,12 @@
     vev.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.85].CGColor;
     vev.clipsToBounds = YES;
     return vev;
+}
+
++ (UIView *)topNavigationScrimView {
+    EBTopNavScrimView *scrim = [[EBTopNavScrimView alloc] initWithFrame:CGRectZero];
+    scrim.translatesAutoresizingMaskIntoConstraints = NO;
+    return scrim;
 }
 
 + (UIButton *)circularIconButtonWithSystemName:(NSString *)symbolName {
@@ -1196,6 +1233,620 @@
         [[ink colorWithAlphaComponent:0.65] setStroke];
         [detail stroke];
     }];
+}
+
+@end
+
+#pragma mark - Unified Botanical Dialog System Implementation
+
+@implementation EBLabDialogAction
+
++ (instancetype)actionWithTitle:(NSString *)title
+                          style:(EBLabDialogActionStyle)style
+                        handler:(nullable void (^)(EBLabDialogAction *action))handler {
+    return [self actionWithTitle:title subtitle:nil symbolName:nil style:style handler:handler];
+}
+
++ (instancetype)actionWithTitle:(NSString *)title
+                       subtitle:(nullable NSString *)subtitle
+                     symbolName:(nullable NSString *)symbolName
+                          style:(EBLabDialogActionStyle)style
+                        handler:(nullable void (^)(EBLabDialogAction *action))handler {
+    EBLabDialogAction *a = [[EBLabDialogAction alloc] init];
+    a->_title = [title copy];
+    a->_subtitle = [subtitle copy];
+    a->_symbolName = [symbolName copy];
+    a->_style = style;
+    a->_handler = [handler copy];
+    return a;
+}
+
+@end
+
+@interface EBLabDialogController () <UITextFieldDelegate>
+@end
+
+@implementation EBLabDialogController {
+    NSMutableArray<EBLabDialogAction *> *_mutableActions;
+    NSMutableArray<UITextField *> *_mutableTextFields;
+    NSMutableArray<void (^)(UITextField *)> *_textFieldConfigs;
+
+    UIView *_backdropView;
+    UIView *_cardShadowHost;
+    UIView *_cardView;
+    NSLayoutConstraint *_cardCenterYConstraint;
+    NSLayoutConstraint *_cardBottomConstraint;
+    BOOL _hasPresentedAnimation;
+    BOOL _dismissing;
+}
+
++ (instancetype)dialogWithTitle:(nullable NSString *)title
+                        message:(nullable NSString *)message
+                 preferredStyle:(EBLabDialogStyle)style {
+    return [self dialogWithTitle:title message:message tone:EBLabDialogToneNeutral symbolName:nil preferredStyle:style];
+}
+
++ (instancetype)dialogWithTitle:(nullable NSString *)title
+                        message:(nullable NSString *)message
+                           tone:(EBLabDialogTone)tone
+                     symbolName:(nullable NSString *)symbolName
+                 preferredStyle:(EBLabDialogStyle)style {
+    EBLabDialogController *vc = [[EBLabDialogController alloc] initWithStyle:style];
+    vc.dialogTitle = title;
+    vc.message = message;
+    vc.tone = tone;
+    vc.symbolName = symbolName;
+    return vc;
+}
+
++ (instancetype)loadingDialogWithTitle:(NSString *)title message:(nullable NSString *)message {
+    EBLabDialogController *vc = [self dialogWithTitle:title
+                                              message:message
+                                                 tone:EBLabDialogToneNeutral
+                                           symbolName:nil
+                                       preferredStyle:EBLabDialogStyleAlert];
+    vc.showsLoadingIndicator = YES;
+    vc.dismissesOnBackdropTap = NO;
+    return vc;
+}
+
+- (instancetype)initWithStyle:(EBLabDialogStyle)style {
+    self = [super initWithNibName:nil bundle:nil];
+    if (self) {
+        _preferredStyle = style;
+        _tone = EBLabDialogToneNeutral;
+        _dismissesOnBackdropTap = (style == EBLabDialogStyleSheet);
+        _mutableActions = [NSMutableArray array];
+        _mutableTextFields = [NSMutableArray array];
+        _textFieldConfigs = [NSMutableArray array];
+        self.modalPresentationStyle = UIModalPresentationOverFullScreen;
+        self.modalTransitionStyle = UIModalTransitionStyleCrossDissolve;
+    }
+    return self;
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (NSArray<EBLabDialogAction *> *)actions { return [_mutableActions copy]; }
+- (NSArray<UITextField *> *)textFields { return [_mutableTextFields copy]; }
+
+- (void)addAction:(EBLabDialogAction *)action {
+    if (action) { [_mutableActions addObject:action]; }
+}
+
+- (void)addTextFieldWithConfigurationHandler:(nullable void (^)(UITextField *textField))configurationHandler {
+    UITextField *tf = [[UITextField alloc] init];
+    tf.font = [EBLabTheme bodyFontOfSize:14.5];
+    tf.textColor = [EBLabTheme inkPrimary];
+    tf.tintColor = [EBLabTheme mossAccent];
+    tf.backgroundColor = [EBLabTheme surfaceSunken];
+    tf.layer.cornerRadius = [EBLabTheme radiusMedium];
+    tf.layer.cornerCurve = kCACornerCurveContinuous;
+    tf.layer.borderWidth = 0.5;
+    tf.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
+    tf.leftView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 12, 44)];
+    tf.leftViewMode = UITextFieldViewModeAlways;
+    tf.clearButtonMode = UITextFieldViewModeWhileEditing;
+    tf.returnKeyType = UIReturnKeyDone;
+    tf.delegate = self;
+    [tf.heightAnchor constraintEqualToConstant:44.0].active = YES;
+    if (configurationHandler) { configurationHandler(tf); }
+    [_mutableTextFields addObject:tf];
+}
+
+- (UIColor *)accentColorForTone {
+    switch (_tone) {
+        case EBLabDialogToneSuccess: return [EBLabTheme mossAccent];
+        case EBLabDialogToneWarning: return [EBLabTheme amberWarn];
+        case EBLabDialogToneDanger:  return [EBLabTheme rustDanger];
+        default:                     return [EBLabTheme mossAccent];
+    }
+}
+
+- (nullable NSString *)resolvedSymbolName {
+    if (_symbolName.length > 0) { return _symbolName; }
+    switch (_tone) {
+        case EBLabDialogToneSuccess: return @"checkmark.seal";
+        case EBLabDialogToneWarning: return @"exclamationmark.triangle";
+        case EBLabDialogToneDanger:  return @"trash";
+        default:                     return nil;
+    }
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.view.backgroundColor = [UIColor clearColor];
+
+    _backdropView = [[UIView alloc] init];
+    _backdropView.backgroundColor = [UIColor colorWithRed:0.09 green:0.11 blue:0.09 alpha:0.38];
+    _backdropView.alpha = 0.0;
+    _backdropView.translatesAutoresizingMaskIntoConstraints = NO;
+    UITapGestureRecognizer *tapBg = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(onTapBackdrop)];
+    [_backdropView addGestureRecognizer:tapBg];
+    [self.view addSubview:_backdropView];
+
+    _cardShadowHost = [[UIView alloc] init];
+    _cardShadowHost.backgroundColor = [UIColor clearColor];
+    _cardShadowHost.layer.shadowColor = [EBLabTheme inkPrimary].CGColor;
+    _cardShadowHost.layer.shadowOpacity = 0.16f;
+    _cardShadowHost.layer.shadowRadius = 24.0;
+    _cardShadowHost.layer.shadowOffset = CGSizeMake(0, 10);
+    _cardShadowHost.alpha = 0.0;
+    _cardShadowHost.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.view addSubview:_cardShadowHost];
+
+    _cardView = [[UIView alloc] init];
+    _cardView.backgroundColor = [EBLabTheme surfaceRaised];
+    _cardView.layer.cornerRadius = 22.0;
+    _cardView.layer.cornerCurve = kCACornerCurveContinuous;
+    _cardView.layer.borderWidth = 0.5;
+    _cardView.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
+    _cardView.clipsToBounds = YES;
+    _cardView.translatesAutoresizingMaskIntoConstraints = NO;
+    [_cardShadowHost addSubview:_cardView];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [_backdropView.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [_backdropView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
+        [_backdropView.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [_backdropView.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+
+        [_cardView.topAnchor constraintEqualToAnchor:_cardShadowHost.topAnchor],
+        [_cardView.bottomAnchor constraintEqualToAnchor:_cardShadowHost.bottomAnchor],
+        [_cardView.leadingAnchor constraintEqualToAnchor:_cardShadowHost.leadingAnchor],
+        [_cardView.trailingAnchor constraintEqualToAnchor:_cardShadowHost.trailingAnchor],
+    ]];
+
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    if (_preferredStyle == EBLabDialogStyleSheet) {
+        _cardBottomConstraint = [_cardShadowHost.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-10.0];
+        [NSLayoutConstraint activateConstraints:@[
+            [_cardShadowHost.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor constant:14.0],
+            [_cardShadowHost.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor constant:-14.0],
+            [_cardShadowHost.topAnchor constraintGreaterThanOrEqualToAnchor:safe.topAnchor constant:36.0],
+            _cardBottomConstraint,
+        ]];
+    } else {
+        _cardCenterYConstraint = [_cardShadowHost.centerYAnchor constraintEqualToAnchor:self.view.centerYAnchor constant:0.0];
+        NSLayoutConstraint *prefWidth = [_cardShadowHost.widthAnchor constraintEqualToConstant:334.0];
+        prefWidth.priority = UILayoutPriorityDefaultHigh;
+        [NSLayoutConstraint activateConstraints:@[
+            [_cardShadowHost.centerXAnchor constraintEqualToAnchor:self.view.centerXAnchor],
+            [_cardShadowHost.leadingAnchor constraintGreaterThanOrEqualToAnchor:self.view.leadingAnchor constant:24.0],
+            [_cardShadowHost.trailingAnchor constraintLessThanOrEqualToAnchor:self.view.trailingAnchor constant:-24.0],
+            [_cardShadowHost.topAnchor constraintGreaterThanOrEqualToAnchor:safe.topAnchor constant:28.0],
+            [_cardShadowHost.bottomAnchor constraintLessThanOrEqualToAnchor:safe.bottomAnchor constant:-28.0],
+            prefWidth,
+            _cardCenterYConstraint,
+        ]];
+    }
+
+    [self buildCardHierarchy];
+
+    if (_mutableTextFields.count > 0) {
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(onKeyboardWillChange:)
+                                                     name:UIKeyboardWillChangeFrameNotification
+                                                   object:nil];
+    }
+}
+
+- (void)buildCardHierarchy {
+    UIStackView *rootStack = [[UIStackView alloc] init];
+    rootStack.axis = UILayoutConstraintAxisVertical;
+    rootStack.spacing = 12.0;
+    rootStack.translatesAutoresizingMaskIntoConstraints = NO;
+    [_cardView addSubview:rootStack];
+
+    CGFloat topPad = (_preferredStyle == EBLabDialogStyleSheet) ? 12.0 : 20.0;
+    [NSLayoutConstraint activateConstraints:@[
+        [rootStack.topAnchor constraintEqualToAnchor:_cardView.topAnchor constant:topPad],
+        [rootStack.bottomAnchor constraintEqualToAnchor:_cardView.bottomAnchor constant:-16.0],
+        [rootStack.leadingAnchor constraintEqualToAnchor:_cardView.leadingAnchor constant:18.0],
+        [rootStack.trailingAnchor constraintEqualToAnchor:_cardView.trailingAnchor constant:-18.0],
+    ]];
+
+    if (_preferredStyle == EBLabDialogStyleSheet) {
+        UIView *grabWrap = [[UIView alloc] init];
+        UIView *grab = [[UIView alloc] init];
+        grab.backgroundColor = [[EBLabTheme inkPrimary] colorWithAlphaComponent:0.16];
+        grab.layer.cornerRadius = 2.0;
+        grab.translatesAutoresizingMaskIntoConstraints = NO;
+        [grabWrap addSubview:grab];
+        [NSLayoutConstraint activateConstraints:@[
+            [grab.centerXAnchor constraintEqualToAnchor:grabWrap.centerXAnchor],
+            [grab.topAnchor constraintEqualToAnchor:grabWrap.topAnchor],
+            [grab.bottomAnchor constraintEqualToAnchor:grabWrap.bottomAnchor],
+            [grab.widthAnchor constraintEqualToConstant:36.0],
+            [grab.heightAnchor constraintEqualToConstant:4.0],
+        ]];
+        [rootStack addArrangedSubview:grabWrap];
+    }
+
+    // Optional circular botanical symbol emblem badge or loading spinner
+    UIColor *accent = [self accentColorForTone];
+    NSString *sym = [self resolvedSymbolName];
+    if (_showsLoadingIndicator) {
+        UIView *spinWrap = [[UIView alloc] init];
+        UIActivityIndicatorView *ind = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
+        ind.color = [EBLabTheme mossAccent];
+        [ind startAnimating];
+        ind.translatesAutoresizingMaskIntoConstraints = NO;
+        [spinWrap addSubview:ind];
+        [NSLayoutConstraint activateConstraints:@[
+            [ind.centerXAnchor constraintEqualToAnchor:spinWrap.centerXAnchor],
+            [ind.topAnchor constraintEqualToAnchor:spinWrap.topAnchor constant:4.0],
+            [ind.bottomAnchor constraintEqualToAnchor:spinWrap.bottomAnchor constant:-2.0],
+        ]];
+        [rootStack addArrangedSubview:spinWrap];
+    } else if (sym.length > 0 && _preferredStyle == EBLabDialogStyleAlert) {
+        UIView *badgeWrap = [[UIView alloc] init];
+        UIView *circle = [[UIView alloc] init];
+        circle.backgroundColor = [accent colorWithAlphaComponent:0.12];
+        circle.layer.cornerRadius = 20.0;
+        circle.translatesAutoresizingMaskIntoConstraints = NO;
+        UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:18.0 weight:UIImageSymbolWeightMedium];
+        UIImageView *iv = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:sym withConfiguration:cfg]];
+        iv.tintColor = accent;
+        iv.contentMode = UIViewContentModeScaleAspectFit;
+        iv.translatesAutoresizingMaskIntoConstraints = NO;
+        [circle addSubview:iv];
+        [badgeWrap addSubview:circle];
+        [NSLayoutConstraint activateConstraints:@[
+            [circle.centerXAnchor constraintEqualToAnchor:badgeWrap.centerXAnchor],
+            [circle.topAnchor constraintEqualToAnchor:badgeWrap.topAnchor],
+            [circle.bottomAnchor constraintEqualToAnchor:badgeWrap.bottomAnchor],
+            [circle.widthAnchor constraintEqualToConstant:40.0],
+            [circle.heightAnchor constraintEqualToConstant:40.0],
+            [iv.centerXAnchor constraintEqualToAnchor:circle.centerXAnchor],
+            [iv.centerYAnchor constraintEqualToAnchor:circle.centerYAnchor],
+        ]];
+        [rootStack addArrangedSubview:badgeWrap];
+    }
+
+    // Header: serif title + crisp editorial subtitle/message
+    if (_dialogTitle.length > 0) {
+        UILabel *titleLbl = [[UILabel alloc] init];
+        titleLbl.font = [EBLabTheme serifTitleFontOfSize:(_preferredStyle == EBLabDialogStyleSheet ? 17.5 : 18.0)];
+        titleLbl.textColor = [EBLabTheme inkPrimary];
+        titleLbl.numberOfLines = 0;
+        titleLbl.textAlignment = (_preferredStyle == EBLabDialogStyleSheet) ? NSTextAlignmentLeft : NSTextAlignmentCenter;
+        titleLbl.text = _dialogTitle;
+        [rootStack addArrangedSubview:titleLbl];
+    }
+
+    if (_message.length > 0) {
+        UILabel *msgLbl = [[UILabel alloc] init];
+        msgLbl.numberOfLines = 0;
+        NSMutableParagraphStyle *ps = [[NSMutableParagraphStyle alloc] init];
+        ps.lineSpacing = 4.2;
+        ps.lineBreakStrategy = NSLineBreakStrategyStandard;
+        ps.alignment = (_preferredStyle == EBLabDialogStyleSheet) ? NSTextAlignmentLeft : NSTextAlignmentCenter;
+        msgLbl.attributedText = [[NSAttributedString alloc] initWithString:_message attributes:@{
+            NSFontAttributeName: [EBLabTheme bodyFontOfSize:13.5],
+            NSForegroundColorAttributeName: [EBLabTheme inkSecondary],
+            NSParagraphStyleAttributeName: ps,
+        }];
+        if (_message.length > 180) {
+            UIScrollView *msgScroll = [[UIScrollView alloc] init];
+            msgScroll.translatesAutoresizingMaskIntoConstraints = NO;
+            msgLbl.translatesAutoresizingMaskIntoConstraints = NO;
+            [msgScroll addSubview:msgLbl];
+            [NSLayoutConstraint activateConstraints:@[
+                [msgLbl.topAnchor constraintEqualToAnchor:msgScroll.contentLayoutGuide.topAnchor],
+                [msgLbl.bottomAnchor constraintEqualToAnchor:msgScroll.contentLayoutGuide.bottomAnchor],
+                [msgLbl.leadingAnchor constraintEqualToAnchor:msgScroll.contentLayoutGuide.leadingAnchor],
+                [msgLbl.trailingAnchor constraintEqualToAnchor:msgScroll.contentLayoutGuide.trailingAnchor],
+                [msgLbl.widthAnchor constraintEqualToAnchor:msgScroll.frameLayoutGuide.widthAnchor],
+                [msgScroll.heightAnchor constraintLessThanOrEqualToConstant:260.0],
+            ]];
+            NSLayoutConstraint *fitH = [msgScroll.heightAnchor constraintEqualToAnchor:msgLbl.heightAnchor];
+            fitH.priority = UILayoutPriorityDefaultHigh;
+            fitH.active = YES;
+            [rootStack addArrangedSubview:msgScroll];
+        } else {
+            [rootStack addArrangedSubview:msgLbl];
+        }
+    }
+
+    if (_customContentView) {
+        [rootStack addArrangedSubview:_customContentView];
+    }
+
+    for (UITextField *tf in _mutableTextFields) {
+        [rootStack addArrangedSubview:tf];
+    }
+
+    // Action buttons
+    if (_mutableActions.count > 0) {
+        if (_preferredStyle == EBLabDialogStyleSheet) {
+            UIStackView *optStack = [[UIStackView alloc] init];
+            optStack.axis = UILayoutConstraintAxisVertical;
+            optStack.spacing = 8.0;
+
+            EBLabDialogAction *cancelAct = nil;
+            NSInteger cancelIdx = -1;
+            for (NSInteger i = 0; i < (NSInteger)_mutableActions.count; ++i) {
+                EBLabDialogAction *act = _mutableActions[i];
+                if (act.style == EBLabDialogActionStyleCancel && !cancelAct) {
+                    cancelAct = act;
+                    cancelIdx = i;
+                    continue;
+                }
+                [optStack addArrangedSubview:[self buildSheetOptionButtonForAction:act index:i]];
+            }
+            [rootStack addArrangedSubview:optStack];
+
+            if (cancelAct) {
+                UIButton *cBtn = [self buildAlertButtonForAction:cancelAct index:cancelIdx];
+                [rootStack setCustomSpacing:12.0 afterView:optStack];
+                [rootStack addArrangedSubview:cBtn];
+            }
+        } else {
+            // Centered alert: 2 concise actions sit side-by-side (cancel/secondary left, primary/destructive right)
+            BOOL sideBySide = (_mutableActions.count == 2 &&
+                               _mutableActions[0].subtitle.length == 0 &&
+                               _mutableActions[1].subtitle.length == 0);
+            if (sideBySide) {
+                NSInteger idxA = 0, idxB = 1;
+                // Keep Cancel on the left, Primary/Destructive on the right
+                if (_mutableActions[1].style == EBLabDialogActionStyleCancel &&
+                    _mutableActions[0].style != EBLabDialogActionStyleCancel) {
+                    idxA = 1; idxB = 0;
+                }
+                UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[
+                    [self buildAlertButtonForAction:_mutableActions[idxA] index:idxA],
+                    [self buildAlertButtonForAction:_mutableActions[idxB] index:idxB],
+                ]];
+                row.axis = UILayoutConstraintAxisHorizontal;
+                row.distribution = UIStackViewDistributionFillEqually;
+                row.spacing = 10.0;
+                [rootStack setCustomSpacing:16.0 afterView:rootStack.arrangedSubviews.lastObject];
+                [rootStack addArrangedSubview:row];
+            } else {
+                UIStackView *col = [[UIStackView alloc] init];
+                col.axis = UILayoutConstraintAxisVertical;
+                col.spacing = 8.0;
+                for (NSInteger i = 0; i < (NSInteger)_mutableActions.count; ++i) {
+                    [col addArrangedSubview:[self buildAlertButtonForAction:_mutableActions[i] index:i]];
+                }
+                [rootStack setCustomSpacing:16.0 afterView:rootStack.arrangedSubviews.lastObject];
+                [rootStack addArrangedSubview:col];
+            }
+        }
+    }
+}
+
+- (UIButton *)buildAlertButtonForAction:(EBLabDialogAction *)action index:(NSInteger)index {
+    UIButton *btn = [UIButton buttonWithType:UIButtonTypeSystem];
+    btn.tag = index;
+    [btn setTitle:action.title forState:UIControlStateNormal];
+    btn.layer.cornerRadius = [EBLabTheme radiusMedium];
+    btn.layer.cornerCurve = kCACornerCurveContinuous;
+    [btn.heightAnchor constraintGreaterThanOrEqualToConstant:46.0].active = YES;
+    btn.contentEdgeInsets = UIEdgeInsetsMake(10, 14, 10, 14);
+    [btn addTarget:self action:@selector(onTapActionButton:) forControlEvents:UIControlEventTouchUpInside];
+
+    UIFont *semiFont = [UIFont fontWithName:@"PingFangSC-Semibold" size:14.5] ?: [UIFont systemFontOfSize:14.5 weight:UIFontWeightSemibold];
+    UIFont *medFont = [EBLabTheme bodyMediumFontOfSize:14.5];
+
+    switch (action.style) {
+        case EBLabDialogActionStylePrimary:
+            btn.titleLabel.font = semiFont;
+            btn.backgroundColor = [EBLabTheme mossButtonFill];
+            [btn setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+            break;
+        case EBLabDialogActionStyleDestructive:
+            btn.titleLabel.font = semiFont;
+            btn.backgroundColor = [EBLabTheme rustDanger];
+            [btn setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+            break;
+        case EBLabDialogActionStyleCancel:
+            btn.titleLabel.font = medFont;
+            btn.backgroundColor = [EBLabTheme surfaceSunken];
+            [btn setTitleColor:[EBLabTheme inkSecondary] forState:UIControlStateNormal];
+            break;
+        default:
+            btn.titleLabel.font = semiFont;
+            btn.backgroundColor = [[EBLabTheme surfaceBase] colorWithAlphaComponent:0.95];
+            [btn setTitleColor:[EBLabTheme inkPrimary] forState:UIControlStateNormal];
+            btn.layer.borderWidth = 0.5;
+            btn.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
+            break;
+    }
+    [EBLabTheme attachPressFeedbackToButton:btn];
+    return btn;
+}
+
+- (UIButton *)buildSheetOptionButtonForAction:(EBLabDialogAction *)action index:(NSInteger)index {
+    UIButton *btn = [UIButton buttonWithType:UIButtonTypeCustom];
+    btn.tag = index;
+    btn.backgroundColor = [EBLabTheme surfaceBase];
+    btn.layer.cornerRadius = 14.0;
+    btn.layer.cornerCurve = kCACornerCurveContinuous;
+    btn.layer.borderWidth = 0.5;
+    btn.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
+    [btn.heightAnchor constraintGreaterThanOrEqualToConstant:52.0].active = YES;
+    [btn addTarget:self action:@selector(onTapActionButton:) forControlEvents:UIControlEventTouchUpInside];
+    [EBLabTheme attachPressFeedbackToButton:btn];
+
+    UIStackView *row = [[UIStackView alloc] init];
+    row.axis = UILayoutConstraintAxisHorizontal;
+    row.alignment = UIStackViewAlignmentCenter;
+    row.spacing = 12.0;
+    row.userInteractionEnabled = NO;
+    row.translatesAutoresizingMaskIntoConstraints = NO;
+    [btn addSubview:row];
+    [NSLayoutConstraint activateConstraints:@[
+        [row.topAnchor constraintEqualToAnchor:btn.topAnchor constant:10.0],
+        [row.bottomAnchor constraintEqualToAnchor:btn.bottomAnchor constant:-10.0],
+        [row.leadingAnchor constraintEqualToAnchor:btn.leadingAnchor constant:14.0],
+        [row.trailingAnchor constraintEqualToAnchor:btn.trailingAnchor constant:-14.0],
+    ]];
+
+    UIColor *tint = (action.style == EBLabDialogActionStyleDestructive) ? [EBLabTheme rustDanger] : [EBLabTheme mossAccent];
+    if (action.symbolName.length > 0) {
+        UIView *iconWrap = [[UIView alloc] init];
+        iconWrap.backgroundColor = [tint colorWithAlphaComponent:0.11];
+        iconWrap.layer.cornerRadius = 10.0;
+        iconWrap.layer.cornerCurve = kCACornerCurveContinuous;
+        iconWrap.translatesAutoresizingMaskIntoConstraints = NO;
+        [iconWrap.widthAnchor constraintEqualToConstant:34.0].active = YES;
+        [iconWrap.heightAnchor constraintEqualToConstant:34.0].active = YES;
+
+        UIImageSymbolConfiguration *icCfg = [UIImageSymbolConfiguration configurationWithPointSize:15.0 weight:UIImageSymbolWeightMedium];
+        UIImageView *iv = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:action.symbolName withConfiguration:icCfg]];
+        iv.tintColor = tint;
+        iv.contentMode = UIViewContentModeScaleAspectFit;
+        iv.translatesAutoresizingMaskIntoConstraints = NO;
+        [iconWrap addSubview:iv];
+        [NSLayoutConstraint activateConstraints:@[
+            [iv.centerXAnchor constraintEqualToAnchor:iconWrap.centerXAnchor],
+            [iv.centerYAnchor constraintEqualToAnchor:iconWrap.centerYAnchor],
+        ]];
+        [row addArrangedSubview:iconWrap];
+    }
+
+    UILabel *tLbl = [[UILabel alloc] init];
+    tLbl.font = [EBLabTheme bodyMediumFontOfSize:14.5];
+    tLbl.textColor = (action.style == EBLabDialogActionStyleDestructive) ? [EBLabTheme rustDanger] : [EBLabTheme inkPrimary];
+    tLbl.text = action.title;
+
+    UIStackView *txtCol = [[UIStackView alloc] initWithArrangedSubviews:@[tLbl]];
+    txtCol.axis = UILayoutConstraintAxisVertical;
+    txtCol.spacing = 2.0;
+    if (action.subtitle.length > 0) {
+        UILabel *sLbl = [[UILabel alloc] init];
+        sLbl.font = [EBLabTheme bodyFontOfSize:12.0];
+        sLbl.textColor = [EBLabTheme inkMuted];
+        sLbl.text = action.subtitle;
+        [txtCol addArrangedSubview:sLbl];
+    }
+    [row addArrangedSubview:txtCol];
+
+    UIImageSymbolConfiguration *chCfg = [UIImageSymbolConfiguration configurationWithPointSize:12.0 weight:UIImageSymbolWeightSemibold];
+    UIImageView *chev = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"chevron.right" withConfiguration:chCfg]];
+    chev.tintColor = [[EBLabTheme inkMuted] colorWithAlphaComponent:0.65];
+    [chev setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+    [row addArrangedSubview:chev];
+
+    btn.accessibilityLabel = action.title;
+    return btn;
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    if (_cardShadowHost.bounds.size.width > 0.0 && _cardShadowHost.bounds.size.height > 0.0) {
+        _cardShadowHost.layer.shadowPath = [UIBezierPath bezierPathWithRoundedRect:_cardShadowHost.bounds cornerRadius:22.0].CGPath;
+    }
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    if (_hasPresentedAnimation) { return; }
+    _hasPresentedAnimation = YES;
+
+    BOOL reduceMotion = UIAccessibilityIsReduceMotionEnabled();
+    if (!reduceMotion) {
+        _cardShadowHost.transform = (_preferredStyle == EBLabDialogStyleSheet)
+            ? CGAffineTransformMakeTranslation(0, 26.0)
+            : CGAffineTransformMakeScale(0.94, 0.94);
+    }
+    [UIView animateWithDuration:(reduceMotion ? 0.14 : 0.28)
+                          delay:0
+         usingSpringWithDamping:1.0
+          initialSpringVelocity:0.25
+                        options:UIViewAnimationOptionCurveEaseOut
+                     animations:^{
+        self->_backdropView.alpha = 1.0;
+        self->_cardShadowHost.alpha = 1.0;
+        self->_cardShadowHost.transform = CGAffineTransformIdentity;
+    } completion:^(BOOL finished) {
+        if (self->_mutableTextFields.count > 0) {
+            [self->_mutableTextFields.firstObject becomeFirstResponder];
+        }
+    }];
+}
+
+- (void)onTapBackdrop {
+    if (!_dismissesOnBackdropTap || _showsLoadingIndicator) { return; }
+    [self dismissDialogAnimated:YES completion:nil];
+}
+
+- (void)onTapActionButton:(UIButton *)sender {
+    NSInteger idx = sender.tag;
+    EBLabDialogAction *act = (idx >= 0 && idx < (NSInteger)_mutableActions.count) ? _mutableActions[idx] : nil;
+    [self.view endEditing:YES];
+    [self dismissDialogAnimated:YES completion:^{
+        if (act.handler) { act.handler(act); }
+    }];
+}
+
+- (void)presentFromViewController:(UIViewController *)presenter animated:(BOOL)animated {
+    if (!presenter) { return; }
+    [presenter presentViewController:self animated:NO completion:nil];
+}
+
+- (void)dismissDialogAnimated:(BOOL)animated completion:(nullable dispatch_block_t)completion {
+    if (_dismissing) { return; }
+    _dismissing = YES;
+    [self.view endEditing:YES];
+
+    if (!animated) {
+        [self dismissViewControllerAnimated:NO completion:completion];
+        return;
+    }
+    BOOL reduceMotion = UIAccessibilityIsReduceMotionEnabled();
+    [UIView animateWithDuration:(reduceMotion ? 0.12 : 0.18)
+                          delay:0
+                        options:UIViewAnimationOptionCurveEaseOut
+                     animations:^{
+        self->_backdropView.alpha = 0.0;
+        self->_cardShadowHost.alpha = 0.0;
+        if (!reduceMotion) {
+            self->_cardShadowHost.transform = (self->_preferredStyle == EBLabDialogStyleSheet)
+                ? CGAffineTransformMakeTranslation(0, 16.0)
+                : CGAffineTransformMakeScale(0.96, 0.96);
+        }
+    } completion:^(BOOL finished) {
+        [self dismissViewControllerAnimated:NO completion:completion];
+    }];
+}
+
+- (void)onKeyboardWillChange:(NSNotification *)note {
+    CGRect endFrame = [note.userInfo[UIKeyboardFrameEndUserInfoKey] CGRectValue];
+    CGFloat kbH = MAX(0.0, self.view.bounds.size.height - endFrame.origin.y);
+    if (_cardCenterYConstraint) {
+        _cardCenterYConstraint.constant = (kbH > 20.0) ? -(kbH * 0.42) : 0.0;
+        [UIView animateWithDuration:0.24 animations:^{ [self.view layoutIfNeeded]; }];
+    }
+}
+
+- (BOOL)textFieldShouldReturn:(UITextField *)textField {
+    [textField resignFirstResponder];
+    return YES;
 }
 
 @end

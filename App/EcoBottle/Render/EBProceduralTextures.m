@@ -1088,15 +1088,93 @@ static void EBVoronoiCell2D(double x, double y, int wrapCells, double *outD1, do
             double v = (double)y / (double)size;
             for (int x = 0; x < size; ++x) {
                 double u = (double)x / (double)size;
-                // Bright luminous warm sunlit limewash plaster
+                // Clean modern architectural alabaster-limestone mineral limewash (no muddy yellow cast)
                 double cloud = EBPeriodicFBM(u, v, 3, 3, 3);
                 double trowel = EBPeriodicFBM(u + 0.37, v + 0.61, 8, 5, 3);
-                double sweep = EBPeriodicFBM(u * 1.4 + 0.19, v * 0.7 + 0.73, 4, 2, 2);
-                double sand = EBPeriodicNoise(u * 72.0, v * 72.0, 72, 72);
-                double shade = 0.89 + 0.09 * cloud + 0.04 * trowel + 0.03 * (sweep - 0.5) + 0.02 * (sand - 0.5);
-                double r = 0.948 * shade;
-                double g = 0.928 * shade;
-                double b = 0.892 * shade;
+                double sand = EBPeriodicNoise(u * 80.0, v * 80.0, 80, 80);
+                double shade = 0.935 + 0.048 * cloud + 0.025 * trowel + 0.014 * (sand - 0.5);
+                double r = 0.938 * shade;
+                double g = 0.932 * shade;
+                double b = 0.914 * shade;
+                int idx = (y * size + x) * 4;
+                p[idx + 0] = (uint8_t)(EBClamp01(r) * 255.0);
+                p[idx + 1] = (uint8_t)(EBClamp01(g) * 255.0);
+                p[idx + 2] = (uint8_t)(EBClamp01(b) * 255.0);
+                p[idx + 3] = 255;
+            }
+        }
+        cached = EBImageFromRGBA(p, size, size);
+    });
+    return cached;
+}
+
++ (UIImage *)studioFloorHerringboneTexture {
+    static UIImage *cached;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        const int size = 512;
+        NSMutableData *rgba = [NSMutableData dataWithLength:(NSUInteger)(size * size * 4)];
+        uint8_t *p = (uint8_t *)rgba.mutableBytes;
+        // Warm matte Scandinavian smoked-oak plank floor with crisp bevel seams & natural grain variation
+        const int planksY = 8;
+        const double plankH = (double)size / (double)planksY;
+        for (int y = 0; y < size; ++y) {
+            int row = (int)floor((double)y / plankH);
+            double localV = fmod((double)y, plankH) / plankH;
+            double rowShift = (row % 2 == 0) ? 0.0 : 0.42;
+            for (int x = 0; x < size; ++x) {
+                double u = fmod((double)x / (double)size + rowShift, 1.0);
+                int col = (u < 0.5) ? 0 : 1;
+                double localU = fmod(u * 2.0, 1.0);
+
+                uint32_t hSeed = (uint32_t)(row * 73u + col * 199u + 37u);
+                hSeed = (hSeed ^ (hSeed >> 13)) * 1274126177u;
+                double boardTone = 0.88 + 0.22 * ((double)(hSeed & 0xFFu) / 255.0);
+
+                double grain = EBFBM(u * 4.5 + row * 1.7, (double)y * 0.14 + col * 3.1, 4);
+                double fineFiber = sin((double)y * 0.85 + grain * 11.0) * 0.5 + 0.5;
+                double seamV = (localV < 0.045 || localV > 0.955) ? 0.62 : 1.0;
+                double seamU = (localU < 0.014 || localU > 0.986) ? 0.68 : 1.0;
+                double seam = fmin(seamV, seamU);
+
+                double shade = boardTone * (0.86 + 0.14 * grain + 0.05 * fineFiber) * seam;
+                double r = 0.56 * shade;
+                double g = 0.46 * shade;
+                double b = 0.36 * shade;
+
+                int idx = (y * size + x) * 4;
+                p[idx + 0] = (uint8_t)(EBClamp01(r) * 255.0);
+                p[idx + 1] = (uint8_t)(EBClamp01(g) * 255.0);
+                p[idx + 2] = (uint8_t)(EBClamp01(b) * 255.0);
+                p[idx + 3] = 255;
+            }
+        }
+        cached = EBImageFromRGBA(p, size, size);
+    });
+    return cached;
+}
+
++ (UIImage *)wovenJuteRugTexture {
+    static UIImage *cached;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        const int size = 256;
+        NSMutableData *rgba = [NSMutableData dataWithLength:(NSUInteger)(size * size * 4)];
+        uint8_t *p = (uint8_t *)rgba.mutableBytes;
+        for (int y = 0; y < size; ++y) {
+            double v = (double)y / (double)size;
+            for (int x = 0; x < size; ++x) {
+                double u = (double)x / (double)size;
+                // Natural braided warm oatmeal-jute rug weave with subtle woven border stripe
+                double warp = sin(u * M_PI * 44.0) * 0.5 + 0.5;
+                double weft = sin(v * M_PI * 22.0 + ((int)(u * 22.0) % 2) * M_PI) * 0.5 + 0.5;
+                double braid = 0.55 * warp + 0.45 * weft;
+                double slub = EBPeriodicFBM(u, v, 10, 6, 3);
+                BOOL borderStripe = (v > 0.06 && v < 0.10) || (v > 0.90 && v < 0.94);
+                double shade = (borderStripe ? 0.78 : 0.92) * (0.86 + 0.16 * braid + 0.08 * (slub - 0.5));
+                double r = 0.84 * shade;
+                double g = 0.78 * shade;
+                double b = 0.67 * shade;
                 int idx = (y * size + x) * 4;
                 p[idx + 0] = (uint8_t)(EBClamp01(r) * 255.0);
                 p[idx + 1] = (uint8_t)(EBClamp01(g) * 255.0);
@@ -1118,7 +1196,66 @@ static void EBVoronoiCell2D(double x, double y, int wrapCells, double *outD1, do
         UIImage *cached = cache[@(lightPos)];
         if (cached) { return cached; }
 
-        const int w = 384, h = 256;
+        // Load bundled photorealistic sunlit tropical rainforest & rocky creek photograph
+        UIImage *photo = [UIImage imageNamed:@"RainforestCreekBackdrop"];
+        if (!photo) {
+            photo = [UIImage imageNamed:@"RainforestCreekBackdrop"
+                               inBundle:[NSBundle bundleForClass:self]
+          compatibleWithTraitCollection:nil];
+        }
+
+        // EBLightPosition: 0=GrowLamp (blue-hour twilight), 1=WindowIndirect (crisp daylight),
+        //                  2=WindowDirect (warm golden morning sun), 3=Shaded (cool misty cloud-forest)
+        if (photo) {
+            CGSize sz = photo.size;
+            UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+            fmt.scale = 1.0;
+            fmt.opaque = YES;
+            UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:sz format:fmt];
+            UIImage *graded = [r imageWithActions:^(UIGraphicsImageRendererContext *rCtx) {
+                CGContextRef ctx = rCtx.CGContext;
+                CGRect bounds = CGRectMake(0, 0, sz.width, sz.height);
+                [photo drawInRect:bounds];
+
+                if (lightPos == 0) {
+                    // GrowLamp: serene blue-hour rainforest twilight outside so indoor warm brass lamp glows!
+                    CGContextSetBlendMode(ctx, kCGBlendModeMultiply);
+                    [[UIColor colorWithRed:0.24 green:0.35 blue:0.52 alpha:1.0] setFill];
+                    CGContextFillRect(ctx, bounds);
+                    CGContextSetBlendMode(ctx, kCGBlendModeScreen);
+                    [[UIColor colorWithRed:0.05 green:0.10 blue:0.18 alpha:0.65] setFill];
+                    CGContextFillRect(ctx, bounds);
+                } else if (lightPos == 2) {
+                    // WindowDirect: radiant warm golden morning sunbeams & lifted sunlit highlights
+                    CGContextSetBlendMode(ctx, kCGBlendModeSoftLight);
+                    [[UIColor colorWithRed:1.00 green:0.90 blue:0.68 alpha:0.52] setFill];
+                    CGContextFillRect(ctx, bounds);
+                    CGContextSetBlendMode(ctx, kCGBlendModeScreen);
+                    [[UIColor colorWithRed:0.22 green:0.17 blue:0.07 alpha:0.38] setFill];
+                    CGContextFillRect(ctx, bounds);
+                } else if (lightPos == 3) {
+                    // Shaded: cool misty overcast cloud-forest mood
+                    CGContextSetBlendMode(ctx, kCGBlendModeMultiply);
+                    [[UIColor colorWithRed:0.78 green:0.86 blue:0.90 alpha:1.0] setFill];
+                    CGContextFillRect(ctx, bounds);
+                    CGContextSetBlendMode(ctx, kCGBlendModeScreen);
+                    [[UIColor colorWithRed:0.16 green:0.21 blue:0.23 alpha:0.42] setFill];
+                    CGContextFillRect(ctx, bounds);
+                } else {
+                    // WindowIndirect: natural luminous sunlit rainforest daylight (gentle airy lift)
+                    CGContextSetBlendMode(ctx, kCGBlendModeScreen);
+                    [[UIColor colorWithRed:0.08 green:0.09 blue:0.07 alpha:0.32] setFill];
+                    CGContextFillRect(ctx, bounds);
+                }
+            }];
+            if (graded) {
+                cache[@(lightPos)] = graded;
+                return graded;
+            }
+        }
+
+        // Fallback procedural rainforest creek gradient (only if asset catalog unavailable)
+        const int w = 768, h = 512;
         NSMutableData *rgba = [NSMutableData dataWithLength:(NSUInteger)(w * h * 4)];
         uint8_t *p = (uint8_t *)rgba.mutableBytes;
 
@@ -1128,47 +1265,154 @@ static void EBVoronoiCell2D(double x, double y, int wrapCells, double *outD1, do
         BOOL isShaded = (lightPos == 3);
 
         for (int y = 0; y < h; ++y) {
-            double v = (double)y / (double)(h - 1); // 0 = top sky, 1 = bottom horizon
+            double v = (double)y / (double)(h - 1); // 0 = sky zenith, 1 = foreground creek bed
             for (int x = 0; x < w; ++x) {
                 double u = (double)x / (double)(w - 1);
-                double cloud = EBFBM(u * 3.4 + 0.7, v * 2.5 + 0.2, 4);
-                double cloudSoft = smoothstep_local(0.46, 0.80, cloud) * (1.0 - smoothstep_local(0.42, 0.74, v));
-                double horiz = smoothstep_local(0.08, 0.68, v);
-                double sunDist = hypot((u - 0.28) * 1.4, (v - 0.24) * 1.2);
-                double sunGlow = exp(-sunDist * sunDist * 3.6);
+
+                // 1) Sky + soft rainforest canopy mist + diagonal Tyndall sunbeams
+                double cloud = EBFBM(u * 4.2 + 0.5, v * 3.0 + 0.2, 4);
+                double cloudMask = smoothstep_local(0.45, 0.80, cloud) * (1.0 - smoothstep_local(0.32, 0.58, v));
+                double horiz = smoothstep_local(0.04, 0.56, v);
+                double sunDist = hypot((u - 0.34) * 1.35, (v - 0.18) * 1.25);
+                double sunGlow = exp(-sunDist * sunDist * 3.2);
+                // Diagonal volumetric light shafts slanting through the rainforest ravine
+                double beamCoord = (u - 0.34) * 1.15 - (v - 0.14) * 0.58;
+                double shaft1 = exp(-pow((beamCoord - 0.02) * 7.5, 2.0));
+                double shaft2 = exp(-pow((beamCoord + 0.16) * 10.5, 2.0)) * 0.72;
+                double shaft3 = exp(-pow((beamCoord - 0.21) * 9.0, 2.0)) * 0.58;
+                double sunShafts = (shaft1 + shaft2 + shaft3) * smoothstep_local(0.04, 0.26, v) * (1.0 - smoothstep_local(0.70, 0.96, v));
 
                 double r, g, b;
                 if (isLamp) {
-                    // Serene conservatory twilight dusk: deep slate-cerulean zenith -> warm muted mauve-amber horizon
-                    r = (0.24 + 0.30 * horiz) + 0.06 * cloudSoft;
-                    g = (0.33 + 0.16 * horiz) + 0.05 * cloudSoft;
-                    b = (0.50 - 0.03 * horiz) + 0.04 * cloudSoft;
+                    // Calm rainforest twilight mist (blue-teal dusk sky)
+                    r = (0.18 + 0.22 * horiz) + 0.05 * cloudMask;
+                    g = (0.28 + 0.17 * horiz) + 0.05 * cloudMask;
+                    b = (0.42 + 0.05 * horiz) + 0.05 * cloudMask;
                 } else if (isDirect) {
-                    // Radiant sunlit garden sky: crisp sky blue -> luminous golden-apricot horizon + sun bloom
-                    r = (0.60 + 0.36 * horiz) + 0.12 * sunGlow + 0.06 * cloudSoft;
-                    g = (0.78 + 0.16 * horiz) + 0.09 * sunGlow + 0.06 * cloudSoft;
-                    b = (0.94 - 0.14 * horiz) + 0.03 * sunGlow + 0.04 * cloudSoft;
+                    // Radiant golden-sunlit tropical sky
+                    r = (0.54 + 0.42 * horiz) + 0.15 * sunGlow + 0.06 * cloudMask;
+                    g = (0.76 + 0.19 * horiz) + 0.11 * sunGlow + 0.06 * cloudMask;
+                    b = (0.91 - 0.12 * horiz) + 0.04 * sunGlow + 0.04 * cloudMask;
                 } else if (isShaded) {
-                    // Soft misty overcast morning sky: cool silver-blue -> pale milky mist
-                    r = (0.68 + 0.16 * horiz) + 0.04 * cloudSoft;
-                    g = (0.74 + 0.13 * horiz) + 0.04 * cloudSoft;
-                    b = (0.81 + 0.07 * horiz) + 0.03 * cloudSoft;
+                    // Cool misty cloud-forest morning sky
+                    r = (0.64 + 0.17 * horiz) + 0.04 * cloudMask;
+                    g = (0.73 + 0.14 * horiz) + 0.04 * cloudMask;
+                    b = (0.79 + 0.09 * horiz) + 0.03 * cloudMask;
                 } else {
-                    // WindowIndirect: fresh bright powder-blue daylight sky -> warm airy cream horizon
-                    r = (0.60 + 0.33 * horiz) + 0.07 * sunGlow + 0.07 * cloudSoft;
-                    g = (0.78 + 0.16 * horiz) + 0.06 * sunGlow + 0.07 * cloudSoft;
-                    b = (0.93 - 0.05 * horiz) + 0.02 * sunGlow + 0.05 * cloudSoft;
+                    // Crisp daylight tropical valley sky -> luminous pale mint-cream mist
+                    r = (0.55 + 0.34 * horiz) + 0.09 * sunGlow + 0.06 * cloudMask;
+                    g = (0.77 + 0.18 * horiz) + 0.07 * sunGlow + 0.06 * cloudMask;
+                    b = (0.91 - 0.04 * horiz) + 0.03 * sunGlow + 0.04 * cloudMask;
                 }
 
-                // Distant misty garden ridge along lower 28% with heavy atmospheric aerial perspective
-                double ridgeH = 0.70 + 0.06 * sin(u * 5.2 + 0.8) + 0.045 * (EBFBM(u * 4.0 + 3.1, 1.2, 3) - 0.5);
-                double ridgeMask = smoothstep_local(ridgeH - 0.04, ridgeH + 0.05, v);
-                double hr = isLamp ? 0.22 : (isShaded ? 0.54 : (isDirect ? 0.58 : 0.52));
-                double hg = isLamp ? 0.28 : (isShaded ? 0.60 : (isDirect ? 0.68 : 0.64));
-                double hb = isLamp ? 0.34 : (isShaded ? 0.58 : (isDirect ? 0.52 : 0.56));
-                r = r * (1.0 - ridgeMask) + hr * ridgeMask;
-                g = g * (1.0 - ridgeMask) + hg * ridgeMask;
-                b = b * (1.0 - ridgeMask) + hb * ridgeMask;
+                // 2) Far misty rainforest mountain ridge (v ~ 0.36..0.58)
+                double farTreeTex = EBFBM(u * 26.0 + 1.1, v * 12.0, 3);
+                double farRidgeY = 0.38 + 0.065 * sin(u * 4.5 + 0.6) + 0.035 * cos(u * 9.0 - 1.2) - 0.028 * farTreeTex;
+                double farMask = smoothstep_local(farRidgeY - 0.010, farRidgeY + 0.012, v);
+                if (farMask > 0.001) {
+                    double mistGrad = smoothstep_local(farRidgeY, 0.66, v);
+                    double fr = isLamp ? 0.16 : (isShaded ? 0.36 : (isDirect ? 0.34 : 0.30));
+                    double fg = isLamp ? 0.25 : (isShaded ? 0.48 : (isDirect ? 0.50 : 0.46));
+                    double fb = isLamp ? 0.31 : (isShaded ? 0.46 : (isDirect ? 0.40 : 0.42));
+                    // Valley mist lightens the bottom of the far ridge
+                    fr += 0.16 * mistGrad; fg += 0.17 * mistGrad; fb += 0.15 * mistGrad;
+                    r = r * (1.0 - farMask) + fr * farMask;
+                    g = g * (1.0 - farMask) + fg * farMask;
+                    b = b * (1.0 - farMask) + fb * farMask;
+                }
+
+                // 3) Mid rainforest valley jungle slopes framing a sunlit central ravine (v ~ 0.48..0.76)
+                double canopyTex = EBFBM(u * 22.0 + 3.7, v * 18.0 + 1.3, 4);
+                double microLeaf = EBFBM(u * 54.0 + 0.8, v * 46.0 + 2.4, 3);
+                // Ravine dips down near u ~ 0.46 so the sunlit sky & creek eye-line opens naturally
+                double valleyDip = 0.14 * exp(-pow((u - 0.47) * 3.8, 2.0));
+                double midRidgeY = 0.48 + valleyDip + 0.045 * sin(u * 7.8 + 1.9) - 0.045 * canopyTex;
+                double midMask = smoothstep_local(midRidgeY - 0.008, midRidgeY + 0.010, v);
+                if (midMask > 0.001) {
+                    double crownSun = smoothstep_local(0.36, 0.78, canopyTex * 0.65 + microLeaf * 0.35) * (1.0 - smoothstep_local(midRidgeY + 0.02, 0.82, v));
+                    double mr = isLamp ? (0.09 + 0.06 * crownSun) : (isDirect ? (0.14 + 0.22 * crownSun) : (0.12 + 0.17 * crownSun));
+                    double mg = isLamp ? (0.16 + 0.09 * crownSun) : (isDirect ? (0.31 + 0.26 * crownSun) : (0.28 + 0.21 * crownSun));
+                    double mb = isLamp ? (0.18 + 0.06 * crownSun) : (isDirect ? (0.14 + 0.09 * crownSun) : (0.17 + 0.09 * crownSun));
+                    if (isShaded) { mr *= 0.88; mg *= 0.92; mb *= 1.08; }
+                    // Soft morning mist clinging inside the valley bottom
+                    double ravineMist = exp(-pow((v - 0.64) * 11.0, 2.0)) * exp(-pow((u - 0.48) * 3.2, 2.0)) * (isLamp ? 0.18 : 0.34);
+                    mr = mr * (1.0 - ravineMist) + 0.82 * ravineMist;
+                    mg = mg * (1.0 - ravineMist) + 0.88 * ravineMist;
+                    mb = mb * (1.0 - ravineMist) + 0.84 * ravineMist;
+                    r = r * (1.0 - midMask) + mr * midMask;
+                    g = g * (1.0 - midMask) + mg * midMask;
+                    b = b * (1.0 - midMask) + mb * midMask;
+                }
+
+                // 4) Lush mossy forest floor & meandering sunlit rainforest creek (v >= 0.64)
+                double bankNoise = EBFBM(u * 18.0 + 6.2, v * 16.0 + 4.1, 4);
+                double floorEdgeY = 0.67 + 0.025 * sin(u * 6.0) - 0.022 * bankNoise;
+                double floorMask = smoothstep_local(floorEdgeY - 0.012, floorEdgeY + 0.014, v);
+                if (floorMask > 0.001) {
+                    // Winding stream centerline meandering from (u=0.47, v=0.67) -> (u=0.55, v=0.84) -> (u=0.45, v=1.0)
+                    double sProg = EBClamp01((v - 0.66) / 0.34);
+                    double creekCenter = 0.47 + 0.075 * sin(sProg * 4.2) + 0.03 * sProg;
+                    // Perspective widening toward foreground
+                    double creekHalfW = 0.026 + 0.145 * pow(sProg, 1.32) + 0.018 * (bankNoise - 0.5);
+                    double distFromCreek = fabs(u - creekCenter);
+
+                    double fr, fg, fb;
+                    if (distFromCreek < creekHalfW) {
+                        // Clear shallow rainforest stream: sky/canopy reflection + water ripples + white micro-rapids
+                        double edgeF = distFromCreek / fmax(0.001, creekHalfW);
+                        double ripple = EBFBM(u * 38.0, v * 125.0 + 2.0, 3);
+                        double shimmer = smoothstep_local(0.60, 0.84, ripple) * (1.0 - edgeF * 0.65);
+                        // Gentle cascading whitewater step bands
+                        double rapidBand1 = exp(-pow((v - 0.74 - 0.012 * sin(u * 26.0)) * 55.0, 2.0));
+                        double rapidBand2 = exp(-pow((v - 0.86 - 0.014 * cos(u * 22.0)) * 45.0, 2.0));
+                        double foam = EBClamp01((rapidBand1 + rapidBand2) * (0.45 + 0.55 * ripple) * (1.0 - edgeF * 0.45));
+
+                        // Shallow emerald-turquoise water tinted by canopy reflections near banks & sky in center
+                        double bankShade = smoothstep_local(0.50, 1.0, edgeF);
+                        double wr = isLamp ? 0.14 : (isDirect ? 0.36 : 0.30);
+                        double wg = isLamp ? 0.24 : (isDirect ? 0.56 : 0.50);
+                        double wb = isLamp ? 0.30 : (isDirect ? 0.55 : 0.54);
+                        // Deep dark green bank reflection
+                        wr = wr * (1.0 - bankShade * 0.58) + 0.08 * bankShade;
+                        wg = wg * (1.0 - bankShade * 0.48) + 0.19 * bankShade;
+                        wb = wb * (1.0 - bankShade * 0.52) + 0.13 * bankShade;
+                        // Sky specular glint + crisp whitewater ripples
+                        double glintGain = isLamp ? 0.16 : (isDirect ? 0.44 : 0.32);
+                        wr += glintGain * shimmer + 0.52 * foam;
+                        wg += glintGain * shimmer * 1.04 + 0.54 * foam;
+                        wb += glintGain * shimmer * 1.02 + 0.56 * foam;
+                        fr = wr; fg = wg; fb = wb;
+                    } else {
+                        // Wet mossy basalt boulders & dense forest ferns lining the creek banks
+                        double bankDist = distFromCreek - creekHalfW;
+                        double rockBand = 1.0 - smoothstep_local(0.0, 0.085 + 0.04 * sProg, bankDist);
+                        double rockTex = EBFBM(u * 32.0 + 2.3, v * 34.0 + 0.7, 4);
+                        double mossTop = smoothstep_local(0.42, 0.74, rockTex * 0.6 + microLeaf * 0.4);
+                        // Wet dark river stone with bright velvety emerald moss patches
+                        double rr = (0.14 + 0.12 * rockTex) * (1.0 - mossTop * 0.55) + 0.14 * mossTop;
+                        double rg = (0.15 + 0.12 * rockTex) * (1.0 - mossTop * 0.45) + 0.34 * mossTop;
+                        double rb = (0.14 + 0.11 * rockTex) * (1.0 - mossTop * 0.55) + 0.12 * mossTop;
+                        // Dense dark emerald rainforest fern banks beyond the stones
+                        double br = 0.09 + 0.12 * microLeaf + 0.05 * bankNoise;
+                        double bg = 0.22 + 0.20 * microLeaf + 0.07 * bankNoise;
+                        double bb = 0.10 + 0.07 * microLeaf;
+                        fr = br * (1.0 - rockBand) + rr * rockBand;
+                        fg = bg * (1.0 - rockBand) + rg * rockBand;
+                        fb = bb * (1.0 - rockBand) + rb * rockBand;
+                        if (isLamp) { fr *= 0.52; fg *= 0.58; fb *= 0.68; }
+                        else if (isDirect) { fr *= 1.18; fg *= 1.14; fb *= 0.96; }
+                        else if (isShaded) { fr *= 0.86; fg *= 0.92; fb *= 1.04; }
+                    }
+                    r = r * (1.0 - floorMask) + fr * floorMask;
+                    g = g * (1.0 - floorMask) + fg * floorMask;
+                    b = b * (1.0 - floorMask) + fb * floorMask;
+                }
+
+                // 5) Overlay soft warm sunlit Tyndall rays across the rainforest ravine
+                double rayStrength = isLamp ? 0.0 : (isDirect ? 0.22 : (isShaded ? 0.05 : 0.13));
+                r += sunShafts * rayStrength * 1.05;
+                g += sunShafts * rayStrength * 1.00;
+                b += sunShafts * rayStrength * 0.84;
 
                 int idx = (y * w + x) * 4;
                 p[idx + 0] = (uint8_t)(EBClamp01(r) * 255.0);
@@ -1183,6 +1427,122 @@ static void EBVoronoiCell2D(double x, double y, int wrapCells, double *outD1, do
     }
 }
 
+/// CoreGraphics helper painting a crisp botanical arching fern/palm frond with individual pinnae.
+static void EBDrawRainforestFrond(CGContextRef ctx, CGPoint origin, CGFloat length, CGFloat angleRad,
+                                  CGFloat curveRad, NSInteger leafletPairs, CGFloat maxLeafletLen,
+                                  UIColor *darkCol, UIColor *litCol) {
+    CGContextSaveGState(ctx);
+    CGContextTranslateCTM(ctx, origin.x, origin.y);
+    CGContextRotateCTM(ctx, angleRad);
+
+    // Draw slender central rachis stem
+    UIBezierPath *stem = [UIBezierPath bezierPath];
+    [stem moveToPoint:CGPointZero];
+    CGPoint ctrl = CGPointMake(length * 0.52, curveRad * length * 0.24);
+    CGPoint tip = CGPointMake(length, curveRad * length * 0.42);
+    [stem addQuadCurveToPoint:tip controlPoint:ctrl];
+    [darkCol setStroke];
+    stem.lineWidth = MAX(1.8, length * 0.012);
+    stem.lineCapStyle = kCGLineCapRound;
+    [stem stroke];
+
+    // Draw paired tapered pinnae leaflets along the arched rachis
+    for (NSInteger i = 1; i <= leafletPairs; ++i) {
+        CGFloat t = (CGFloat)i / (CGFloat)(leafletPairs + 1);
+        CGFloat mt = 1.0 - t;
+        CGFloat px = 2.0 * mt * t * ctrl.x + t * t * tip.x;
+        CGFloat py = 2.0 * mt * t * ctrl.y + t * t * tip.y;
+        CGFloat tx = 2.0 * mt * (ctrl.x) + 2.0 * t * (tip.x - ctrl.x);
+        CGFloat ty = 2.0 * mt * (ctrl.y) + 2.0 * t * (tip.y - ctrl.y);
+        CGFloat tangAng = atan2(ty, tx);
+
+        CGFloat env = sin(pow(t, 0.72) * M_PI) * (1.0 - 0.16 * t);
+        CGFloat lLen = maxLeafletLen * MAX(0.18, env);
+        CGFloat lWid = lLen * 0.22;
+
+        for (NSInteger side = -1; side <= 1; side += 2) {
+            CGContextSaveGState(ctx);
+            CGContextTranslateCTM(ctx, px, py);
+            CGContextRotateCTM(ctx, tangAng + side * (1.02 - 0.34 * t));
+            UIBezierPath *pinna = [UIBezierPath bezierPath];
+            [pinna moveToPoint:CGPointZero];
+            [pinna addQuadCurveToPoint:CGPointMake(lLen, side * lLen * 0.10)
+                          controlPoint:CGPointMake(lLen * 0.48, -lWid)];
+            [pinna addQuadCurveToPoint:CGPointZero
+                          controlPoint:CGPointMake(lLen * 0.46, lWid)];
+            [pinna closePath];
+            [(side < 0 ? litCol : darkCol) setFill];
+            [pinna fill];
+            CGContextRestoreGState(ctx);
+        }
+    }
+    CGContextRestoreGState(ctx);
+}
+
+/// CoreGraphics helper painting a broad tropical Alocasia / Monstera / Heliconia leaf with center vein.
+static void EBDrawTropicalBroadLeaf(CGContextRef ctx, CGPoint origin, CGFloat length, CGFloat width,
+                                    CGFloat angleRad, BOOL fenestrated, UIColor *baseCol, UIColor *veinCol) {
+    CGContextSaveGState(ctx);
+    CGContextTranslateCTM(ctx, origin.x, origin.y);
+    CGContextRotateCTM(ctx, angleRad);
+
+    UIBezierPath *blade = [UIBezierPath bezierPath];
+    [blade moveToPoint:CGPointZero];
+    if (fenestrated) {
+        // Stylized Monstera heart-lobed outline with crisp tropical split notches
+        [blade addCurveToPoint:CGPointMake(length * 0.34, -width * 0.46)
+                 controlPoint1:CGPointMake(-length * 0.04, -width * 0.28)
+                 controlPoint2:CGPointMake(length * 0.14, -width * 0.52)];
+        [blade addLineToPoint:CGPointMake(length * 0.38, -width * 0.22)];
+        [blade addLineToPoint:CGPointMake(length * 0.46, -width * 0.45)];
+        [blade addCurveToPoint:CGPointMake(length * 0.68, -width * 0.34)
+                 controlPoint1:CGPointMake(length * 0.56, -width * 0.45)
+                 controlPoint2:CGPointMake(length * 0.64, -width * 0.40)];
+        [blade addLineToPoint:CGPointMake(length * 0.69, -width * 0.18)];
+        [blade addLineToPoint:CGPointMake(length * 0.76, -width * 0.28)];
+        [blade addQuadCurveToPoint:CGPointMake(length, 0.0)
+                      controlPoint:CGPointMake(length * 0.92, -width * 0.18)];
+        [blade addQuadCurveToPoint:CGPointMake(length * 0.76, width * 0.28)
+                      controlPoint:CGPointMake(length * 0.92, width * 0.18)];
+        [blade addLineToPoint:CGPointMake(length * 0.69, width * 0.18)];
+        [blade addLineToPoint:CGPointMake(length * 0.68, width * 0.34)];
+        [blade addCurveToPoint:CGPointMake(length * 0.46, width * 0.45)
+                 controlPoint1:CGPointMake(length * 0.64, width * 0.40)
+                 controlPoint2:CGPointMake(length * 0.56, width * 0.45)];
+        [blade addLineToPoint:CGPointMake(length * 0.38, width * 0.22)];
+        [blade addLineToPoint:CGPointMake(length * 0.34, width * 0.46)];
+        [blade addCurveToPoint:CGPointZero
+                 controlPoint1:CGPointMake(length * 0.14, width * 0.52)
+                 controlPoint2:CGPointMake(-length * 0.04, width * 0.28)];
+    } else {
+        [blade addCurveToPoint:CGPointMake(length, 0.0)
+                 controlPoint1:CGPointMake(length * 0.24, -width * 0.56)
+                 controlPoint2:CGPointMake(length * 0.72, -width * 0.44)];
+        [blade addCurveToPoint:CGPointZero
+                 controlPoint1:CGPointMake(length * 0.72, width * 0.44)
+                 controlPoint2:CGPointMake(length * 0.24, width * 0.56)];
+    }
+    [blade closePath];
+    [baseCol setFill];
+    [blade fill];
+
+    // Crisp central midrib & primary lateral veins
+    UIBezierPath *vein = [UIBezierPath bezierPath];
+    [vein moveToPoint:CGPointMake(length * 0.04, 0.0)];
+    [vein addLineToPoint:CGPointMake(length * 0.90, 0.0)];
+    for (int v = 1; v <= 4; ++v) {
+        CGFloat t = 0.18 + 0.16 * v;
+        [vein moveToPoint:CGPointMake(length * t, 0.0)];
+        [vein addLineToPoint:CGPointMake(length * (t + 0.10), -width * 0.26 * (1.1 - t * 0.5))];
+        [vein moveToPoint:CGPointMake(length * t, 0.0)];
+        [vein addLineToPoint:CGPointMake(length * (t + 0.10),  width * 0.26 * (1.1 - t * 0.5))];
+    }
+    [veinCol setStroke];
+    vein.lineWidth = MAX(1.2, width * 0.018);
+    [vein stroke];
+    CGContextRestoreGState(ctx);
+}
+
 + (UIImage *)windowMidFoliageLayerTextureForLightPos:(NSInteger)lightPos {
     static NSMutableDictionary<NSNumber *, UIImage *> *cache;
     static dispatch_once_t once;
@@ -1192,101 +1552,60 @@ static void EBVoronoiCell2D(double x, double y, int wrapCells, double *outD1, do
         UIImage *cached = cache[@(lightPos)];
         if (cached) { return cached; }
 
-        const int w = 384, h = 256;
-        NSMutableData *rgba = [NSMutableData dataWithLength:(NSUInteger)(w * h * 4)];
-        uint8_t *p = (uint8_t *)rgba.mutableBytes;
+        // Crisp mid-ground rainforest shrubs, arching palm/tree-fern fronds & stream-edge broadleaves
+        // (zero muddy blurry blobs — open central sightline straight down to the sunlit rainforest creek!)
+        CGSize sz = CGSizeMake(768, 512);
+        UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+        fmt.scale = 1.0;
+        fmt.opaque = NO;
+        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:sz format:fmt];
 
         BOOL isLamp = (lightPos == 0);
         BOOL isDirect = (lightPos == 2);
         BOOL isShaded = (lightPos == 3);
 
-        // Organic garden tree crowns & hedges framing left, right, and lower courtyard while keeping bright sky open above!
-        struct CrownBlob { double cx, cy, rx, ry, sun; };
-        static const struct CrownBlob blobs[] = {
-            {0.10, 0.56, 0.24, 0.30, 0.85},
-            {0.24, 0.68, 0.22, 0.26, 0.72},
-            {0.44, 0.82, 0.26, 0.24, 0.90},
-            {0.68, 0.74, 0.24, 0.26, 0.78},
-            {0.88, 0.58, 0.25, 0.32, 0.82},
-            {0.05, 0.26, 0.17, 0.22, 0.92},
-            {0.93, 0.28, 0.16, 0.20, 0.84},
-            {0.54, 0.94, 0.55, 0.20, 0.55},
-        };
-        static const int blobCount = (int)(sizeof(blobs) / sizeof(blobs[0]));
+        UIColor *deepJungle = isLamp
+            ? [UIColor colorWithRed:0.08 green:0.17 blue:0.16 alpha:0.95]
+            : (isShaded ? [UIColor colorWithRed:0.12 green:0.27 blue:0.20 alpha:0.95]
+                        : [UIColor colorWithRed:0.11 green:0.28 blue:0.15 alpha:0.96]);
+        UIColor *midEmerald = isLamp
+            ? [UIColor colorWithRed:0.12 green:0.24 blue:0.21 alpha:0.94]
+            : (isDirect ? [UIColor colorWithRed:0.20 green:0.44 blue:0.19 alpha:0.96]
+                        : [UIColor colorWithRed:0.16 green:0.39 blue:0.20 alpha:0.95]);
+        UIColor *sunlitOlive = isLamp
+            ? [UIColor colorWithRed:0.16 green:0.30 blue:0.25 alpha:0.92]
+            : (isDirect ? [UIColor colorWithRed:0.38 green:0.59 blue:0.23 alpha:0.95]
+                        : [UIColor colorWithRed:0.28 green:0.52 blue:0.24 alpha:0.94]);
+        UIColor *veinTint = [sunlitOlive colorWithAlphaComponent:0.55];
 
-        // Golden sun-dapple bokeh circles filtering through foliage gaps
-        static const double bokehs[5][3] = {
-            {0.20, 0.58, 0.075},
-            {0.35, 0.74, 0.065},
-            {0.62, 0.69, 0.080},
-            {0.78, 0.55, 0.070},
-            {0.48, 0.81, 0.055},
-        };
+        UIImage *img = [renderer imageWithActions:^(UIGraphicsImageRendererContext *rCtx) {
+            CGContextRef ctx = rCtx.CGContext;
+            CGContextClearRect(ctx, CGRectMake(0, 0, sz.width, sz.height));
 
-        for (int y = 0; y < h; ++y) {
-            double v = (double)y / (double)(h - 1);
-            for (int x = 0; x < w; ++x) {
-                double u = (double)x / (double)(w - 1);
-                double leafNoise = EBFBM(u * 10.5 + 1.4, v * 8.5 + 2.3, 4);
-                double fineLeaf = EBFBM(u * 24.0 + 4.2, v * 20.0 + 1.1, 2);
+            // Left rainforest bank: layered tropical palm fronds + fern fans + broad Alocasia leaves
+            EBDrawRainforestFrond(ctx, CGPointMake(-18, 250), 270, -0.42,  0.65, 16, 56, deepJungle, midEmerald);
+            EBDrawRainforestFrond(ctx, CGPointMake(-10, 320), 255, -0.15,  0.55, 15, 52, deepJungle, sunlitOlive);
+            EBDrawRainforestFrond(ctx, CGPointMake( 20, 445), 240, -0.82,  0.48, 14, 48, midEmerald, sunlitOlive);
+            EBDrawRainforestFrond(ctx, CGPointMake( 95, 498), 200, -1.18,  0.42, 13, 40, deepJungle, midEmerald);
+            EBDrawTropicalBroadLeaf(ctx, CGPointMake(45, 470), 155, 92, -1.25, NO, midEmerald, veinTint);
+            EBDrawTropicalBroadLeaf(ctx, CGPointMake(118, 495), 130, 80, -0.92, YES, deepJungle, veinTint);
+            EBDrawTropicalBroadLeaf(ctx, CGPointMake(18, 372), 140, 82, -0.58, YES, sunlitOlive, veinTint);
 
-                double density = 0.0;
-                double sunLit = 0.0;
-                for (int i = 0; i < blobCount; ++i) {
-                    double dx = (u - blobs[i].cx) / blobs[i].rx;
-                    double dy = (v - blobs[i].cy) / blobs[i].ry;
-                    double dist = hypot(dx, dy) + (leafNoise - 0.5) * 0.42;
-                    double m = 1.0 - smoothstep_local(0.62, 1.06, dist);
-                    if (m > density) {
-                        density = m;
-                        // Top-left rim of each crown catches sunlit chartreuse highlight
-                        double crownTop = EBClamp01(0.5 - dy * 0.48 - dx * 0.22);
-                        sunLit = blobs[i].sun * crownTop;
-                    }
-                }
+            // Right rainforest bank: arching tree ferns + banana/broadleaf shrubs framing the creek edge
+            EBDrawRainforestFrond(ctx, CGPointMake(785, 225), 295,  3.52, -0.62, 16, 58, deepJungle, midEmerald);
+            EBDrawRainforestFrond(ctx, CGPointMake(776, 305), 260,  3.25, -0.52, 15, 52, deepJungle, sunlitOlive);
+            EBDrawRainforestFrond(ctx, CGPointMake(735, 445), 245, -2.32, -0.46, 14, 48, midEmerald, sunlitOlive);
+            EBDrawRainforestFrond(ctx, CGPointMake(655, 502), 205, -1.96, -0.40, 13, 42, deepJungle, midEmerald);
+            EBDrawTropicalBroadLeaf(ctx, CGPointMake(720, 465), 160, 96, -1.95, NO, midEmerald, veinTint);
+            EBDrawTropicalBroadLeaf(ctx, CGPointMake(632, 496), 132, 82, -2.28, YES, deepJungle, veinTint);
+            EBDrawTropicalBroadLeaf(ctx, CGPointMake(744, 368), 145, 84, -2.62, YES, sunlitOlive, veinTint);
 
-                // Subtle leaf-gap perforations near crown fringes so light filters naturally
-                double gapCut = smoothstep_local(0.20, 0.58, leafNoise * 0.7 + fineLeaf * 0.3);
-                double alpha = EBClamp01(density * (0.65 + 0.50 * gapCut));
-                if (v > 0.86) { alpha = fmax(alpha, smoothstep_local(0.86, 0.96, v)); }
-
-                double bokehGlow = 0.0;
-                for (int b = 0; b < 5; ++b) {
-                    double bd = hypot((u - bokehs[b][0]) * 1.45, (v - bokehs[b][1]));
-                    double disc = 1.0 - smoothstep_local(bokehs[b][2] * 0.35, bokehs[b][2], bd);
-                    bokehGlow = fmax(bokehGlow, disc);
-                }
-
-                double r, g, b;
-                if (isLamp) {
-                    r = 0.16 + 0.09 * sunLit + 0.08 * fineLeaf + 0.12 * bokehGlow;
-                    g = 0.22 + 0.11 * sunLit + 0.09 * fineLeaf + 0.09 * bokehGlow;
-                    b = 0.26 + 0.07 * sunLit + 0.06 * fineLeaf + 0.04 * bokehGlow;
-                } else if (isDirect) {
-                    r = 0.24 + 0.30 * sunLit + 0.10 * fineLeaf + 0.28 * bokehGlow;
-                    g = 0.42 + 0.28 * sunLit + 0.11 * fineLeaf + 0.24 * bokehGlow;
-                    b = 0.20 + 0.12 * sunLit + 0.06 * fineLeaf + 0.10 * bokehGlow;
-                } else if (isShaded) {
-                    r = 0.24 + 0.14 * sunLit + 0.07 * fineLeaf;
-                    g = 0.36 + 0.16 * sunLit + 0.08 * fineLeaf;
-                    b = 0.30 + 0.11 * sunLit + 0.06 * fineLeaf;
-                } else {
-                    // WindowIndirect: fresh airy sunlit eucalyptus & garden olive green + cream sun dapple
-                    r = 0.22 + 0.24 * sunLit + 0.09 * fineLeaf + 0.20 * bokehGlow;
-                    g = 0.41 + 0.24 * sunLit + 0.10 * fineLeaf + 0.20 * bokehGlow;
-                    b = 0.25 + 0.12 * sunLit + 0.06 * fineLeaf + 0.09 * bokehGlow;
-                }
-
-                // Premultiplied RGBA output
-                double aOut = EBClamp01(alpha * 0.94);
-                int idx = (y * w + x) * 4;
-                p[idx + 0] = (uint8_t)(EBClamp01(r) * aOut * 255.0);
-                p[idx + 1] = (uint8_t)(EBClamp01(g) * aOut * 255.0);
-                p[idx + 2] = (uint8_t)(EBClamp01(b) * aOut * 255.0);
-                p[idx + 3] = (uint8_t)(aOut * 255.0);
-            }
-        }
-        UIImage *img = EBImageFromRGBA(p, w, h);
+            // Upper overhanging rainforest canopy vines & hanging fern fronds (leaving clear sunlit center!)
+            EBDrawRainforestFrond(ctx, CGPointMake(-12,  60), 250,  0.34,  0.52, 14, 44, deepJungle, sunlitOlive);
+            EBDrawRainforestFrond(ctx, CGPointMake( 95, -12), 210,  0.72,  0.40, 13, 38, midEmerald, sunlitOlive);
+            EBDrawRainforestFrond(ctx, CGPointMake(780,  55), 260,  2.78, -0.48, 14, 46, deepJungle, sunlitOlive);
+            EBDrawRainforestFrond(ctx, CGPointMake(665, -14), 215,  2.42, -0.38, 13, 38, midEmerald, sunlitOlive);
+        }];
         if (img) { cache[@(lightPos)] = img; }
         return img;
     }
@@ -1301,68 +1620,41 @@ static void EBVoronoiCell2D(double x, double y, int wrapCells, double *outD1, do
         UIImage *cached = cache[@(lightPos)];
         if (cached) { return cached; }
 
-        const int w = 384, h = 256;
-        NSMutableData *rgba = [NSMutableData dataWithLength:(NSUInteger)(w * h * 4)];
-        uint8_t *p = (uint8_t *)rgba.mutableBytes;
+        // Crisp close-up tropical Monstera & delicate fern branches framing just outside the clear window glass
+        CGSize sz = CGSizeMake(768, 512);
+        UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+        fmt.scale = 1.0;
+        fmt.opaque = NO;
+        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:sz format:fmt];
 
         BOOL isLamp = (lightPos == 0);
         BOOL isDirect = (lightPos == 2);
 
-        // Delicate botanical sprigs framing top-left, top-right, and lower sill edges outside the window glass
-        struct SprigLeaf { double cx, cy, rx, ry, ang; };
-        static const struct SprigLeaf leaves[] = {
-            // Top-left drooping ivy/eucalyptus spray
-            {0.08, 0.10, 0.075, 0.038,  0.55},
-            {0.15, 0.17, 0.068, 0.034,  0.35},
-            {0.11, 0.25, 0.062, 0.032,  0.72},
-            {0.21, 0.08, 0.064, 0.032,  0.18},
-            // Top-right soft vine tendril
-            {0.90, 0.12, 0.072, 0.035, -0.52},
-            {0.83, 0.19, 0.060, 0.030, -0.34},
-            // Bottom-left & bottom-right sill fern silhouettes
-            {0.12, 0.88, 0.100, 0.042, -0.62},
-            {0.22, 0.93, 0.095, 0.038, -0.38},
-            {0.84, 0.90, 0.105, 0.042,  0.58},
-            {0.75, 0.95, 0.090, 0.036,  0.34},
-        };
-        static const int leafCount = (int)(sizeof(leaves) / sizeof(leaves[0]));
+        UIColor *nearDark = isLamp
+            ? [UIColor colorWithRed:0.06 green:0.13 blue:0.12 alpha:0.92]
+            : [UIColor colorWithRed:0.08 green:0.22 blue:0.12 alpha:0.93];
+        UIColor *nearLit = isLamp
+            ? [UIColor colorWithRed:0.11 green:0.21 blue:0.18 alpha:0.90]
+            : (isDirect ? [UIColor colorWithRed:0.24 green:0.46 blue:0.18 alpha:0.92]
+                        : [UIColor colorWithRed:0.17 green:0.38 blue:0.19 alpha:0.91]);
+        UIColor *veinCol = [nearLit colorWithAlphaComponent:0.55];
 
-        for (int y = 0; y < h; ++y) {
-            double v = (double)y / (double)(h - 1);
-            for (int x = 0; x < w; ++x) {
-                double u = (double)x / (double)(w - 1);
-                double n = EBFBM(u * 14.0 + 2.1, v * 14.0 + 0.9, 3);
-                double alpha = 0.0;
-                double rimLight = 0.0;
+        UIImage *img = [renderer imageWithActions:^(UIGraphicsImageRendererContext *rCtx) {
+            CGContextRef ctx = rCtx.CGContext;
+            CGContextClearRect(ctx, CGRectMake(0, 0, sz.width, sz.height));
 
-                for (int i = 0; i < leafCount; ++i) {
-                    double dx = u - leaves[i].cx;
-                    double dy = v - leaves[i].cy;
-                    double ca = cos(leaves[i].ang), sa = sin(leaves[i].ang);
-                    double lx = (dx * ca + dy * sa) / leaves[i].rx;
-                    double ly = (-dx * sa + dy * ca) / leaves[i].ry;
-                    double d = hypot(lx, ly) + (n - 0.5) * 0.16;
-                    double m = 1.0 - smoothstep_local(0.72, 1.04, d);
-                    if (m > alpha) {
-                        alpha = m;
-                        rimLight = smoothstep_local(0.42, 0.92, d);
-                    }
-                }
+            // Top-left & bottom-left crisp Monstera & overhanging rainforest frond
+            EBDrawTropicalBroadLeaf(ctx, CGPointMake(-22,  48), 165, 118,  0.46, YES, nearDark, veinCol);
+            EBDrawRainforestFrond(ctx, CGPointMake(-10,  16), 210,  0.42,  0.45, 13, 36, nearDark, nearLit);
+            EBDrawTropicalBroadLeaf(ctx, CGPointMake(-16, 482), 178, 126, -0.78, YES, nearDark, veinCol);
+            EBDrawRainforestFrond(ctx, CGPointMake( 42, 520), 185, -1.24,  0.38, 12, 34, nearDark, nearLit);
 
-                // Translucent backlit leaf edge glow
-                double r = isLamp ? (0.11 + 0.05 * rimLight) : (isDirect ? (0.20 + 0.24 * rimLight) : (0.16 + 0.16 * rimLight));
-                double g = isLamp ? (0.17 + 0.06 * rimLight) : (isDirect ? (0.36 + 0.28 * rimLight) : (0.31 + 0.22 * rimLight));
-                double b = isLamp ? (0.19 + 0.05 * rimLight) : (isDirect ? (0.15 + 0.10 * rimLight) : (0.18 + 0.10 * rimLight));
-
-                double aOut = EBClamp01(alpha * 0.84);
-                int idx = (y * w + x) * 4;
-                p[idx + 0] = (uint8_t)(EBClamp01(r) * aOut * 255.0);
-                p[idx + 1] = (uint8_t)(EBClamp01(g) * aOut * 255.0);
-                p[idx + 2] = (uint8_t)(EBClamp01(b) * aOut * 255.0);
-                p[idx + 3] = (uint8_t)(aOut * 255.0);
-            }
-        }
-        UIImage *img = EBImageFromRGBA(p, w, h);
+            // Top-right & bottom-right crisp overhanging botanical sprigs
+            EBDrawTropicalBroadLeaf(ctx, CGPointMake(790,  58), 168, 120,  2.66, YES, nearDark, veinCol);
+            EBDrawRainforestFrond(ctx, CGPointMake(780,  24), 205,  2.70, -0.45, 13, 36, nearDark, nearLit);
+            EBDrawTropicalBroadLeaf(ctx, CGPointMake(784, 486), 175, 124, -2.35, YES, nearDark, veinCol);
+            EBDrawRainforestFrond(ctx, CGPointMake(718, 520), 182, -1.92, -0.38, 12, 34, nearDark, nearLit);
+        }];
         if (img) { cache[@(lightPos)] = img; }
         return img;
     }

@@ -89,28 +89,11 @@
     ]];
     [rootStack addArrangedSubview:_inventoryCard];
 
-    // Mechanism Tip Card
-    UIView *noteCard = [[UIView alloc] init];
-    noteCard.backgroundColor = [EBLabTheme surfaceSunken];
-    noteCard.layer.cornerRadius = [EBLabTheme radiusMedium];
-    noteCard.layer.cornerCurve = kCACornerCurveContinuous;
-
     UILabel *noteLbl = [[UILabel alloc] init];
-    noteLbl.numberOfLines = 0;
-    noteLbl.attributedText = [EBLabTheme attributedBodyText:
-        @"修剪母株可带走 25% 叶茎碳、防止冠层贴壁起霉（20% 碎屑归还土壤）；子瓶栽种享初始储糖 NSC +75% 与 F1 世代继承。"
-                                                    fontSize:12.0
-                                                       color:[EBLabTheme inkSecondary]
-                                                 lineSpacing:3.5];
-    noteLbl.translatesAutoresizingMaskIntoConstraints = NO;
-    [noteCard addSubview:noteLbl];
-    [NSLayoutConstraint activateConstraints:@[
-        [noteLbl.topAnchor constraintEqualToAnchor:noteCard.topAnchor constant:10],
-        [noteLbl.bottomAnchor constraintEqualToAnchor:noteCard.bottomAnchor constant:-10],
-        [noteLbl.leadingAnchor constraintEqualToAnchor:noteCard.leadingAnchor constant:12],
-        [noteLbl.trailingAnchor constraintEqualToAnchor:noteCard.trailingAnchor constant:-12],
-    ]];
-    [rootStack addArrangedSubview:noteCard];
+    noteLbl.font = [EBLabTheme bodyFontOfSize:12.0];
+    noteLbl.textColor = [EBLabTheme inkMuted];
+    noteLbl.text = @"采穗防起霉 · 子瓶享 NSC +75% 与世代继承";
+    [rootStack addArrangedSubview:noteLbl];
 
     // Inline feedback toast banner (hidden until a cutting is harvested)
     _toastBanner = [[UIView alloc] init];
@@ -287,11 +270,13 @@
         [EBLabTheme animateStampInView:_inventoryCard];
     } else if (err) {
         [_haptic notificationOccurred:UINotificationFeedbackTypeWarning];
-        UIAlertController *errAc = [UIAlertController alertControllerWithTitle:@"无法采集"
+        EBLabDialogController *errDlg = [EBLabDialogController dialogWithTitle:@"无法采集"
                                                                        message:err.localizedDescription
-                                                                preferredStyle:UIAlertControllerStyleAlert];
-        [errAc addAction:[UIAlertAction actionWithTitle:@"确定" style:UIAlertActionStyleDefault handler:nil]];
-        [self presentViewController:errAc animated:YES completion:nil];
+                                                                          tone:EBLabDialogToneWarning
+                                                                    symbolName:nil
+                                                                preferredStyle:EBLabDialogStyleAlert];
+        [errDlg addAction:[EBLabDialogAction actionWithTitle:@"知道了" style:EBLabDialogActionStylePrimary handler:nil]];
+        [errDlg presentFromViewController:self animated:YES];
     }
 }
 
@@ -373,6 +358,10 @@
     UIButton *_autopsyBtn;
     UIButton *_shelfBtn;
     BOOL _isVisible;
+    BOOL _hasAppliedEnvLighting;
+    BOOL _lastAppliedShelfMode;
+    EBLightPosition _lastAppliedLightPos;
+    double _lastAppliedLightUmol;
 }
 
 - (instancetype)initWithViewModel:(EBBottleDetailViewModel *)viewModel
@@ -686,6 +675,15 @@
     _scnView.playing = YES;
     [self.view addSubview:_scnView];
     [_cameraController attachToView:_scnView];
+
+    UIView *topScrim = [EBLabTheme topNavigationScrimView];
+    [self.view addSubview:topScrim];
+    [NSLayoutConstraint activateConstraints:@[
+        [topScrim.topAnchor constraintEqualToAnchor:self.view.topAnchor],
+        [topScrim.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
+        [topScrim.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
+        [topScrim.bottomAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor constant:26.0],
+    ]];
 }
 
 - (void)setupWarningPill {
@@ -1325,22 +1323,33 @@
 - (void)triggerCareActionWithTag:(NSInteger)tag fromDrag:(BOOL)fromDrag {
     if (_vm.isOnShelf || _vm.isCollapsed) { return; }
     if (tag == 3) {
-        UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"投放微生态生物"
-                                                                       message:@"选择要引入瓶内的生态群落成员："
-                                                                preferredStyle:UIAlertControllerStyleActionSheet];
+        EBLabDialogController *sheet = [EBLabDialogController dialogWithTitle:@"投放微生态生物"
+                                                                      message:@"选择引入瓶内的群落成员"
+                                                               preferredStyle:EBLabDialogStyleSheet];
         __weak typeof(self) weakSelf = self;
-        [sheet addAction:[UIAlertAction actionWithTitle:@"白跳虫 (+10 只 · 抑霉分解)" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        [sheet addAction:[EBLabDialogAction actionWithTitle:@"白跳虫 (+10 只)"
+                                                   subtitle:@"抑霉主力 · 清理菌丝"
+                                                 symbolName:@"ant"
+                                                      style:EBLabDialogActionStyleDefault
+                                                    handler:^(EBLabDialogAction *a) {
             [weakSelf triggerFaunaInoculation:0];
         }]];
-        [sheet addAction:[UIAlertAction actionWithTitle:@"琥珀蜗牛 (+3 只 · 植食控草)" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        [sheet addAction:[EBLabDialogAction actionWithTitle:@"琥珀蜗牛 (+3 只)"
+                                                   subtitle:@"植食啃食 · 控制植被"
+                                                 symbolName:@"tortoise"
+                                                      style:EBLabDialogActionStyleDefault
+                                                    handler:^(EBLabDialogAction *a) {
             [weakSelf triggerFaunaInoculation:2];
         }]];
-        [sheet addAction:[UIAlertAction actionWithTitle:@"天敌拟蝎 (+2 只 · 捕食制衡)" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        [sheet addAction:[EBLabDialogAction actionWithTitle:@"天敌拟蝎 (+2 只)"
+                                                   subtitle:@"肉食捕食 · 制衡虫口"
+                                                 symbolName:@"ladybug"
+                                                      style:EBLabDialogActionStyleDefault
+                                                    handler:^(EBLabDialogAction *a) {
             [weakSelf triggerFaunaInoculation:3];
         }]];
-        [sheet addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
-        [EBLabTheme configurePopoverForController:sheet sourceView:_careToolbarHost barButtonItem:nil];
-        [self presentViewController:sheet animated:YES completion:nil];
+        [sheet addAction:[EBLabDialogAction actionWithTitle:@"取消" style:EBLabDialogActionStyleCancel handler:nil]];
+        [sheet presentFromViewController:self animated:YES];
         return;
     }
 
@@ -1578,11 +1587,22 @@
     _statusLabel.text = _vm.statusTitle;
 
     BOOL shelfMode = _vm.isOnShelf;
-    [_sceneBuilder setEnvironmentStyle:(shelfMode ? EBSceneEnvironmentShelf : EBSceneEnvironmentDesk)];
-    if (!shelfMode && _vm.record.config) {
-        [_sceneBuilder setLightingForZonePosition:(EBLightPosition)_vm.record.config.lightPos
-                                    intensityUmol:_vm.record.config.lightIntensityUmol];
+    EBLightPosition curLightPos = _vm.record.config ? (EBLightPosition)_vm.record.config.lightPos : EBLightWindowIndirect;
+    double curLightUmol = _vm.record.config ? _vm.record.config.lightIntensityUmol : 120.0;
+    if (!_hasAppliedEnvLighting ||
+        _lastAppliedShelfMode != shelfMode ||
+        (!shelfMode && (_lastAppliedLightPos != curLightPos || fabs(_lastAppliedLightUmol - curLightUmol) > 0.5))) {
+        _hasAppliedEnvLighting = YES;
+        _lastAppliedShelfMode = shelfMode;
+        _lastAppliedLightPos = curLightPos;
+        _lastAppliedLightUmol = curLightUmol;
+        [_sceneBuilder setEnvironmentStyle:(shelfMode ? EBSceneEnvironmentShelf : EBSceneEnvironmentDesk)];
+        if (!shelfMode && _vm.record.config) {
+            [_sceneBuilder setLightingForZonePosition:curLightPos intensityUmol:curLightUmol];
+        }
     }
+    // High-speed simulation (120x / 1000x) uses steady zone daylight to prevent rapid diurnal strobing
+    _sceneBuilder.preserveZoneLighting = (!shelfMode && _vm.currentSpeed >= 100.0);
     _deskSpeedContainer.hidden = shelfMode;
     _shelfSpecimenBar.hidden = !shelfMode;
     BOOL showCareBar = (!shelfMode && !_vm.isCollapsed && !_drawerExpanded);
@@ -1609,11 +1629,11 @@
             _speedSeg.selectedSegmentIndex = spdIdx;
         }
         NSArray<NSString *> *speedLegends = @[
-            @"推演已暂停 · 生态静止以便细看",
-            @"实时同步 · 1 小时 = 1 小时",
-            @"标准观察 · 1 小时 ≈ 1 天",
-            @"快速推演 · 1 分钟 ≈ 2 小时",
-            @"极速实验 · 1 分钟 ≈ 16.7 小时",
+            @"已暂停",
+            @"1× 实时",
+            @"24× · 1小时≈1天",
+            @"120× · 1分≈2小时",
+            @"1000× · 极速演化",
         ];
         _speedHintLabel.text = speedLegends[spdIdx];
     }
@@ -1778,73 +1798,128 @@
 }
 
 - (void)confirmInterventionTitle:(NSString *)title message:(NSString *)msg action:(dispatch_block_t)block {
-    UIAlertController *ac = [UIAlertController alertControllerWithTitle:title message:msg preferredStyle:UIAlertControllerStyleAlert];
-    [ac addAction:[UIAlertAction actionWithTitle:@"确认执行" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+    EBLabDialogController *dlg = [EBLabDialogController dialogWithTitle:title
+                                                                message:msg
+                                                                   tone:EBLabDialogToneNeutral
+                                                             symbolName:@"leaf.arrow.triangle.circlepath"
+                                                         preferredStyle:EBLabDialogStyleAlert];
+    [dlg addAction:[EBLabDialogAction actionWithTitle:@"取消" style:EBLabDialogActionStyleCancel handler:nil]];
+    [dlg addAction:[EBLabDialogAction actionWithTitle:@"确认执行" style:EBLabDialogActionStylePrimary handler:^(EBLabDialogAction *a) {
         if (block) { block(); }
     }]];
-    [ac addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:ac animated:YES completion:nil];
+    [dlg presentFromViewController:self animated:YES];
 }
 
 - (void)presentRelocateLightSheet {
-    UIAlertController *sheet = [UIAlertController alertControllerWithTitle:@"移位调光（保留纯密闭）"
-                                                                   message:@"仅改变瓶子在书桌上的放置与光照条件，无需开盖。"
-                                                            preferredStyle:UIAlertControllerStyleActionSheet];
+    EBLabDialogController *sheet = [EBLabDialogController dialogWithTitle:@"移位调光"
+                                                                  message:@"仅调整书桌放置位与光照，保持纯密闭"
+                                                           preferredStyle:EBLabDialogStyleSheet];
     NSArray *zones = @[
-        @{@"t": @"窗边散射区 · 120 μmol", @"slot": @0, @"pos": @(EBLightWindowIndirect), @"umol": @120.0},
-        @{@"t": @"桌面植物灯 · 150 μmol", @"slot": @1, @"pos": @(EBLightGrowLamp), @"umol": @150.0},
-        @{@"t": @"南向窗台直晒 · 320 μmol", @"slot": @2, @"pos": @(EBLightWindowDirect), @"umol": @320.0},
-        @{@"t": @"背光角落 · 45 μmol", @"slot": @4, @"pos": @(EBLightShaded), @"umol": @45.0},
+        @{@"t": @"窗边散射区", @"s": @"120 μmol · 均衡柔和", @"ic": @"sun.haze", @"slot": @0, @"pos": @(EBLightWindowIndirect), @"umol": @120.0},
+        @{@"t": @"桌面植物灯", @"s": @"150 μmol · 稳定补光", @"ic": @"lamp.desk", @"slot": @1, @"pos": @(EBLightGrowLamp), @"umol": @150.0},
+        @{@"t": @"南向窗台直晒", @"s": @"320 μmol · 强光高温", @"ic": @"sun.max", @"slot": @2, @"pos": @(EBLightWindowDirect), @"umol": @320.0},
+        @{@"t": @"背光角落", @"s": @"45 μmol · 阴凉弱光", @"ic": @"cloud", @"slot": @4, @"pos": @(EBLightShaded), @"umol": @45.0},
     ];
     for (NSDictionary *z in zones) {
-        [sheet addAction:[UIAlertAction actionWithTitle:z[@"t"] style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        [sheet addAction:[EBLabDialogAction actionWithTitle:z[@"t"]
+                                                   subtitle:z[@"s"]
+                                                 symbolName:z[@"ic"]
+                                                      style:EBLabDialogActionStyleDefault
+                                                    handler:^(EBLabDialogAction *a) {
             EBLightPosition pos = (EBLightPosition)[z[@"pos"] integerValue];
             double umol = [z[@"umol"] doubleValue];
             if ([self->_vm relocateLightingToSlot:[z[@"slot"] integerValue] lightPos:pos intensityUmol:umol error:nil]) {
+                self->_hasAppliedEnvLighting = NO;
                 [self->_sceneBuilder setLightingForZonePosition:pos intensityUmol:umol];
             }
         }]];
     }
-    [sheet addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
-    [EBLabTheme configurePopoverForController:sheet sourceView:self.view barButtonItem:_toolsItem];
-    [self presentViewController:sheet animated:YES completion:nil];
+    [sheet addAction:[EBLabDialogAction actionWithTitle:@"取消" style:EBLabDialogActionStyleCancel handler:nil]];
+    [sheet presentFromViewController:self animated:YES];
 }
 
 - (void)confirmDeleteBottle {
-    UIAlertController *ac = [UIAlertController alertControllerWithTitle:@"删除生态瓶？"
-                                                               message:@"将永久移除该生态瓶及所有历史日志，无法恢复。"
-                                                        preferredStyle:UIAlertControllerStyleAlert];
-    [ac addAction:[UIAlertAction actionWithTitle:@"删除" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
+    EBLabDialogController *dlg = [EBLabDialogController dialogWithTitle:@"删除生态瓶？"
+                                                                message:@"将永久移除该生态瓶及全部历史日志，无法恢复。"
+                                                                   tone:EBLabDialogToneDanger
+                                                             symbolName:@"trash"
+                                                         preferredStyle:EBLabDialogStyleAlert];
+    [dlg addAction:[EBLabDialogAction actionWithTitle:@"取消" style:EBLabDialogActionStyleCancel handler:nil]];
+    [dlg addAction:[EBLabDialogAction actionWithTitle:@"永久删除" style:EBLabDialogActionStyleDestructive handler:^(EBLabDialogAction *a) {
         if ([self->_vm deleteBottleWithError:nil]) {
             [self.navigationController popViewControllerAnimated:YES];
         }
     }]];
-    [ac addAction:[UIAlertAction actionWithTitle:@"取消" style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:ac animated:YES completion:nil];
+    [dlg presentFromViewController:self animated:YES];
 }
 
 - (void)presentRecipeCodeAlert {
     EBBottleRecord *rec = _vm.record;
     if (!rec) { return; }
     NSString *code = [EBRecipeCodeService encodeConfig:rec.config seed:rec.seed error:nil] ?: @"";
-    UIImage *qr = [EBRecipeCodeService qrCodeImageForRecipeCode:code size:180.0];
+    UIImage *qr = [EBRecipeCodeService qrCodeImageForRecipeCode:code size:176.0];
 
-    UIAlertController *ac = [UIAlertController alertControllerWithTitle:@"生态瓶配方码"
-                                                               message:[NSString stringWithFormat:@"复制此码分享或复现相同初始瓶：\n%@", code]
-                                                        preferredStyle:UIAlertControllerStyleAlert];
+    EBLabDialogController *dlg = [EBLabDialogController dialogWithTitle:@"生态瓶配方码"
+                                                                message:@"扫描或复制下方短码即可复现相同初始瓶"
+                                                                   tone:EBLabDialogToneNeutral
+                                                             symbolName:@"qrcode"
+                                                         preferredStyle:EBLabDialogStyleAlert];
+    UIStackView *qrContent = [[UIStackView alloc] init];
+    qrContent.axis = UILayoutConstraintAxisVertical;
+    qrContent.alignment = UIStackViewAlignmentCenter;
+    qrContent.spacing = 10.0;
+
     if (qr) {
+        UIView *qrFrame = [[UIView alloc] init];
+        qrFrame.backgroundColor = [UIColor whiteColor];
+        qrFrame.layer.cornerRadius = 14.0;
+        qrFrame.layer.cornerCurve = kCACornerCurveContinuous;
+        qrFrame.layer.borderWidth = 0.5;
+        qrFrame.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
         UIImageView *iv = [[UIImageView alloc] initWithImage:qr];
-        iv.frame = CGRectMake(45, 0, 180, 180);
-        UIViewController *holder = [[UIViewController alloc] init];
-        holder.preferredContentSize = CGSizeMake(270, 190);
-        [holder.view addSubview:iv];
-        [ac setValue:holder forKey:@"contentViewController"];
+        iv.contentMode = UIViewContentModeScaleAspectFit;
+        iv.translatesAutoresizingMaskIntoConstraints = NO;
+        [qrFrame addSubview:iv];
+        [NSLayoutConstraint activateConstraints:@[
+            [iv.topAnchor constraintEqualToAnchor:qrFrame.topAnchor constant:10],
+            [iv.bottomAnchor constraintEqualToAnchor:qrFrame.bottomAnchor constant:-10],
+            [iv.leadingAnchor constraintEqualToAnchor:qrFrame.leadingAnchor constant:10],
+            [iv.trailingAnchor constraintEqualToAnchor:qrFrame.trailingAnchor constant:-10],
+            [iv.widthAnchor constraintEqualToConstant:168.0],
+            [iv.heightAnchor constraintEqualToConstant:168.0],
+        ]];
+        [qrContent addArrangedSubview:qrFrame];
     }
-    [ac addAction:[UIAlertAction actionWithTitle:@"复制配方码" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+
+    UIView *codeChip = [[UIView alloc] init];
+    codeChip.backgroundColor = [EBLabTheme surfaceSunken];
+    codeChip.layer.cornerRadius = 10.0;
+    codeChip.layer.cornerCurve = kCACornerCurveContinuous;
+    UILabel *codeLbl = [[UILabel alloc] init];
+    codeLbl.font = [EBLabTheme monoMetricFontOfSize:11.5 weight:UIFontWeightMedium];
+    codeLbl.textColor = [EBLabTheme inkPrimary];
+    codeLbl.textAlignment = NSTextAlignmentCenter;
+    codeLbl.numberOfLines = 2;
+    codeLbl.lineBreakMode = NSLineBreakByCharWrapping;
+    codeLbl.text = code;
+    codeLbl.translatesAutoresizingMaskIntoConstraints = NO;
+    [codeChip addSubview:codeLbl];
+    [NSLayoutConstraint activateConstraints:@[
+        [codeLbl.topAnchor constraintEqualToAnchor:codeChip.topAnchor constant:8],
+        [codeLbl.bottomAnchor constraintEqualToAnchor:codeChip.bottomAnchor constant:-8],
+        [codeLbl.leadingAnchor constraintEqualToAnchor:codeChip.leadingAnchor constant:10],
+        [codeLbl.trailingAnchor constraintEqualToAnchor:codeChip.trailingAnchor constant:-10],
+    ]];
+    [qrContent addArrangedSubview:codeChip];
+    [codeChip.widthAnchor constraintEqualToAnchor:qrContent.widthAnchor].active = YES;
+
+    dlg.customContentView = qrContent;
+    dlg.dismissesOnBackdropTap = YES;
+    [dlg addAction:[EBLabDialogAction actionWithTitle:@"关闭" style:EBLabDialogActionStyleCancel handler:nil]];
+    [dlg addAction:[EBLabDialogAction actionWithTitle:@"复制配方码" style:EBLabDialogActionStylePrimary handler:^(EBLabDialogAction *a) {
         [UIPasteboard generalPasteboard].string = code;
     }]];
-    [ac addAction:[UIAlertAction actionWithTitle:@"关闭" style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:ac animated:YES completion:nil];
+    [dlg presentFromViewController:self animated:YES];
 }
 
 - (void)exportReplicationChecklist {
@@ -1865,10 +1940,9 @@
     NSArray<EBBottleSnapshot *> *snaps = [_vm snapshotsForTimelapse];
     if (!rec || snaps.count == 0) { return; }
 
-    UIAlertController *prog = [UIAlertController alertControllerWithTitle:@"正在导出延时摄影…"
-                                                                 message:@"使用离屏渲染合成 MP4"
-                                                          preferredStyle:UIAlertControllerStyleAlert];
-    [self presentViewController:prog animated:YES completion:nil];
+    EBLabDialogController *prog = [EBLabDialogController loadingDialogWithTitle:@"正在导出延时摄影"
+                                                                        message:@"离屏合成 1080p MP4 视频中…"];
+    [prog presentFromViewController:self animated:YES];
 
     [EBTimelapseExporter exportTimelapseWithConfig:rec.config
                                          snapshots:snaps
@@ -1877,32 +1951,103 @@
                                                fps:15
                                           progress:nil
                                         completion:^(NSURL *outputURL, NSError *error) {
-        [prog dismissViewControllerAnimated:YES completion:^{
+        [prog dismissDialogAnimated:YES completion:^{
             if (outputURL) {
                 UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[outputURL] applicationActivities:nil];
                 [EBLabTheme configurePopoverForController:share sourceView:self.view barButtonItem:nil];
                 [self presentViewController:share animated:YES completion:nil];
             } else {
-                UIAlertController *errAc = [UIAlertController alertControllerWithTitle:@"导出失败"
-                                                                              message:error.localizedDescription ?: @"未知错误"
-                                                                       preferredStyle:UIAlertControllerStyleAlert];
-                [errAc addAction:[UIAlertAction actionWithTitle:@"确定" style:UIAlertActionStyleDefault handler:nil]];
-                [self presentViewController:errAc animated:YES completion:nil];
+                EBLabDialogController *errDlg = [EBLabDialogController dialogWithTitle:@"导出失败"
+                                                                               message:error.localizedDescription ?: @"未知错误"
+                                                                                  tone:EBLabDialogToneWarning
+                                                                            symbolName:nil
+                                                                        preferredStyle:EBLabDialogStyleAlert];
+                [errDlg addAction:[EBLabDialogAction actionWithTitle:@"知道了" style:EBLabDialogActionStylePrimary handler:nil]];
+                [errDlg presentFromViewController:self animated:YES];
             }
         }];
     }];
 }
 
 - (void)presentAchievementsAlert {
-    NSMutableString *msg = [NSMutableString string];
-    for (EBAchievementInfo *a in [_vm.achievementService allAchievements]) {
-        [msg appendFormat:@"%@ %@\n%@\n\n", a.unlocked ? @"★" : @"☆", a.title, a.subtitle];
+    NSArray<EBAchievementInfo *> *items = [_vm.achievementService allAchievements];
+    NSInteger unlockedCnt = 0;
+    for (EBAchievementInfo *a in items) { if (a.unlocked) { unlockedCnt++; } }
+
+    EBLabDialogController *dlg = [EBLabDialogController dialogWithTitle:@"实验室成就"
+                                                                message:[NSString stringWithFormat:@"已达成 %ld / %lu 项博物徽章", (long)unlockedCnt, (unsigned long)items.count]
+                                                                   tone:EBLabDialogToneSuccess
+                                                             symbolName:@"medal"
+                                                         preferredStyle:EBLabDialogStyleAlert];
+
+    UIScrollView *scroll = [[UIScrollView alloc] init];
+    scroll.showsVerticalScrollIndicator = YES;
+    UIStackView *list = [[UIStackView alloc] init];
+    list.axis = UILayoutConstraintAxisVertical;
+    list.spacing = 8.0;
+    list.translatesAutoresizingMaskIntoConstraints = NO;
+    [scroll addSubview:list];
+
+    UIImageSymbolConfiguration *icCfg = [UIImageSymbolConfiguration configurationWithPointSize:14.0 weight:UIImageSymbolWeightSemibold];
+    for (EBAchievementInfo *a in items) {
+        UIView *card = [[UIView alloc] init];
+        card.backgroundColor = a.unlocked ? [[EBLabTheme mossAccent] colorWithAlphaComponent:0.08] : [EBLabTheme surfaceSunken];
+        card.layer.cornerRadius = [EBLabTheme radiusMedium];
+        card.layer.cornerCurve = kCACornerCurveContinuous;
+        card.layer.borderWidth = 0.5;
+        card.layer.borderColor = (a.unlocked ? [[EBLabTheme mossAccent] colorWithAlphaComponent:0.30] : [EBLabTheme hairlineColor]).CGColor;
+
+        UIImageView *icon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:(a.unlocked ? @"checkmark.circle.fill" : @"circle")
+                                                                       withConfiguration:icCfg]];
+        icon.tintColor = a.unlocked ? [EBLabTheme mossAccent] : [EBLabTheme inkMuted];
+        [icon setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
+
+        UILabel *t = [[UILabel alloc] init];
+        t.font = [EBLabTheme bodyMediumFontOfSize:13.0];
+        t.textColor = a.unlocked ? [EBLabTheme inkPrimary] : [EBLabTheme inkSecondary];
+        t.text = a.title;
+
+        UILabel *s = [[UILabel alloc] init];
+        s.font = [EBLabTheme bodyFontOfSize:11.5];
+        s.textColor = [EBLabTheme inkMuted];
+        s.numberOfLines = 0;
+        s.text = a.subtitle;
+
+        UIStackView *txt = [[UIStackView alloc] initWithArrangedSubviews:@[t, s]];
+        txt.axis = UILayoutConstraintAxisVertical;
+        txt.spacing = 2.0;
+
+        UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[icon, txt]];
+        row.axis = UILayoutConstraintAxisHorizontal;
+        row.alignment = UIStackViewAlignmentTop;
+        row.spacing = 8.0;
+        row.translatesAutoresizingMaskIntoConstraints = NO;
+        [card addSubview:row];
+        [NSLayoutConstraint activateConstraints:@[
+            [row.topAnchor constraintEqualToAnchor:card.topAnchor constant:9],
+            [row.bottomAnchor constraintEqualToAnchor:card.bottomAnchor constant:-9],
+            [row.leadingAnchor constraintEqualToAnchor:card.leadingAnchor constant:10],
+            [row.trailingAnchor constraintEqualToAnchor:card.trailingAnchor constant:-10],
+        ]];
+        [list addArrangedSubview:card];
     }
-    UIAlertController *ac = [UIAlertController alertControllerWithTitle:@"实验室成就与彩蛋"
-                                                               message:msg
-                                                        preferredStyle:UIAlertControllerStyleAlert];
-    [ac addAction:[UIAlertAction actionWithTitle:@"关闭" style:UIAlertActionStyleCancel handler:nil]];
-    [self presentViewController:ac animated:YES completion:nil];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [list.topAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.topAnchor],
+        [list.bottomAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.bottomAnchor],
+        [list.leadingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.leadingAnchor],
+        [list.trailingAnchor constraintEqualToAnchor:scroll.contentLayoutGuide.trailingAnchor],
+        [list.widthAnchor constraintEqualToAnchor:scroll.frameLayoutGuide.widthAnchor],
+        [scroll.heightAnchor constraintLessThanOrEqualToConstant:280.0],
+    ]];
+    NSLayoutConstraint *fitH = [scroll.heightAnchor constraintEqualToAnchor:list.heightAnchor];
+    fitH.priority = UILayoutPriorityDefaultHigh;
+    fitH.active = YES;
+
+    dlg.customContentView = scroll;
+    dlg.dismissesOnBackdropTap = YES;
+    [dlg addAction:[EBLabDialogAction actionWithTitle:@"关闭" style:EBLabDialogActionStylePrimary handler:nil]];
+    [dlg presentFromViewController:self animated:YES];
 }
 
 - (void)onTapToggleDrawer { [self updateDrawerVisibilityForExpanded:!_drawerExpanded]; }
@@ -1939,14 +2084,16 @@
     NSError *err = nil;
     if ([_vm moveToShelfWithError:&err]) {
         [EBLabTheme animateStampInView:_statusLabel];
-        UIAlertController *ac = [UIAlertController alertControllerWithTitle:@"已移上架子"
-                                                                   message:@"该瓶已转为 1:1 实时演化，可在标本架随时采集插穗或孢子。"
-                                                            preferredStyle:UIAlertControllerStyleAlert];
-        [ac addAction:[UIAlertAction actionWithTitle:@"前往标本架" style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        EBLabDialogController *dlg = [EBLabDialogController dialogWithTitle:@"已移上标本架"
+                                                                    message:@"该瓶转为 1:1 实时演化，可在标本架随时采穗繁育。"
+                                                                       tone:EBLabDialogToneSuccess
+                                                                 symbolName:@"archivebox"
+                                                             preferredStyle:EBLabDialogStyleAlert];
+        [dlg addAction:[EBLabDialogAction actionWithTitle:@"留在此处" style:EBLabDialogActionStyleCancel handler:nil]];
+        [dlg addAction:[EBLabDialogAction actionWithTitle:@"前往标本架" style:EBLabDialogActionStylePrimary handler:^(EBLabDialogAction *a) {
             [self->_coordinator openShelf];
         }]];
-        [ac addAction:[UIAlertAction actionWithTitle:@"留在此处" style:UIAlertActionStyleCancel handler:nil]];
-        [self presentViewController:ac animated:YES completion:nil];
+        [dlg presentFromViewController:self animated:YES];
     }
 }
 
