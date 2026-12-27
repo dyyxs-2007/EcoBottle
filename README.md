@@ -12,22 +12,10 @@
 
 ## 实景预览
 
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/desk_live.jpg" alt="生态实验桌实机界面" width="260" /><br />
-      <sub><b>生态实验桌</b> · 雨林窗景与 5 光区槽位</sub>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/screenshots/creation_studio.jpg" alt="四步造瓶工坊" width="260" /><br />
-      <sub><b>造瓶工坊</b> · 6 种瓶型与拖拽底床剖面</sub>
-    </td>
-    <td align="center" width="34%">
-      <img src="docs/screenshots/conservatory_wide.jpg" alt="3D 温室全景" width="300" /><br />
-      <sub><b>温室场景</b> · 靠窗原木桌、下层收纳与 3D 室内绿植</sub>
-    </td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/screenshots/bottle_macro.jpg" alt="EcoBottle 生态瓶微观实景近照" width="520" /><br />
+  <sub><b>生态瓶微观实景</b> · 光学玻璃瓶身、三层底床剖面、拟真植被苔藓与窗外雨林光影</sub>
+</p>
 
 ---
 
@@ -136,7 +124,7 @@ EcoBottle/
     ├── design/                    # GDD、物种参数手册、3D 写实路线图、UI 打磨方案
     ├── render/                    # 渲染性能核查清单
     ├── asset_pipeline/            # 资产管线手册
-    └── screenshots/               # README 实机预览图
+    └── screenshots/               # README 生态瓶微观实景图
 ```
 
 ---
