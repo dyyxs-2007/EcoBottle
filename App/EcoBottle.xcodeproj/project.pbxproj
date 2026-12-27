@@ -58,6 +58,7 @@
 		9CA4D2069A0CB6F5C328640E /* Metal.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8F2C627337961E738848BA8D /* Metal.framework */; };
 		9E42F8FBCA9430307CE0EF25 /* EBAchievementService.m in Sources */ = {isa = PBXBuildFile; fileRef = CED091D9CC807EDCBB458FC2 /* EBAchievementService.m */; };
 		9EC2C4DD0F1867D57A5477D2 /* EBShaderModifiers.m in Sources */ = {isa = PBXBuildFile; fileRef = FB825EAA3E9BD3DF80BACF47 /* EBShaderModifiers.m */; };
+		A1B2C3D4E5F60123456789AB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60123456789AC /* Assets.xcassets */; };
 		A0D7FB5F57721EE4A0C77413 /* EBSpecies.m in Sources */ = {isa = PBXBuildFile; fileRef = EEB13FB54089798A043CB982 /* EBSpecies.m */; };
 		A30D06215AF50163EEE48B43 /* EBBottleSceneViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 006F0524AEFBE22D860E79B3 /* EBBottleSceneViewController.m */; };
 		A41DA840B4AE0161F7EE4B9D /* eco_air.c in Sources */ = {isa = PBXBuildFile; fileRef = FF8115EA3B84C223253FDB1F /* eco_air.c */; };
@@ -190,6 +191,7 @@
 		9F6F64AA73BB06065205C996 /* EBSQLiteBottleRepository.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBSQLiteBottleRepository.m; sourceTree = "<group>"; };
 		A0B97162054291F506D8338E /* EBAmbientAudioService.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBAmbientAudioService.h; sourceTree = "<group>"; };
 		A0CC17291157ED57374E5684 /* EBBottleSceneViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleSceneViewController.h; sourceTree = "<group>"; };
+		A1B2C3D4E5F60123456789AC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A25BAD421A705978D42E3EC9 /* EBBottleRepositoryProtocol.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBBottleRepositoryProtocol.h; sourceTree = "<group>"; };
 		A374E1A8BDE664FDABEBEF2A /* EBAmbientAudioService.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EBAmbientAudioService.m; sourceTree = "<group>"; };
 		A3F8D6D16B0DF20BA1B84709 /* EBTwinBottleViewController.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = EBTwinBottleViewController.h; sourceTree = "<group>"; };
@@ -513,6 +515,7 @@
 		924C8EEFF7FAA69EF105B123 /* EcoBottle */ = {
 			isa = PBXGroup;
 			children = (
+				A1B2C3D4E5F60123456789AC /* Assets.xcassets */,
 				8F67503BC9198EDAB625D7B0 /* Info.plist */,
 				B7E047ED8737129F8C48F223 /* App */,
 				8BB66753A846E43B35A8F004 /* Bridge */,
@@ -744,6 +747,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2C759D3A0C4DE6553ED90BCD /* data in Resources */,
+				A1B2C3D4E5F60123456789AB /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

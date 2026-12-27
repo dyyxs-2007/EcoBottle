@@ -15,14 +15,15 @@ void eco_mold_step(eco_world_t* w, double dt_minutes) {
     const double dry_mol = fmax(1e-9, w->n_n2_mol + w->n_o2_mol + w->n_co2_mol);
     const double o2_frac = w->n_o2_mol / dry_mol;
 
-    /* Logistic humidity gate: rapid fungal germination above RH = 0.915 */
-    double f_rh = 1.0 / (1.0 + exp(-38.0 * (rh - 0.915)));
+    /* Logistic humidity gate: fungal germination climbs rapidly above RH = 0.80, intensified by dead plant rot shock */
+    double f_rh = 1.0 / (1.0 + exp(-26.0 * (rh - 0.80)));
     double f_temp = (w->air_temp_c >= 8.0 && w->air_temp_c <= 36.0)
                   ? exp(-pow((w->air_temp_c - 24.0) / 10.0, 2.0)) : 0.05;
     double f_o2 = clamp_d((o2_frac - 0.04) / 0.12, 0.0, 1.0);
+    double rot_mold_boost = 1.0 + 0.85 * clamp_d(w->rot_burst_gC / 0.4, 0.0, 1.5);
 
     const double k_cap_gC = 0.0022; /* saturation mass per grid cell (~0.14 gC bottle-wide) */
-    const double r_max_per_day = 0.55;
+    const double r_max_per_day = 1.05 * rot_mold_boost;
 
     /* 1. Reaction (logistic growth fueled primarily by labile surface DPM, stoichiometrically conserved) */
     for (int y = 0; y < ECO_GRID_Y; ++y) {
@@ -64,7 +65,7 @@ void eco_mold_step(eco_world_t* w, double dt_minutes) {
 
             /* Dryness or extreme heat causes mold dieback back to soil[0].dpm_gC */
             double die_rate = 0.03; /* basal turnover */
-            if (rh < 0.85) die_rate += 0.35 * ((0.85 - rh) / 0.85);
+            if (rh < 0.72) die_rate += 0.38 * ((0.72 - rh) / 0.72);
             if (w->air_temp_c > 37.0) die_rate += 0.60;
 
             double avail_die = fmax(0.0, w->mold_gC[y][x] - 0.00001);

@@ -40,7 +40,7 @@ static void compute_totals(
 
     double tox_total_gC = soil_tox_gC + w->charcoal_adsorbed_tox_gC;
     double org_c_total_g = soil_org_c_g + w->decor_wood_gC + plant_c_g
-                         + w->springtail_gC + w->isopod_gC + mold_c_g;
+                         + w->springtail_gC + w->isopod_gC + w->snail_gC + w->predator_gC + mold_c_g;
 
     double co2_c_g = w->n_co2_mol * ECO_MOLAR_MASS_C;
     double total_carbon_g = co2_c_g + org_c_total_g + tox_total_gC;

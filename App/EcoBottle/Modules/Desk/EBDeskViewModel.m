@@ -9,7 +9,10 @@
                     lightPos:(EBLightPosition)lightPos
                    intensity:(double)intensity
                       record:(EBBottleRecord *)record
-                    snapshot:(EBBottleSnapshot *)snapshot {
+                  snapshot:(EBBottleSnapshot *)snapshot
+                generation:(NSInteger)generation
+                pureSealed:(BOOL)pureSealed
+             interventions:(NSInteger)interventions {
     self = [super init];
     if (self) {
         _slotIndex = slot;
@@ -19,6 +22,9 @@
         _defaultLightIntensityUmol = intensity;
         _record = record;
         _snapshot = snapshot;
+        _generation = generation;
+        _isPureSealed = pureSealed;
+        _interventionCount = interventions;
     }
     return self;
 }
@@ -118,19 +124,28 @@
                     [_observedBottleIDs addObject:rec.bottleID];
                 }
                 snap = [eng currentSnapshot];
+                if (snap) {
+                    [_store evaluateProgressionWithSnapshot:snap bottleID:rec.bottleID];
+                }
             }
         }
+        NSInteger gen = rec ? [_store generationForBottleID:rec.bottleID] : 0;
+        NSInteger interv = rec ? [_store interventionCountForBottleID:rec.bottleID] : 0;
         EBDeskSlotItem *item = [[EBDeskSlotItem alloc] initWithSlot:i
                                                               title:spec[@"title"]
                                                            subtitle:spec[@"sub"]
                                                            lightPos:[spec[@"pos"] integerValue]
                                                           intensity:[spec[@"umol"] doubleValue]
                                                              record:rec
-                                                           snapshot:snap];
+                                                           snapshot:snap
+                                                         generation:gen
+                                                         pureSealed:(interv == 0)
+                                                      interventions:interv];
         [items addObject:item];
     }
     _slots = [items copy];
     _shelfBottleCount = [_store shelfBottles].count;
+    _labContractsSummary = [_store labContractsSummary];
     if (_onUpdate) { _onUpdate(); }
 }
 
@@ -155,13 +170,19 @@
         for (NSUInteger i = 0; i < updated.count; ++i) {
             EBDeskSlotItem *it = updated[i];
             if (it.record && [_store engineForBottleID:it.record.bottleID] == engine) {
+                [_store evaluateProgressionWithSnapshot:snapshot bottleID:it.record.bottleID];
+                NSInteger gen = [_store generationForBottleID:it.record.bottleID];
+                NSInteger interv = [_store interventionCountForBottleID:it.record.bottleID];
                 updated[i] = [[EBDeskSlotItem alloc] initWithSlot:it.slotIndex
                                                             title:it.zoneTitle
                                                          subtitle:it.zoneSubtitle
                                                          lightPos:it.lightPos
                                                         intensity:it.defaultLightIntensityUmol
                                                            record:it.record
-                                                         snapshot:snapshot];
+                                                         snapshot:snapshot
+                                                       generation:gen
+                                                       pureSealed:(interv == 0)
+                                                    interventions:interv];
             }
         }
         _slots = [updated copy];

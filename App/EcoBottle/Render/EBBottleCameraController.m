@@ -29,7 +29,7 @@
     if (self) {
         _targetY = targetY;
         _yaw = 0.25f;
-        _pitch = 0.24f;
+        _pitch = 0.20f;
         _defaultDistance = 0.74f;
         _distance = _defaultDistance;
         _framingOffsetY = 0.0f;
@@ -49,9 +49,14 @@
         _cameraNode.camera.exposureOffset = -0.08;
         _cameraNode.camera.contrast = 0.06;
         _cameraNode.camera.saturation = 1.04;
-        _cameraNode.camera.bloomIntensity = 0.06;
+        _cameraNode.camera.bloomIntensity = 0.0;
         _cameraNode.camera.bloomThreshold = 1.40;
-        _cameraNode.camera.screenSpaceAmbientOcclusionIntensity = 0.58;
+        _cameraNode.camera.wantsDepthOfField = YES;
+        _cameraNode.camera.focusDistance = _distance;
+        _cameraNode.camera.fStop = 2.8;
+        _cameraNode.camera.apertureBladeCount = 6;
+        _cameraNode.camera.focalBlurSampleCount = 10;
+        _cameraNode.camera.screenSpaceAmbientOcclusionIntensity = 0.0;
         _cameraNode.camera.screenSpaceAmbientOcclusionRadius = 0.018;
         _cameraNode.camera.screenSpaceAmbientOcclusionBias = 0.002;
         _cameraNode.camera.screenSpaceAmbientOcclusionDepthThreshold = 0.03;
@@ -100,9 +105,23 @@
 
 - (void)applyCameraTransform {
     float baseY = _magnifierEnabled ? (_targetY * 0.72f) : _targetY;
-    _pivotNode.position = SCNVector3Make(0, baseY + _framingOffsetY, 0);
+    float minPitch = (_framingOffsetY < -0.001f) ? 0.16f : 0.08f;
+    _pitch = MAX(minPitch, MIN(1.12f, _pitch));
+    _pivotNode.position = SCNVector3Make(0, baseY, 0);
     _pivotNode.eulerAngles = SCNVector3Make(-_pitch + _parallaxY, _yaw + _parallaxX, 0);
-    _cameraNode.position = SCNVector3Make(0, 0, _distance * _framingDistScale);
+    float camZ = _distance * _framingDistScale;
+    _cameraNode.position = SCNVector3Make(0, _framingOffsetY, camZ);
+    if (_cameraNode.camera.wantsDepthOfField) {
+        _cameraNode.camera.focusDistance = MAX(0.10, hypotf(_framingOffsetY, camZ));
+        _cameraNode.camera.fStop = _magnifierEnabled ? 1.8 : 2.8;
+    }
+    if (_onCameraDidMove) {
+        _onCameraDidMove(self.cameraWorldPosition);
+    }
+}
+
+- (SCNVector3)cameraWorldPosition {
+    return _cameraNode.presentationNode ? _cameraNode.worldPosition : _cameraNode.worldPosition;
 }
 
 - (void)updateParallax {
@@ -117,7 +136,7 @@
 }
 
 - (void)setDefaultDistance:(float)distance {
-    _defaultDistance = MAX(0.24f, MIN(1.50f, distance));
+    _defaultDistance = MAX(0.24f, MIN(0.95f, distance));
     if (!_magnifierEnabled) {
         _distance = _defaultDistance;
         [self applyCameraTransform];
@@ -128,8 +147,9 @@
     [SCNTransaction begin];
     [SCNTransaction setAnimationDuration:animated ? 0.30 : 0.0];
     [SCNTransaction setAnimationTimingFunction:[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut]];
-    _pitch = MAX(-0.05f, MIN(1.15f, pitch));
-    _distance = MAX(0.16f, MIN(1.50f, distance));
+    float minPitch = (_framingOffsetY < -0.001f) ? 0.16f : 0.08f;
+    _pitch = MAX(minPitch, MIN(1.12f, pitch));
+    _distance = MAX(0.16f, MIN(0.95f, distance));
     [self applyCameraTransform];
     [SCNTransaction commit];
 }
@@ -141,6 +161,8 @@
     [SCNTransaction setAnimationTimingFunction:[CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut]];
     _framingOffsetY = offsetY;
     _framingDistScale = MAX(0.7f, MIN(2.0f, distMul));
+    float minPitch = (_framingOffsetY < -0.001f) ? 0.18f : 0.08f;
+    if (_pitch < minPitch) { _pitch = minPitch; }
     [self applyCameraTransform];
     [SCNTransaction commit];
 }
@@ -167,8 +189,10 @@
         _cameraNode.camera.focalBlurSampleCount = 12;
     } else {
         _distance = _defaultDistance;
-        _pitch = 0.24f;
-        _cameraNode.camera.wantsDepthOfField = NO;
+        _pitch = 0.20f;
+        _cameraNode.camera.wantsDepthOfField = YES;
+        _cameraNode.camera.fStop = 2.8;
+        _cameraNode.camera.focalBlurSampleCount = 10;
     }
     [self applyCameraTransform];
     [SCNTransaction commit];
@@ -178,13 +202,14 @@
     CGPoint tr = [gr translationInView:gr.view];
     [gr setTranslation:CGPointZero inView:gr.view];
     _yaw -= (float)tr.x * 0.008f;
-    _pitch = MAX(-0.05f, MIN(1.15f, _pitch + (float)tr.y * 0.006f));
+    float minPitch = (_framingOffsetY < -0.001f) ? 0.16f : 0.08f;
+    _pitch = MAX(minPitch, MIN(1.12f, _pitch + (float)tr.y * 0.006f));
     [self applyCameraTransform];
 }
 
 - (void)onPinch:(UIPinchGestureRecognizer *)gr {
     if (gr.state == UIGestureRecognizerStateChanged) {
-        _distance = MAX(0.14f, MIN(1.50f, _distance / (float)gr.scale));
+        _distance = MAX(0.14f, MIN(0.95f, _distance / (float)gr.scale));
         gr.scale = 1.0;
         if (_cameraNode.camera.wantsDepthOfField) {
             _cameraNode.camera.focusDistance = MAX(0.08, _distance - 0.03);

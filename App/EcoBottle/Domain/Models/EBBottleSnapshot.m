@@ -102,7 +102,9 @@ static NSArray<NSString *> *EBSnapshotScalarKeys(void) {
     return @[@"simTimeMinutes", @"stepCount", @"airO2Frac", @"airCO2ppm", @"airRH", @"airTempC", @"glassTempC",
              @"condensedWaterG", @"totalSoilWaterG", @"meanSoilWFPS", @"meanSoilAnaerobic", @"meanSoilToxGC",
              @"charcoalRemainingFrac", @"meanMoldCoverage", @"maxMoldCoverage", @"totalPlantCarbonG",
-             @"criticalIndex", @"springtailCount", @"isopodCount", @"livingPlantCount", @"plantCount", @"status"];
+             @"criticalIndex", @"weatherTempOffsetC", @"weatherLightMult",
+             @"springtailCount", @"isopodCount", @"snailCount", @"predatorCount",
+             @"livingPlantCount", @"plantCount", @"status"];
 }
 
 @implementation EBBottleSnapshot
@@ -127,8 +129,12 @@ static NSArray<NSString *> *EBSnapshotScalarKeys(void) {
         _maxMoldCoverage = s->max_mold_coverage;
         _totalPlantCarbonG = s->total_plant_carbon_g;
         _criticalIndex = s->critical_index;
+        _weatherTempOffsetC = s->weather_temp_offset_c;
+        _weatherLightMult = s->weather_light_mult;
         _springtailCount = s->springtail_count;
         _isopodCount = s->isopod_count;
+        _snailCount = s->snail_count;
+        _predatorCount = s->predator_count;
         _livingPlantCount = s->living_plant_count;
         _plantCount = s->plant_count;
         _status = s->status;

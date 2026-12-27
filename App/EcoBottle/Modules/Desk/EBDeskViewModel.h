@@ -14,11 +14,15 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) double defaultLightIntensityUmol;
 @property (nonatomic, readonly, nullable, strong) EBBottleRecord *record;
 @property (nonatomic, readonly, nullable, strong) EBBottleSnapshot *snapshot;
+@property (nonatomic, readonly) NSInteger generation;
+@property (nonatomic, readonly) BOOL isPureSealed;
+@property (nonatomic, readonly) NSInteger interventionCount;
 @end
 
 @interface EBDeskViewModel : NSObject
 @property (nonatomic, readonly, copy) NSArray<EBDeskSlotItem *> *slots;
 @property (nonatomic, readonly) NSInteger shelfBottleCount;
+@property (nonatomic, readonly, copy) NSArray<NSDictionary *> *labContractsSummary;
 @property (nonatomic, readonly, nullable, copy) NSString *catchUpBannerText;
 @property (nonatomic, copy, nullable) void (^onUpdate)(void);
 

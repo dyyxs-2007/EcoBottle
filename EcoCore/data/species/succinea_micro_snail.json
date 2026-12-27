@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "succinea_micro_snail",
+  "species_code": 2,
+  "category": "animal",
+  "name_zh": "迷你琥珀蜗牛",
+  "name_en": "Amber Micro-Snail",
+  "scientific_name": "Succinea putris (Dwarf Morph)",
+  "params": {
+    "t_opt_c": 21.5,
+    "t_min_c": 10.0,
+    "t_max_c": 31.0,
+    "rh_opt": 0.92,
+    "rh_min": 0.72,
+    "rh_max": 1.0,
+    "diet_mold_frac": 0.10,
+    "diet_litter_frac": 0.25,
+    "diet_live_plant_frac": 0.65,
+    "diet_prey_frac": 0.0,
+    "r_intrinsic_per_day": 0.055,
+    "o2_min_frac": 0.12,
+    "body_mass_mgC": 1.8,
+    "grazing_rate_mgC_per_ind_day": 0.72,
+    "assimilation_eff": 0.34,
+    "resp_rate_per_day": 0.045,
+    "carrying_capacity_per_L": 10.0
+  },
+  "sources": {
+    "ecology": "湿生植食性微螺类：啃食鲜嫩叶片与凋落腐叶，缺乏天敌控制时可能过度消耗嫩叶"
+  }
+}

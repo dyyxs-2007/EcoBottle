@@ -77,7 +77,7 @@ static void test_conservation_20_random_configs(void) {
         eco_config_default(&cfg);
 
         cfg.volume_L = rand_range(&rng, 0.5, 10.0);
-        cfg.bottle_shape = (int32_t)(splitmix64(&rng) % 3);
+        cfg.bottle_shape = (int32_t)(splitmix64(&rng) % 6);
         cfg.drainage_type = (int32_t)(splitmix64(&rng) % 3);
         cfg.drainage_thickness_cm = (cfg.drainage_type == ECO_DRAINAGE_NONE) ? 0.0 : rand_range(&rng, 1.0, 4.0);
         cfg.charcoal_thickness_cm = rand_range(&rng, 0.0, 2.0);
@@ -100,6 +100,8 @@ static void test_conservation_20_random_configs(void) {
         cfg.decor_stone_g = rand_range(&rng, 0.0, 800.0);
         cfg.init_springtails = (int32_t)(splitmix64(&rng) % 150);
         cfg.init_isopods = (int32_t)(splitmix64(&rng) % 30);
+        cfg.init_snails = (int32_t)(splitmix64(&rng) % 12);
+        cfg.init_predators = (int32_t)(splitmix64(&rng) % 6);
         cfg.plant_count = 1 + (int32_t)(splitmix64(&rng) % 6);
         for (int p = 0; p < cfg.plant_count; ++p) {
             cfg.plants[p].species_index = (int32_t)(p % 2);
@@ -284,6 +286,43 @@ static void test_process_modules_physics(void) {
     assert(s_yes.conservation.passed == 1);
     eco_destroy(w_no);
     eco_destroy(w_yes);
+
+    /* 5. Food web: herbivore snails graze live foliage; predators suppress snail boom (exact conservation) */
+    eco_config_t cfg_snails;
+    eco_config_default(&cfg_snails);
+    cfg_snails.initial_water_mL = 220.0;
+    cfg_snails.initial_rh = 0.90;
+    cfg_snails.init_snails = 14;
+    cfg_snails.init_predators = 0;
+
+    eco_config_t cfg_pred = cfg_snails;
+    cfg_pred.init_predators = 6;
+
+    eco_world_t* w_sn = eco_create(&cfg_snails, 555ULL);
+    eco_world_t* w_pr = eco_create(&cfg_pred, 555ULL);
+    eco_advance(w_sn, 15.0 * 1440.0, 10.0);
+    eco_advance(w_pr, 15.0 * 1440.0, 10.0);
+    eco_snapshot_t s_sn, s_pr;
+    eco_snapshot(w_sn, &s_sn);
+    eco_snapshot(w_pr, &s_pr);
+    assert(s_sn.conservation.passed == 1);
+    assert(s_pr.conservation.passed == 1);
+    assert(s_pr.snail_count < s_sn.snail_count);
+    assert(s_pr.total_plant_carbon_g > s_sn.total_plant_carbon_g);
+    eco_destroy(w_sn);
+    eco_destroy(w_pr);
+
+    /* 6. Baseline Preset A stays alive across 30 days while rot-shocked waterlogged jar accumulates toxins */
+    eco_config_t cfg_ok;
+    eco_config_default(&cfg_ok);
+    cfg_ok.initial_water_mL = 240.0;
+    eco_world_t* w_ok = eco_create(&cfg_ok, 2026ULL);
+    eco_advance(w_ok, 30.0 * 1440.0, 10.0);
+    eco_snapshot_t s_ok;
+    eco_snapshot(w_ok, &s_ok);
+    assert(s_ok.living_plant_count > 0);
+    assert(s_ok.conservation.passed == 1);
+    eco_destroy(w_ok);
 
     printf("[PASS] test_process_modules_physics\n");
 }

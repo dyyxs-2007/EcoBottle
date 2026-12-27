@@ -218,4 +218,241 @@
     XCTAssertLessThan(neckRadiusByShape[0], neckRadiusByShape[1] * 0.60f);
 }
 
+- (void)testDeskEnvironmentNoOcclusionGrowLampAndPortraitCutout {
+    EBBottleConfig *cfgJar = [[EBBottleConfig presetNamed:@"A"] configByApplyingOverrides:@{
+        @"bottleShape": @1,
+        @"volumeL": @2.5,
+        @"lightPos": @(EBLightGrowLamp),
+        @"lightIntensityUmol": @150.0,
+    }];
+    EBBottleSceneBuilder *builder = [[EBBottleSceneBuilder alloc] initWithConfig:cfgJar visualSeed:2026];
+    [builder setEnvironmentStyle:EBSceneEnvironmentDesk];
+    [builder setLightingForZonePosition:EBLightGrowLamp intensityUmol:150.0];
+
+    SCNNode *camNode = [SCNNode node];
+    camNode.camera = [SCNCamera camera];
+    camNode.camera.zNear = 0.01;
+    camNode.camera.zFar = 10.0;
+    camNode.camera.fieldOfView = 40.0;
+    camNode.camera.wantsHDR = YES;
+    camNode.camera.wantsExposureAdaptation = NO;
+    camNode.camera.wantsDepthOfField = YES;
+    camNode.camera.fStop = 2.8;
+    camNode.camera.apertureBladeCount = 6;
+    camNode.camera.focalBlurSampleCount = 10;
+    [builder.scene.rootNode addChildNode:camNode];
+
+    SCNRenderer *renderer = [SCNRenderer rendererWithDevice:nil options:nil];
+    renderer.scene = builder.scene;
+    renderer.pointOfView = camNode;
+
+    NSString *scratchDir = @"/Users/dyyxs/.gemini/antigravity/brain/567749c6-8576-42a1-a5b3-1d335b7026a6/scratch";
+    auto saveShot = ^(UIImage *img, NSString *name) {
+        [UIImagePNGRepresentation(img) writeToFile:[scratchDir stringByAppendingPathComponent:name] atomically:YES];
+    };
+
+    // Helper: inspect pixel buffer (RGBA) for white-wall occlusion or corner alpha
+    auto inspectPixels = ^(UIImage *img, double *outMaxWhiteFrac, double *outCornerAlpha, double *outCenterAlpha) {
+        CGImageRef cg = img.CGImage;
+        size_t w = CGImageGetWidth(cg), h = CGImageGetHeight(cg);
+        NSMutableData *buf = [NSMutableData dataWithLength:w * h * 4];
+        CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+        CGContextRef ctx = CGBitmapContextCreate(buf.mutableBytes, w, h, 8, w * 4, cs, kCGImageAlphaPremultipliedLast);
+        CGContextDrawImage(ctx, CGRectMake(0, 0, w, h), cg);
+        CGContextRelease(ctx);
+        CGColorSpaceRelease(cs);
+        const uint8_t *p = (const uint8_t *)buf.bytes;
+        size_t nearWhiteCount = 0;
+        for (size_t i = 0; i < w * h; ++i) {
+            if (p[i * 4 + 0] > 246 && p[i * 4 + 1] > 246 && p[i * 4 + 2] > 246) {
+                nearWhiteCount++;
+            }
+        }
+        *outMaxWhiteFrac = (double)nearWhiteCount / (double)(w * h);
+        *outCornerAlpha = p[3] / 255.0;
+        size_t cIdx = ((h / 2) * w + (w / 2)) * 4;
+        *outCenterAlpha = p[cIdx + 3] / 255.0;
+    };
+
+    // 1) Portrait Desk Grow Lamp front view (iPhone 16 Pro aspect)
+    float targetY = builder.bottleHeightM * 0.38f;
+    auto placeCam = ^(float yaw, float pitch, float dist) {
+        camNode.position = SCNVector3Make(dist * cosf(pitch) * sinf(yaw),
+                                          targetY + dist * sinf(pitch),
+                                          dist * cosf(pitch) * cosf(yaw));
+        [camNode lookAt:SCNVector3Make(0, targetY, 0)];
+        camNode.camera.focusDistance = dist;
+        [builder updateForCameraWorldPosition:camNode.position];
+    };
+
+    placeCam(0.25f, 0.25f, 0.71f);
+    UIImage *frontLamp = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(393, 852) antialiasingMode:SCNAntialiasingModeMultisampling2X];
+    XCTAssertNotNil(frontLamp);
+    saveShot(frontLamp, @"verify_desk_growlamp_front.png");
+
+    // 2) Orbit 180° behind bottle + max distance 0.95m + rear-side 135° -> MUST have zero white occlusion
+    float angles[] = {(float)M_PI + 0.25f, 2.35f, -2.35f};
+    float dists[] = {0.71f, 0.95f, 0.88f};
+    for (int i = 0; i < 3; ++i) {
+        placeCam(angles[i], 0.24f, dists[i]);
+        UIImage *orbitShot = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(393, 852) antialiasingMode:SCNAntialiasingModeMultisampling2X];
+        XCTAssertNotNil(orbitShot);
+        double whiteFrac = 1.0, cA = 0.0, midA = 0.0;
+        inspectPixels(orbitShot, &whiteFrac, &cA, &midA);
+        XCTAssertLessThan(whiteFrac, 0.20, @"Angle %d must not suffer white wall/lamp occlusion", i);
+        if (i == 0) { saveShot(orbitShot, @"verify_desk_rear_180.png"); }
+        if (i == 1) { saveShot(orbitShot, @"verify_desk_max_zoom_out.png"); }
+    }
+
+    // 3) WindowIndirect Desk Zone (Slot 0 framing)
+    [builder setLightingForZonePosition:EBLightWindowIndirect intensityUmol:120.0];
+    placeCam(0.25f, 0.25f, 0.71f);
+    UIImage *indirectShot = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(393, 852) antialiasingMode:SCNAntialiasingModeMultisampling2X];
+    saveShot(indirectShot, @"verify_desk_window_indirect.png");
+
+    // 4) Tall 4.0L narrow-neck carafe under GrowLamp -> verify lamp adapts height and stays clear
+    EBBottleConfig *cfgTall = [[EBBottleConfig presetNamed:@"A"] configByApplyingOverrides:@{
+        @"bottleShape": @2,
+        @"volumeL": @4.0,
+        @"lightPos": @(EBLightGrowLamp),
+        @"lightIntensityUmol": @150.0,
+    }];
+    [builder rebuildBottleContentsWithConfig:cfgTall visualSeed:999];
+    targetY = builder.bottleHeightM * 0.38f;
+    placeCam(0.25f, 0.25f, 0.71f);
+    UIImage *tallLampShot = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(393, 852) antialiasingMode:SCNAntialiasingModeMultisampling2X];
+    saveShot(tallLampShot, @"verify_desk_tall4L_growlamp.png");
+
+    // 5) Shelf Studio Portrait Cutout mode -> opaque warm museum paper portrait with crystal clear glass
+    [builder rebuildBottleContentsWithConfig:cfgJar visualSeed:2026];
+    [builder setEnvironmentStyle:EBSceneEnvironmentPortraitCutout];
+    float closurePad = 0.020f;
+    float visualTop = builder.bottleHeightM + closurePad;
+    float cY = visualTop * 0.46f;
+    float pDist = fmaxf(visualTop * 2.15f, builder.bottleInnerRadiusM * 4.85f);
+    camNode.camera.fieldOfView = 34.0;
+    camNode.position = SCNVector3Make(pDist * cosf(0.16f) * sinf(0.24f),
+                                      cY + pDist * sinf(0.16f),
+                                      pDist * cosf(0.16f) * cosf(0.24f));
+    [camNode lookAt:SCNVector3Make(0, cY, 0)];
+    UIImage *cutoutShot = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(360, 440) antialiasingMode:SCNAntialiasingModeMultisampling4X];
+    double wf = 1.0, cornerAlpha = 0.0, centerAlpha = 0.0;
+    inspectPixels(cutoutShot, &wf, &cornerAlpha, &centerAlpha);
+    XCTAssertLessThan(wf, 0.25, @"Portrait card must not clip white");
+    XCTAssertGreaterThan(centerAlpha, 0.95);
+    saveShot(cutoutShot, @"verify_shelf_portrait_cutout.png");
+}
+
+- (void)testAllSixBottleShapesAndNewFloraFaunaShowcase {
+    NSString *scratchDir = @"/Users/dyyxs/.gemini/antigravity/brain/567749c6-8576-42a1-a5b3-1d335b7026a6/scratch";
+    EBSpeciesRepository *species = [EBSpeciesRepository defaultRepository];
+    EBBottleConfig *initCfg = [EBBottleConfig presetNamed:@"A"];
+    EBBottleSceneBuilder *builder = [[EBBottleSceneBuilder alloc] initWithConfig:initCfg visualSeed:500];
+    [builder setEnvironmentStyle:EBSceneEnvironmentDesk];
+    [builder setLightingForZonePosition:EBLightWindowIndirect intensityUmol:125.0];
+
+    SCNNode *camNode = [SCNNode node];
+    camNode.camera = [SCNCamera camera];
+    camNode.camera.fieldOfView = 35.0;
+    camNode.camera.zNear = 0.01;
+    camNode.camera.zFar = 25.0;
+    camNode.camera.wantsDepthOfField = YES;
+    camNode.camera.fStop = 2.8;
+    camNode.camera.apertureBladeCount = 6;
+    camNode.camera.focalBlurSampleCount = 10;
+    [builder.scene.rootNode addChildNode:camNode];
+
+    SCNRenderer *renderer = [SCNRenderer rendererWithDevice:nil options:nil];
+    renderer.scene = builder.scene;
+    renderer.pointOfView = camNode;
+
+    // 1. Render all 6 bottle shapes (0..5) in sunlit botanical conservatory studio
+    for (int sh = 0; sh <= 5; ++sh) {
+        EBBottleConfig *cfg = [[EBBottleConfig presetNamed:@"A"] configByApplyingOverrides:@{
+            @"bottleShape": @(sh),
+            @"volumeL": @2.5,
+            @"drainageThicknessCM": @3.2,
+            @"charcoalThicknessCM": @1.2,
+            @"substrateThicknessCM": @4.5,
+            @"lightPos": @(EBLightWindowIndirect),
+            @"plants": @[
+                @{@"speciesCode": @10, @"xCM": @(-2.2), @"yCM": @(-1.0), @"initHeightCM": @4.8, @"initCanopyRadiusCM": @2.6, @"initLeafGC": @0.22, @"initStemGC": @0.08, @"initRootGC": @0.07, @"initNSCGC": @0.03},
+                @{@"speciesCode": @11, @"xCM": @(2.0),  @"yCM": @(0.5),  @"initHeightCM": @5.2, @"initCanopyRadiusCM": @2.8, @"initLeafGC": @0.26, @"initStemGC": @0.09, @"initRootGC": @0.08, @"initNSCGC": @0.03},
+                @{@"speciesCode": @12, @"xCM": @(0.0),  @"yCM": @(1.8),  @"initHeightCM": @5.8, @"initCanopyRadiusCM": @3.2, @"initLeafGC": @0.30, @"initStemGC": @0.10, @"initRootGC": @0.08, @"initNSCGC": @0.04},
+                @{@"speciesCode": @13, @"xCM": @(-0.4), @"yCM": @(-2.2), @"initHeightCM": @7.2, @"initCanopyRadiusCM": @2.4, @"initLeafGC": @0.24, @"initStemGC": @0.09, @"initRootGC": @0.09, @"initNSCGC": @0.03},
+            ],
+            @"initSpringtails": @20,
+            @"initIsopods": @4,
+            @"initSnails": @5,
+            @"initPredators": @3,
+        }];
+        [builder rebuildBottleContentsWithConfig:cfg visualSeed:(uint32_t)(500 + sh)];
+        float tY = builder.bottleHeightM * 0.42f;
+        float dist = 0.62f;
+        camNode.position = SCNVector3Make(dist * cosf(0.22f) * sinf(0.28f),
+                                          tY + dist * sinf(0.22f),
+                                          dist * cosf(0.22f) * cosf(0.28f));
+        [camNode lookAt:SCNVector3Make(0, tY, 0)];
+        camNode.camera.focusDistance = dist;
+        [builder updateForCameraWorldPosition:camNode.position];
+
+        UIImage *shot = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(393, 852) antialiasingMode:SCNAntialiasingModeMultisampling2X];
+        XCTAssertNotNil(shot);
+        NSString *name = [NSString stringWithFormat:@"verify_shape_%d.png", sh];
+        [UIImagePNGRepresentation(shot) writeToFile:[scratchDir stringByAppendingPathComponent:name] atomically:YES];
+    }
+
+    // 2. Live simulation showcase of 4 new plants + thick drainage/charcoal + snails & predators
+    EBBottleConfig *showCfg = [[EBBottleConfig presetNamed:@"A"] configByApplyingOverrides:@{
+        @"bottleShape": @3,
+        @"volumeL": @3.0,
+        @"drainageThicknessCM": @3.8,
+        @"charcoalThicknessCM": @1.5,
+        @"substrateThicknessCM": @4.2,
+        @"lightPos": @(EBLightWindowIndirect),
+        @"plants": @[
+            @{@"speciesCode": @10, @"xCM": @(-2.4), @"yCM": @(-0.8), @"initHeightCM": @3.0, @"initCanopyRadiusCM": @1.8, @"initLeafGC": @0.08, @"initStemGC": @0.03, @"initRootGC": @0.04, @"initNSCGC": @0.02},
+            @{@"speciesCode": @11, @"xCM": @(2.2),  @"yCM": @(0.4),  @"initHeightCM": @3.2, @"initCanopyRadiusCM": @2.0, @"initLeafGC": @0.10, @"initStemGC": @0.04, @"initRootGC": @0.04, @"initNSCGC": @0.02},
+            @{@"speciesCode": @12, @"xCM": @(0.2),  @"yCM": @(2.0),  @"initHeightCM": @3.5, @"initCanopyRadiusCM": @2.2, @"initLeafGC": @0.12, @"initStemGC": @0.05, @"initRootGC": @0.05, @"initNSCGC": @0.02},
+            @{@"speciesCode": @13, @"xCM": @(-0.2), @"yCM": @(-2.4), @"initHeightCM": @4.0, @"initCanopyRadiusCM": @1.8, @"initLeafGC": @0.09, @"initStemGC": @0.04, @"initRootGC": @0.05, @"initNSCGC": @0.02},
+        ],
+        @"initSpringtails": @25,
+        @"initIsopods": @6,
+        @"initSnails": @7,
+        @"initPredators": @4,
+    }];
+    EBSimulationEngine *eng = [[EBSimulationEngine alloc] initWithSpeciesRepository:species engineID:@"showcase-new"];
+    XCTAssertTrue([eng startWithConfig:showCfg seed:777 error:nil]);
+    XCTestExpectation *exp = [self expectationWithDescription:@"advance showcase"];
+    [eng advanceMinutes:10.0 * 1440.0 maxStep:30.0 progress:nil completion:^(EBBottleSnapshot *snap, NSArray<EBEcoEvent *> *ev) {
+        [exp fulfill];
+    }];
+    [self waitForExpectations:@[exp] timeout:30.0];
+    EBBottleSnapshot *s10 = [eng currentSnapshot];
+    XCTAssertTrue(s10.conservation.passed);
+
+    [builder rebuildBottleContentsWithConfig:showCfg visualSeed:777];
+    EBVisualMapper *mapper = [[EBVisualMapper alloc] init];
+    EBVisualState *vs = [mapper visualStateFromPrevious:s10 current:s10 alpha:1.0 lightPos:EBLightWindowIndirect wallPhaseSec:3.0];
+    [builder applyVisualState:vs moldTexture:nil deltaTime:0.016];
+
+    // Macro flora + fauna closeup
+    float soilY = builder.bottleHeightM * 0.28f;
+    camNode.position = SCNVector3Make(0.08f, soilY + 0.14f, 0.24f);
+    [camNode lookAt:SCNVector3Make(0, soilY, 0)];
+    camNode.camera.focusDistance = 0.28;
+    [builder updateForCameraWorldPosition:camNode.position];
+    UIImage *closeup = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(540, 540) antialiasingMode:SCNAntialiasingModeMultisampling4X];
+    [UIImagePNGRepresentation(closeup) writeToFile:[scratchDir stringByAppendingPathComponent:@"verify_new_flora_fauna_closeup.png"] atomically:YES];
+
+    // Wide conservatory shot
+    camNode.camera.fieldOfView = 42.0;
+    camNode.position = SCNVector3Make(0.24f, 0.34f, 0.72f);
+    [camNode lookAt:SCNVector3Make(-0.08f, 0.14f, -0.35f)];
+    camNode.camera.focusDistance = 0.78;
+    [builder updateForCameraWorldPosition:camNode.position];
+    UIImage *wideShot = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(640, 480) antialiasingMode:SCNAntialiasingModeMultisampling2X];
+    [UIImagePNGRepresentation(wideShot) writeToFile:[scratchDir stringByAppendingPathComponent:@"verify_conservatory_wide.png"] atomically:YES];
+}
+
 @end

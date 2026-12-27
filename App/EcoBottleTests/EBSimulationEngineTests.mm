@@ -28,8 +28,8 @@
 
 - (void)testSnapshotMatchesDirectCCoreAndNotifiesOnMainThread {
     EBSpeciesRepository *species = [EBSpeciesRepository defaultRepository];
-    XCTAssertEqual(species.plantSpecies.count, (NSUInteger)10);
-    XCTAssertEqual(species.animalSpecies.count, (NSUInteger)2);
+    XCTAssertEqual(species.plantSpecies.count, (NSUInteger)14);
+    XCTAssertEqual(species.animalSpecies.count, (NSUInteger)4);
     XCTAssertEqual(species.substrates.count, (NSUInteger)6);
 
     EBBottleConfig *cfg = [EBBottleConfig presetNamed:@"A"];

@@ -9,6 +9,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface EBSoilAndMossNode : NSObject
 @property (nonatomic, readonly, strong) SCNNode *rootNode;
 @property (nonatomic, readonly) float soilTopY;
+@property (nonatomic, readonly, copy) NSArray<NSValue *> *hardscapeCreviceAnchors;
+@property (nonatomic, readonly, copy) NSArray<NSValue *> *wallCavityWorldPoints;
 
 - (instancetype)initWithConfig:(EBBottleConfig *)config
                  innerRadiusM:(float)innerRadiusM;
@@ -23,6 +25,13 @@ NS_ASSUME_NONNULL_BEGIN
                         shape:(NSInteger)shape
                 bottleHeightM:(float)bottleHeightM
                 avoidXZPoints:(nullable NSArray<NSValue *> *)avoidXZPoints;
+
+- (instancetype)initWithConfig:(EBBottleConfig *)config
+                 innerRadiusM:(float)innerRadiusM
+                        shape:(NSInteger)shape
+                bottleHeightM:(float)bottleHeightM
+                avoidXZPoints:(nullable NSArray<NSValue *> *)avoidXZPoints
+                   visualSeed:(uint32_t)visualSeed;
 
 - (float)topsoilYAtX:(float)x z:(float)z;
 

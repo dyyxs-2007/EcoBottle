@@ -9,18 +9,34 @@
 
 @implementation EBSpecimenPlateView {
     EBCodexEntry *_entry;
+    UIImageView *_artworkView;
 }
 
 - (instancetype)initWithEntry:(EBCodexEntry *)entry {
     self = [super initWithFrame:CGRectZero];
     if (self) {
         _entry = entry;
-        self.backgroundColor = [UIColor colorWithRed:0.973 green:0.961 blue:0.933 alpha:1.0]; // #F8F5EE archival plate
-        self.layer.cornerRadius = 18.0;
+        self.backgroundColor = [EBLabTheme surfaceRaised];
+        self.layer.cornerRadius = [EBLabTheme radiusLarge];
         self.layer.cornerCurve = kCACornerCurveContinuous;
         self.layer.borderWidth = 0.5;
         self.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
         self.clipsToBounds = YES;
+
+        UIColor *ink = _entry.unlocked ? [EBLabTheme mossAccent] : [EBLabTheme inkMuted];
+        _artworkView = [[UIImageView alloc] initWithImage:[EBLabTheme botanicalIconForSpeciesCode:_entry.code
+                                                                                          isAnimal:_entry.isAnimal
+                                                                                              size:CGSizeMake(112, 112)
+                                                                                         tintColor:ink]];
+        _artworkView.contentMode = UIViewContentModeScaleAspectFit;
+        _artworkView.translatesAutoresizingMaskIntoConstraints = NO;
+        [self addSubview:_artworkView];
+        [NSLayoutConstraint activateConstraints:@[
+            [_artworkView.centerXAnchor constraintEqualToAnchor:self.centerXAnchor],
+            [_artworkView.centerYAnchor constraintEqualToAnchor:self.centerYAnchor constant:8],
+            [_artworkView.widthAnchor constraintEqualToConstant:112.0],
+            [_artworkView.heightAnchor constraintEqualToConstant:112.0],
+        ]];
     }
     return self;
 }
@@ -29,14 +45,15 @@
     CGContextRef ctx = UIGraphicsGetCurrentContext();
     if (!ctx) { return; }
 
-    // Fine herbarium double frame rule
+    // Concentric archival herbarium frame (outer 20pt radius - 10pt inset = 10pt inner radius) + label & stamp
     [[EBLabTheme hairlineColor] setStroke];
-    CGContextSetLineWidth(ctx, 0.5);
     CGRect frame = CGRectInset(rect, 10, 10);
-    CGContextStrokeRect(ctx, frame);
+    UIBezierPath *archivalBorder = [UIBezierPath bezierPathWithRoundedRect:frame cornerRadius:10.0];
+    archivalBorder.lineWidth = 0.75;
+    [archivalBorder stroke];
 
     NSString *codeStr = [NSString stringWithFormat:@"NO. %02ld", (long)_entry.code + 1];
-    [codeStr drawAtPoint:CGPointMake(CGRectGetMinX(frame) + 8, CGRectGetMinY(frame) + 6) withAttributes:@{
+    [codeStr drawAtPoint:CGPointMake(CGRectGetMinX(frame) + 10, CGRectGetMinY(frame) + 7) withAttributes:@{
         NSFontAttributeName: [EBLabTheme monoMetricFontOfSize:10.0 weight:UIFontWeightMedium],
         NSForegroundColorAttributeName: [EBLabTheme inkMuted],
     }];
@@ -48,84 +65,8 @@
         NSForegroundColorAttributeName: stampCol,
     };
     CGSize stampSz = [stampStr sizeWithAttributes:stampAttrs];
-    [stampStr drawAtPoint:CGPointMake(CGRectGetMaxX(frame) - stampSz.width - 8, CGRectGetMinY(frame) + 6)
+    [stampStr drawAtPoint:CGPointMake(CGRectGetMaxX(frame) - stampSz.width - 10, CGRectGetMinY(frame) + 7)
            withAttributes:stampAttrs];
-
-    CGPoint c = CGPointMake(CGRectGetMidX(rect), CGRectGetMidY(rect) + 6.0);
-    UIColor *ink = _entry.unlocked ? [EBLabTheme mossAccent] : [EBLabTheme inkMuted];
-    [ink setStroke];
-    [[ink colorWithAlphaComponent:(_entry.unlocked ? 0.14 : 0.08)] setFill];
-    CGContextSetLineWidth(ctx, 1.5);
-    CGContextSetLineCap(ctx, kCGLineCapRound);
-    CGContextSetLineJoin(ctx, kCGLineJoinRound);
-
-    if (_entry.isAnimal) {
-        // Minimalist zoological springtail / isopod dorsal illustration
-        for (int seg = -1; seg <= 1; ++seg) {
-            UIBezierPath *body = [UIBezierPath bezierPathWithOvalInRect:CGRectMake(c.x - 16 + seg * 18, c.y - 11, 24, 22)];
-            [body fill];
-            [body stroke];
-        }
-        for (int i = -1; i <= 1; ++i) {
-            CGFloat x = c.x + i * 16.0;
-            CGContextMoveToPoint(ctx, x, c.y - 11);
-            CGContextAddQuadCurveToPoint(ctx, x - 4, c.y - 20, x - 10, c.y - 25);
-            CGContextMoveToPoint(ctx, x, c.y + 11);
-            CGContextAddQuadCurveToPoint(ctx, x - 4, c.y + 20, x - 10, c.y + 25);
-        }
-        // Antennae
-        CGContextMoveToPoint(ctx, c.x + 24, c.y - 4);
-        CGContextAddQuadCurveToPoint(ctx, c.x + 38, c.y - 12, c.x + 44, c.y - 18);
-        CGContextMoveToPoint(ctx, c.x + 24, c.y + 4);
-        CGContextAddQuadCurveToPoint(ctx, c.x + 38, c.y + 12, c.x + 44, c.y + 18);
-        CGContextStrokePath(ctx);
-    } else if (_entry.isMoss) {
-        // Delicate bryophyte cushion sprigs
-        UIBezierPath *mound = [UIBezierPath bezierPathWithArcCenter:CGPointMake(c.x, c.y + 30)
-                                                             radius:44.0
-                                                         startAngle:M_PI * 1.15
-                                                           endAngle:M_PI * 1.85
-                                                          clockwise:YES];
-        [mound stroke];
-        for (int s = -3; s <= 3; ++s) {
-            CGFloat bx = c.x + s * 10.0;
-            CGFloat by = c.y + 22.0 + fabs(s) * 2.0;
-            CGFloat tipY = c.y - 26.0 + fabs(s) * 5.0;
-            CGContextMoveToPoint(ctx, bx, by);
-            CGContextAddQuadCurveToPoint(ctx, bx + s * 2.0, (by + tipY) * 0.5, bx + s * 3.5, tipY);
-            for (int lv = 1; lv <= 3; ++lv) {
-                CGFloat t = lv / 4.0;
-                CGFloat ly = by + (tipY - by) * t;
-                CGFloat lx = bx + s * 3.5 * t;
-                CGContextMoveToPoint(ctx, lx, ly);
-                CGContextAddLineToPoint(ctx, lx - 5.5, ly - 5.0);
-                CGContextMoveToPoint(ctx, lx, ly);
-                CGContextAddLineToPoint(ctx, lx + 5.5, ly - 5.0);
-            }
-        }
-        CGContextStrokePath(ctx);
-    } else {
-        // Botanical leaf blade, petiole, midrib & lateral veins
-        UIBezierPath *leaf = [UIBezierPath bezierPath];
-        [leaf moveToPoint:CGPointMake(c.x, c.y + 42)];
-        [leaf addQuadCurveToPoint:CGPointMake(c.x, c.y - 52) controlPoint:CGPointMake(c.x - 42, c.y - 8)];
-        [leaf addQuadCurveToPoint:CGPointMake(c.x, c.y + 42) controlPoint:CGPointMake(c.x + 42, c.y - 8)];
-        [leaf closePath];
-        [leaf fill];
-        [leaf stroke];
-
-        CGContextMoveToPoint(ctx, c.x, c.y + 56);
-        CGContextAddLineToPoint(ctx, c.x, c.y - 44);
-        for (int v = -2; v <= 2; ++v) {
-            CGFloat y = c.y + v * 13.0 - 4.0;
-            CGFloat span = 18.0 - fabs(v) * 3.0;
-            CGContextMoveToPoint(ctx, c.x, y + 4.0);
-            CGContextAddQuadCurveToPoint(ctx, c.x - span * 0.5, y, c.x - span, y - 9.0);
-            CGContextMoveToPoint(ctx, c.x, y + 4.0);
-            CGContextAddQuadCurveToPoint(ctx, c.x + span * 0.5, y, c.x + span, y - 9.0);
-        }
-        CGContextStrokePath(ctx);
-    }
 }
 
 @end
@@ -147,6 +88,7 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = _entry.nameZH;
+    self.edgesForExtendedLayout = UIRectEdgeNone;
     [EBLabTheme applyPaperBackgroundToView:self.view];
 
     UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
@@ -167,41 +109,29 @@
     latinLbl.textColor = [EBLabTheme inkSecondary];
     latinLbl.text = _entry.nameEN;
 
-    UIView *catPill = [EBLabTheme statusPillView];
-    [EBLabTheme updateStatusPill:catPill
-                            text:_entry.categoryLabel
-                           color:(_entry.unlocked ? [EBLabTheme mossAccent] : [EBLabTheme inkMuted])];
-    [catPill setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-
-    NSMutableArray<UIView *> *badges = [NSMutableArray arrayWithObject:catPill];
+    UILabel *metaLine = [[UILabel alloc] init];
+    NSMutableAttributedString *metaAttr = [[NSMutableAttributedString alloc] initWithString:(_entry.categoryLabel ?: @"") attributes:@{
+        NSFontAttributeName: [EBLabTheme bodyMediumFontOfSize:12.5],
+        NSForegroundColorAttributeName: (_entry.unlocked ? [EBLabTheme mossAccent] : [EBLabTheme inkMuted]),
+    }];
     if (_entry.cuttingCount > 0) {
-        UIView *cutPill = [EBLabTheme statusPillView];
-        [EBLabTheme updateStatusPill:cutPill
-                                text:[NSString stringWithFormat:@"插穗 %ld 份", (long)_entry.cuttingCount]
-                               color:[EBLabTheme amberWarn]];
-        [cutPill setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-        [badges addObject:cutPill];
+        [metaAttr appendAttributedString:[[NSAttributedString alloc] initWithString:[NSString stringWithFormat:@" · 插穗 %ld 份", (long)_entry.cuttingCount] attributes:@{
+            NSFontAttributeName: [EBLabTheme monoMetricFontOfSize:12.0 weight:UIFontWeightMedium],
+            NSForegroundColorAttributeName: [EBLabTheme amberWarn],
+        }]];
     }
-    UIView *badgeSpacer = [[UIView alloc] init];
-    [badgeSpacer setContentHuggingPriority:UILayoutPriorityFittingSizeLevel forAxis:UILayoutConstraintAxisHorizontal];
-    [badges addObject:badgeSpacer];
+    metaLine.attributedText = metaAttr;
 
-    UIStackView *badgeRow = [[UIStackView alloc] initWithArrangedSubviews:badges];
-    badgeRow.axis = UILayoutConstraintAxisHorizontal;
-    badgeRow.spacing = 8.0;
-    badgeRow.alignment = UIStackViewAlignmentCenter;
-
-    UIStackView *headerStack = [[UIStackView alloc] initWithArrangedSubviews:@[zhLbl, latinLbl, badgeRow]];
+    UIStackView *headerStack = [[UIStackView alloc] initWithArrangedSubviews:@[zhLbl, latinLbl, metaLine]];
     headerStack.axis = UILayoutConstraintAxisVertical;
     headerStack.spacing = 4.0;
-    [headerStack setCustomSpacing:8.0 afterView:latinLbl];
+    [headerStack setCustomSpacing:6.0 afterView:latinLbl];
 
     UIView *paramsCard = [[UIView alloc] init];
-    paramsCard.backgroundColor = [UIColor colorWithRed:0.988 green:0.984 blue:0.973 alpha:0.92];
-    paramsCard.layer.cornerRadius = 14.0;
+    paramsCard.backgroundColor = [EBLabTheme surfaceSunken];
+    paramsCard.layer.cornerRadius = [EBLabTheme radiusMedium];
     paramsCard.layer.cornerCurve = kCACornerCurveContinuous;
-    paramsCard.layer.borderWidth = 0.5;
-    paramsCard.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
+    paramsCard.layer.borderWidth = 0.0;
 
     NSMutableParagraphStyle *ps = [[NSMutableParagraphStyle alloc] init];
     ps.lineSpacing = 5.0;
@@ -226,7 +156,25 @@
     EBLabStickyNoteView *note = [[EBLabStickyNoteView alloc] init];
     [note setTitle:@"生理观察手账" body:_entry.fieldNote accentColor:[EBLabTheme mossAccent] animated:NO];
 
-    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[plate, headerStack, paramsCard, note]];
+    NSMutableArray *arranged = [NSMutableArray arrayWithObjects:plate, headerStack, paramsCard, note, nil];
+    if (!_entry.unlocked && _entry.unlockConditionText.length > 0) {
+        EBLabStickyNoteView *unlockNote = [[EBLabStickyNoteView alloc] init];
+        [unlockNote setTitle:@"解锁条件"
+                        body:_entry.unlockConditionText
+                 accentColor:[EBLabTheme amberWarn]
+                    animated:NO];
+        [arranged addObject:unlockNote];
+    } else if (_entry.cuttingCount > 0) {
+        EBLabStickyNoteView *cutNote = [[EBLabStickyNoteView alloc] init];
+        [cutNote setTitle:@"驯化插穗库存"
+                     body:[NSString stringWithFormat:@"当前持有 %ld 份母瓶驯化插穗，造瓶栽种此物种将获得初始储糖 NSC +75%% 与根叶 +30%% 加成，并延续 F1 世代谱系。",
+                           (long)_entry.cuttingCount]
+              accentColor:[EBLabTheme mossAccent]
+                 animated:NO];
+        [arranged addObject:cutNote];
+    }
+
+    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:arranged];
     stack.axis = UILayoutConstraintAxisVertical;
     stack.spacing = 14.0;
     stack.translatesAutoresizingMaskIntoConstraints = NO;
@@ -275,7 +223,7 @@
 
 - (void)setupViews {
     _cardView = [[UIView alloc] init];
-    _cardView.layer.cornerRadius = 16.0;
+    _cardView.layer.cornerRadius = [EBLabTheme radiusLarge];
     _cardView.layer.cornerCurve = kCACornerCurveContinuous;
     _cardView.layer.borderWidth = 0.5;
     _cardView.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
@@ -283,7 +231,7 @@
     [self.contentView addSubview:_cardView];
 
     _iconBox = [[UIView alloc] init];
-    _iconBox.layer.cornerRadius = 12.0;
+    _iconBox.layer.cornerRadius = [EBLabTheme radiusSmall]; // Concentric: 20pt card - 12pt inset = 8pt
     _iconBox.layer.cornerCurve = kCACornerCurveContinuous;
     _iconBox.translatesAutoresizingMaskIntoConstraints = NO;
     [_iconBox.widthAnchor constraintEqualToConstant:42.0].active = YES;
@@ -311,7 +259,7 @@
     _cuttingBadge.font = [EBLabTheme monoMetricFontOfSize:11.0 weight:UIFontWeightSemibold];
     _cuttingBadge.textColor = [EBLabTheme mossAccent];
     _cuttingBadge.backgroundColor = [[EBLabTheme mossAccent] colorWithAlphaComponent:0.12];
-    _cuttingBadge.layer.cornerRadius = 8.0;
+    _cuttingBadge.layer.cornerRadius = [EBLabTheme radiusSmall];
     _cuttingBadge.layer.cornerCurve = kCACornerCurveContinuous;
     _cuttingBadge.clipsToBounds = YES;
     _cuttingBadge.textAlignment = NSTextAlignmentCenter;
@@ -347,20 +295,23 @@
 
 - (void)configureWithEntry:(EBCodexEntry *)entry {
     _cardView.backgroundColor = entry.unlocked
-        ? [UIColor colorWithRed:0.988 green:0.984 blue:0.973 alpha:0.95]
-        : [[EBLabTheme paperColor] colorWithAlphaComponent:0.70];
-
-    NSString *sym = !entry.unlocked ? @"lock.fill" : (entry.isAnimal ? @"ant.fill" : @"leaf.fill");
-    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:17.0 weight:UIImageSymbolWeightMedium];
-    _iconView.image = [UIImage systemImageNamed:sym withConfiguration:cfg];
+        ? [[EBLabTheme surfaceRaised] colorWithAlphaComponent:0.96]
+        : [EBLabTheme surfaceSunken];
+    _cardView.layer.borderWidth = entry.unlocked ? 0.5 : 0.0;
 
     UIColor *accent = entry.unlocked ? [EBLabTheme mossAccent] : [EBLabTheme inkMuted];
-    _iconView.tintColor = accent;
-    _iconBox.backgroundColor = [accent colorWithAlphaComponent:0.12];
+    _iconView.image = [EBLabTheme botanicalIconForSpeciesCode:entry.code
+                                                     isAnimal:entry.isAnimal
+                                                         size:CGSizeMake(34.0, 34.0)
+                                                    tintColor:accent];
+    _iconView.alpha = entry.unlocked ? 1.0 : 0.72;
+    _iconBox.backgroundColor = [accent colorWithAlphaComponent:0.10];
 
     _titleLabel.text = entry.nameZH;
     _titleLabel.textColor = entry.unlocked ? [EBLabTheme inkPrimary] : [EBLabTheme inkMuted];
-    _subLabel.text = [NSString stringWithFormat:@"%@ · %@", entry.nameEN, entry.categoryLabel];
+    _subLabel.text = entry.unlocked
+        ? [NSString stringWithFormat:@"%@ · %@", entry.nameEN, entry.categoryLabel]
+        : [NSString stringWithFormat:@"未解锁 · %@", entry.unlockConditionText];
 
     if (entry.cuttingCount > 0) {
         _cuttingBadge.hidden = NO;
@@ -410,6 +361,8 @@
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    self.title = @"物种图鉴";
+    self.edgesForExtendedLayout = UIRectEdgeNone;
     [EBLabTheme applyPaperBackgroundToView:self.tableView];
     [EBLabTheme configureNavigationBarAppearance:self.navigationController.navigationBar];
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
@@ -417,6 +370,7 @@
     self.tableView.rowHeight = UITableViewAutomaticDimension;
     self.tableView.estimatedRowHeight = 84.0;
     [self setupProgressHeader];
+    [self syncDataFromViewModel];
 }
 
 - (void)setupProgressHeader {
@@ -424,8 +378,8 @@
     _headerContainer.backgroundColor = [UIColor clearColor];
 
     UIView *card = [[UIView alloc] init];
-    card.backgroundColor = [UIColor colorWithRed:0.988 green:0.984 blue:0.973 alpha:0.92];
-    card.layer.cornerRadius = 16.0;
+    card.backgroundColor = [[EBLabTheme surfaceRaised] colorWithAlphaComponent:0.94];
+    card.layer.cornerRadius = [EBLabTheme radiusLarge];
     card.layer.cornerCurve = kCACornerCurveContinuous;
     card.layer.borderWidth = 0.5;
     card.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
@@ -502,9 +456,20 @@
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
+    [self syncDataFromViewModel];
+}
+
+- (void)syncDataFromViewModel {
     [_vm reload];
     self.title = @"物种图鉴";
     NSInteger total = MAX(1, _vm.entries.count);
+    NSInteger plantCnt = 0, animalCnt = 0;
+    for (EBCodexEntry *e in _vm.entries) {
+        if (e.isAnimal) { animalCnt++; } else { plantCnt++; }
+    }
+    [_filterSeg setTitle:[NSString stringWithFormat:@"全部 (%lu)", (unsigned long)_vm.entries.count] forSegmentAtIndex:0];
+    [_filterSeg setTitle:[NSString stringWithFormat:@"植物 (%ld)", (long)plantCnt] forSegmentAtIndex:1];
+    [_filterSeg setTitle:[NSString stringWithFormat:@"微小动物 (%ld)", (long)animalCnt] forSegmentAtIndex:2];
     _progressLabel.text = [NSString stringWithFormat:@"%ld / %ld", (long)_vm.unlockedCount, (long)_vm.entries.count];
     _progressBar.progress = (float)_vm.unlockedCount / (float)total;
     [self reloadFilteredEntries];

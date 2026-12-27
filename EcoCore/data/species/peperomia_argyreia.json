@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "peperomia_argyreia",
+  "species_code": 11,
+  "category": "plant",
+  "name_zh": "西瓜皮椒草",
+  "name_en": "Watermelon Peperomia",
+  "scientific_name": "Peperomia argyreia",
+  "params": {
+    "light_comp_umol_m2_s": 10.0,
+    "light_sat_umol_m2_s": 185.0,
+    "pmax_ref_umol_m2_s": 7.4,
+    "alpha_quantum_yield": 0.052,
+    "theta_curvature": 0.74,
+    "co2_comp_ppm": 45.0,
+    "co2_kc_ppm": 320.0,
+    "t_opt_c": 22.5,
+    "t_min_c": 12.0,
+    "t_max_c": 33.0,
+    "q10_resp": 2.0,
+    "r_maint_ref_per_day": 0.0112,
+    "growth_eff": 0.76,
+    "alloc_leaf": 0.58,
+    "alloc_stem": 0.22,
+    "alloc_root": 0.20,
+    "max_height_cm": 15.0,
+    "max_canopy_radius_cm": 9.0,
+    "sla_cm2_per_gC": 310.0,
+    "wfps_rot_threshold": 0.76,
+    "wfps_drought_threshold": 0.22,
+    "shade_tolerance": 0.72,
+    "n_demand_mg_per_gC": 25.0,
+    "litter_cn_ratio": 24.0,
+    "dpm_rpm_ratio": 1.6,
+    "stomatal_cond_max": 0.30,
+    "is_moss": false,
+    "is_trap_plant": false
+  },
+  "sources": {
+    "ecology": "胡椒科盾状厚肉质叶植物：耐轻度干燥，喜散射光与疏松排水基质"
+  }
+}

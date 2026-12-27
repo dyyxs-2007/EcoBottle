@@ -116,6 +116,7 @@
     _nav.delegate = self;
     _nav.interactivePopGestureRecognizer.delegate = self;
     [EBLabTheme configureTransparentNavigationBarAppearance:_nav.navigationBar];
+    _window.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
     _window.rootViewController = _nav;
     [_window makeKeyAndVisible];
 }
@@ -189,6 +190,7 @@
 }
 
 - (void)openTwinExperimentForBottleID:(NSString *)bottleID {
+    [_container.bottleStore recordTwinExperimentCompleted];
     EBBottleRecord *rec = [_container.bottleStore recordForBottleID:bottleID];
     EBTwinBottleViewModel *vm = [[EBTwinBottleViewModel alloc] initWithBaseConfig:rec.config
                                                                              seed:rec.seed
@@ -207,6 +209,7 @@
 }
 
 - (void)openAutopsyForBottleID:(NSString *)bottleID snapshot:(EBBottleSnapshot *)snapshot {
+    [_container.bottleStore recordAutopsyCompleted];
     EBAutopsyViewModel *vm = [[EBAutopsyViewModel alloc] initWithBottleID:bottleID
                                                                  snapshot:snapshot
                                                               bottleStore:_container.bottleStore

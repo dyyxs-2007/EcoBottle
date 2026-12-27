@@ -86,6 +86,11 @@ void eco_light_step(eco_world_t* w, double dt_minutes) {
         }
     }
 
+    double w_light = (w->weather_light_mult > 0.1) ? w->weather_light_mult : 1.0;
+    if (w->cfg.light_pos == ECO_LIGHT_GROW_LAMP) {
+        w_light = 1.0 + 0.35 * (w_light - 1.0);
+    }
+    ext_par *= w_light;
     double ext_solar = ext_par * solar_per_par;
 
     /* Glass transmission attenuated by thickness and condensation fog */

@@ -7,6 +7,7 @@ NS_ASSUME_NONNULL_BEGIN
 @interface EBProceduralTextures : NSObject
 + (UIImage *)leafDiffuseTextureForSpeciesCode:(NSInteger)speciesCode;
 + (UIImage *)leafNormalTexture;
++ (UIImage *)leafNormalTextureForSpeciesCode:(NSInteger)speciesCode;
 + (UIImage *)soilStrataTextureWithHasDrainage:(BOOL)hasDrainage hasCharcoal:(BOOL)hasCharcoal;
 + (UIImage *)soilStrataNormalTextureWithHasDrainage:(BOOL)hasDrainage hasCharcoal:(BOOL)hasCharcoal;
 + (UIImage *)drainagePebbleDiffuseTexture;
@@ -15,11 +16,28 @@ NS_ASSUME_NONNULL_BEGIN
 + (UIImage *)charcoalLayerNormalTexture;
 + (UIImage *)humusSoilDiffuseTexture;
 + (UIImage *)humusSoilNormalTexture;
++ (UIImage *)humusSoilRoughnessTexture;
 + (UIImage *)meshBarrierTexture;
 + (UIImage *)volcanicRockNormalTexture;
++ (UIImage *)seiryuRockDiffuseTexture;
++ (UIImage *)seiryuRockNormalTexture;
++ (UIImage *)driftwoodBarkDiffuseTexture;
++ (UIImage *)driftwoodBarkNormalTexture;
 + (UIImage *)mossDiffuseTexture;
++ (UIImage *)mossNormalTexture;
 + (UIImage *)woodDeskTexture;
 + (UIImage *)woodDeskNormalTexture;
++ (UIImage *)woodDeskRoughnessTexture;
++ (UIImage *)studioRoomBackdropTextureForLightPos:(NSInteger)lightPos;
++ (UIImage *)studioPlasterWallTexture;
++ (UIImage *)windowGardenBackdropTextureForLightPos:(NSInteger)lightPos;
++ (UIImage *)windowSkyLayerTextureForLightPos:(NSInteger)lightPos;
++ (UIImage *)windowMidFoliageLayerTextureForLightPos:(NSInteger)lightPos;
++ (UIImage *)windowNearSilhouetteLayerTextureForLightPos:(NSInteger)lightPos;
++ (UIImage *)botanicalWallPrintTextureVariant:(NSInteger)variant;
++ (UIImage *)shelfPortraitBackdropTexture;
++ (UIImage *)linenCoasterTexture;
++ (UIImage *)dappledSunGoboTexture;
 + (UIImage *)corkDiffuseTexture;
 + (UIImage *)corkNormalTexture;
 + (UIImage *)contactShadowTexture;

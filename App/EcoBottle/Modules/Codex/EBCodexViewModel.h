@@ -15,6 +15,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy) NSString *categoryLabel;
 @property (nonatomic, readonly, copy) NSString *parameterSummary;
 @property (nonatomic, readonly, copy) NSString *fieldNote;
+@property (nonatomic, readonly, copy) NSString *unlockConditionText;
 @end
 
 @interface EBCodexViewModel : NSObject

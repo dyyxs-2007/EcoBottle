@@ -10,7 +10,9 @@ enum {
     FLAG_FAUNA_BOOM         = 1 << 5,
     FLAG_FAUNA_CRASH        = 1 << 6,
     FLAG_CRITICAL_WARNING   = 1 << 7,
-    FLAG_COLLAPSED          = 1 << 8
+    FLAG_COLLAPSED          = 1 << 8,
+    FLAG_WEATHER_SHIFT      = 1 << 9,
+    FLAG_HERBIVORE_SURGE    = 1 << 10
 };
 
 static double clamp_d(double v, double lo, double hi) {
@@ -41,7 +43,9 @@ void eco_events_push(eco_world_t* w, eco_event_type_t type, int32_t subject_inde
         8.0,    /* HEAT_GAIN (deg C) */
         0.0004, /* MOLD_GROWTH (gC) */
         0.0004, /* FAUNA_GRAZING (gC) */
-        0.05    /* LIGHT_COMPETITION */
+        0.05,   /* LIGHT_COMPETITION */
+        0.0005, /* HERBIVORY (gC) */
+        0.0003  /* PREDATION (gC) */
     };
 
     for (int f = 1; f < ECO_FLUX_COUNT; ++f) {
@@ -208,6 +212,20 @@ void eco_events_step(eco_world_t* w, double dt_minutes) {
             w->emitted_flags |= FLAG_FAUNA_CRASH;
             eco_events_push(w, ECO_EVENT_FAUNA_CRASH, 0, (double)sp_count);
         }
+    }
+
+    if (!(w->emitted_flags & FLAG_WEATHER_SHIFT) && fabs(w->weather_temp_offset_c) > 2.8) {
+        w->emitted_flags |= FLAG_WEATHER_SHIFT;
+        eco_events_push(w, ECO_EVENT_WEATHER_SHIFT, -1, w->weather_temp_offset_c);
+    }
+
+    double snail_mass_gC = fmax(1e-7, w->cfg.animal_species[2].body_mass_mgC * 1e-3);
+    int snail_count = (int)llround(w->snail_gC / snail_mass_gC);
+    int surge_thresh = (10 > 2 * w->initial_snail_count) ? 10 : (2 * w->initial_snail_count);
+    if (w->initial_snail_count >= 1 && !(w->emitted_flags & FLAG_HERBIVORE_SURGE) &&
+        (snail_count >= surge_thresh)) {
+        w->emitted_flags |= FLAG_HERBIVORE_SURGE;
+        eco_events_push(w, ECO_EVENT_HERBIVORE_SURGE, 2, (double)snail_count);
     }
 
     /* Critical index (combines biophysical state + real-time Critical Slowing Down variance/AR(1)) */

@@ -60,14 +60,15 @@
 
         _initSpringtails = base.initSpringtails;
         _initIsopods = base.initIsopods;
+        _initSnails = base.initSnails;
+        _initPredators = base.initPredators;
         _initialWaterML = base.initialWaterML;
         _ambientTempC = base.ambientTempC;
-        if (prefillConfig) {
-            _lightPos = (EBLightPosition)base.lightPos;
-            _lightIntensityUmol = base.lightIntensityUmol;
-        } else {
-            [self applyLightDefaultsForDeskSlot:_deskSlot];
+        _startFromSeeds = (prefillConfig == nil);
+        if (_startFromSeeds) {
+            [self applyPlantStartStage:YES];
         }
+        [self applyLightDefaultsForDeskSlot:_deskSlot];
     }
     return self;
 }
@@ -92,11 +93,13 @@
 - (NSDictionary<NSNumber *, NSNumber *> *)cuttingInventory { return [_store cuttingInventory]; }
 
 - (double)innerRadiusCM {
-    // Matches EcoCore / EBBottleSceneBuilder geometric scaling
+    // Matches EcoCore / EBBottleSceneBuilder geometric scaling across 6 bottle shapes
     double r = cbrt((_volumeL * 1000.0) / (M_PI * 2.2));
     if (_bottleShape == 0) { r = cbrt((3.0 * _volumeL * 1000.0) / (3.4 * M_PI)) * 0.90; }
     else if (_bottleShape == 2) { r = cbrt((_volumeL * 1000.0) / (M_PI * 2.5)) * 0.90; }
-    return fmax(5.0, fmin(14.0, r));
+    else if (_bottleShape == 4) { r *= 1.06; }
+    else if (_bottleShape == 5) { r *= 0.94; }
+    return fmax(5.0, fmin(14.5, r));
 }
 
 - (double)estimatedWFPSPercent {
@@ -142,6 +145,140 @@
     }
     double bonus = (_drainageType == EBDrainageNone) ? -0.10 : (0.04 * _drainageThicknessCM);
     return fmin(0.98, fmax(0.08, acc + bonus));
+}
+
+static inline double EBClampRadar(double v) {
+    return fmin(0.98, fmax(0.08, v));
+}
+
+- (double)bottleRadarWaterReserve {
+    double wfps = self.estimatedWFPSPercent;
+    double wfpsScore = (wfps < 25.0) ? (wfps / 25.0) * 0.45
+                     : ((wfps <= 62.0) ? (0.45 + 0.55 * (1.0 - fabs(wfps - 50.0) / 25.0))
+                                       : fmax(0.45, 1.0 - (wfps - 62.0) / 55.0));
+    NSInteger mossCount = 0;
+    for (EBMutablePlantPlacement *p in _mutablePlants) {
+        EBPlantSpecies *sp = [_speciesRepository plantSpeciesWithCode:p.speciesCode];
+        if (sp ? sp.isMoss : (p.speciesCode == 6 || p.speciesCode == 7)) { mossCount++; }
+    }
+    double volBuffer = fmin(1.0, fmax(0.0, (_volumeL - 1.2) / 3.0)) * 0.10;
+    double mossBonus = fmin(0.10, mossCount * 0.05);
+    double v = 0.40 * self.radarWaterRetention + 0.46 * wfpsScore + volBuffer + mossBonus;
+    return EBClampRadar(v);
+}
+
+- (double)bottleRadarAeration {
+    double wfps = self.estimatedWFPSPercent;
+    double waterlogPenalty = (wfps > 60.0) ? fmin(0.42, (wfps - 60.0) * 0.011) : 0.0;
+    double drainBonus = (_drainageType == EBDrainageNone || _drainageThicknessCM < 0.2)
+        ? -0.15
+        : fmin(0.18, 0.045 * _drainageThicknessCM);
+    double charBonus = fmin(0.10, _charcoalThicknessCM * 0.06) - (_charcoalThicknessCM < 0.1 ? 0.04 : 0.0);
+    double shapeOffset = (_bottleShape == 2 || _bottleShape == 4) ? -0.05 : ((_bottleShape == 1 || _bottleShape == 3) ? 0.03 : 0.0);
+    double v = 0.43 * self.radarPorosity + 0.41 * self.radarDrainage + drainBonus + charBonus + shapeOffset - waterlogPenalty;
+    return EBClampRadar(v);
+}
+
+- (double)bottleRadarFertility {
+    double thickBonus = fmin(0.18, (_substrateThicknessCM / 6.0) * 0.14);
+    double isopodBonus = fmin(0.14, (_initIsopods / 12.0) * 0.14);
+    double snailRecycle = fmin(0.05, _initSnails * 0.008);
+    double volBonus = fmin(0.08, (_volumeL / 4.5) * 0.08);
+    double v = 0.65 * self.radarOrganicMatter + thickBonus + isopodBonus + snailRecycle + volBonus;
+    return EBClampRadar(v);
+}
+
+- (double)bottleRadarPhotosynthesis {
+    if (_mutablePlants.count == 0) {
+        return 0.08;
+    }
+    NSMutableSet<NSNumber *> *speciesSet = [NSMutableSet set];
+    for (EBMutablePlantPlacement *p in _mutablePlants) {
+        [speciesSet addObject:@(p.speciesCode)];
+    }
+    double countCurve = fmin(1.0, (double)_mutablePlants.count / 4.0) * 0.80 + fmin(0.20, speciesSet.count * 0.065);
+    if (_mutablePlants.count > 7) {
+        countCurve -= (_mutablePlants.count - 7) * 0.04;
+    }
+    double lightScore = 0.55;
+    if (_lightIntensityUmol < 65.0) {
+        lightScore = 0.25 + (_lightIntensityUmol / 65.0) * 0.35;
+    } else if (_lightIntensityUmol <= 190.0) {
+        lightScore = 0.94 - fabs(_lightIntensityUmol - 135.0) * 0.0016;
+    } else {
+        lightScore = fmax(0.32, 0.86 - (_lightIntensityUmol - 190.0) * 0.0028);
+    }
+    double totalBedCM = _drainageThicknessCM + _charcoalThicknessCM + _substrateThicknessCM;
+    double headspacePenalty = (totalBedCM > 10.0) ? fmin(0.18, (totalBedCM - 10.0) * 0.035) : 0.0;
+    double grazeRisk = (_initSnails > 0 && _initPredators == 0)
+        ? fmin(0.18, _initSnails * 0.025)
+        : fmin(0.06, MAX(0, _initSnails - _initPredators * 2) * 0.015);
+    double cuttingBonus = fmin(0.12, self.draftCuttingCount * 0.05);
+    double stageAdj = _startFromSeeds ? -0.04 : 0.03;
+    double v = 0.48 * countCurve + 0.46 * lightScore + cuttingBonus + stageAdj - headspacePenalty - grazeRisk;
+    return EBClampRadar(v);
+}
+
+- (double)bottleRadarMicroclimate {
+    double tempDist = fabs(_ambientTempC - 22.5);
+    double tempScore = fmax(0.18, 0.96 - tempDist * 0.085);
+    double volInertia = fmin(0.16, (_volumeL / 4.0) * 0.16);
+    double heatSpikePenalty = (_lightPos == EBLightWindowDirect) ? 0.16 : 0.0;
+    double wfpsBalance = fmax(0.20, 1.0 - fabs(self.estimatedWFPSPercent - 50.0) / 52.0);
+    double shapeBonus = (_bottleShape == 0 || _bottleShape == 3) ? 0.03 : ((_bottleShape == 2 || _bottleShape == 5) ? 0.02 : 0.0);
+    double bedReserve = fmin(0.05, _drainageThicknessCM * 0.012);
+    double v = 0.48 * tempScore + 0.34 * wfpsBalance + volInertia + shapeBonus + bedReserve - heatSpikePenalty;
+    return EBClampRadar(v);
+}
+
+- (double)bottleRadarMoldDefense {
+    double spScore = fmin(1.0, sqrt(fmax(0.0, (double)_initSpringtails) / 36.0));
+    double isoBonus = fmin(0.10, (_initIsopods / 10.0) * 0.10);
+    double charBonus = fmin(0.18, _charcoalThicknessCM * 0.12) - (_charcoalThicknessCM < 0.1 ? 0.06 : 0.0);
+    double drainBonus = (_drainageType != EBDrainageNone && _drainageThicknessCM >= 0.4)
+        ? fmin(0.12, 0.04 + _drainageThicknessCM * 0.025)
+        : -0.09;
+    double predBalance = (_initPredators > 0 && (_initSpringtails + _initSnails) > 0) ? 0.04 : 0.0;
+    double wfps = self.estimatedWFPSPercent;
+    double wetPenalty = (wfps > 64.0) ? fmin(0.32, (wfps - 64.0) * 0.010) : 0.0;
+    double warmPenalty = (_ambientTempC > 26.0) ? (_ambientTempC - 26.0) * 0.035 : 0.0;
+    NSInteger warnCount = 0;
+    for (NSString *n in self.compatibilityNotices) {
+        if ([n hasPrefix:@"⚠"]) { warnCount++; }
+    }
+    double crowdPenalty = (_mutablePlants.count > 6) ? (_mutablePlants.count - 6) * 0.035 : 0.0;
+    double v = 0.46 * spScore + charBonus + drainBonus + isoBonus + predBalance + 0.16 - wetPenalty - warmPenalty - warnCount * 0.07 - crowdPenalty;
+    return EBClampRadar(v);
+}
+
+- (NSArray<NSString *> *)bottleRadarAxisTitles {
+    return @[@"保水", @"透气", @"肥力", @"光合", @"温湿", @"控霉"];
+}
+
+- (NSArray<NSNumber *> *)bottleRadarValues {
+    return @[
+        @(self.bottleRadarWaterReserve),
+        @(self.bottleRadarAeration),
+        @(self.bottleRadarFertility),
+        @(self.bottleRadarPhotosynthesis),
+        @(self.bottleRadarMicroclimate),
+        @(self.bottleRadarMoldDefense),
+    ];
+}
+
+- (NSInteger)bottleRadarOverallScore {
+    NSArray<NSNumber *> *vals = [self bottleRadarValues];
+    double sum = 0.0;
+    for (NSNumber *n in vals) { sum += n.doubleValue; }
+    return (NSInteger)llround((sum / MAX(1, (double)vals.count)) * 100.0);
+}
+
+- (NSInteger)placedCountForSpeciesCode:(NSInteger)speciesCode {
+    NSInteger count = 0;
+    for (EBMutablePlantPlacement *p in _mutablePlants) {
+        if (p.speciesCode == speciesCode) { count++; }
+    }
+    return count;
 }
 
 - (void)normalizeFracsPinningIndex:(NSInteger)pin {
@@ -205,9 +342,14 @@
     for (NSInteger i = 0; i < (NSInteger)_mutablePlants.count; ++i) {
         if (i == ignoreIndex) { continue; }
         EBMutablePlantPlacement *other = _mutablePlants[i];
-        double minDist = 0.72 * (rNew + other.initCanopyRadiusCM);
+        double spacingFactor = _startFromSeeds ? 0.45 : 0.72;
+        double minDist = spacingFactor * (rNew + other.initCanopyRadiusCM);
         if (hypot(xCM - other.xCM, yCM - other.yCM) < minDist) {
-            if (outReason) { *outReason = @"与相邻植株距离过近，冠层将严重遮光"; }
+            if (outReason) {
+                *outReason = _startFromSeeds
+                    ? @"种子间距过近，萌发后将难以出芽"
+                    : @"与相邻植株距离过近，冠层将严重遮光";
+            }
             return NO;
         }
     }
@@ -215,6 +357,13 @@
 }
 
 - (BOOL)addPlantWithSpeciesCode:(NSInteger)speciesCode atX:(double)xCM atY:(double)yCM error:(NSError **)error {
+    if (![self isSpeciesUnlocked:speciesCode]) {
+        EBPlantSpecies *lockedSp = [_speciesRepository plantSpeciesWithCode:speciesCode];
+        NSString *hint = [self unlockHintForSpeciesCode:speciesCode];
+        NSString *msg = [NSString stringWithFormat:@"尚未解锁「%@」：%@", lockedSp.nameZH ?: @"物种", hint];
+        if (error) { *error = [NSError errorWithDomain:@"com.ecobottle.creation" code:4 userInfo:@{NSLocalizedDescriptionKey: msg}]; }
+        return NO;
+    }
     if (_mutablePlants.count >= 12) {
         if (error) { *error = [NSError errorWithDomain:@"com.ecobottle.creation" code:1 userInfo:@{NSLocalizedDescriptionKey: @"单瓶最多建议栽种 12 株植物"}]; }
         return NO;
@@ -232,12 +381,40 @@
     p.speciesCode = speciesCode;
     p.xCM = xCM;
     p.yCM = yCM;
-    p.initLeafGC = sp.isMoss ? 0.35 : 0.25;
-    p.initStemGC = sp.isMoss ? 0.05 : 0.14;
-    p.initRootGC = sp.isMoss ? 0.06 : 0.14;
-    p.initNSCGC = 0.08;
-    p.initHeightCM = height;
-    p.initCanopyRadiusCM = canopy;
+
+    BOOL useCutting = ([self availableCuttingCountForSpeciesCode:speciesCode] > 0);
+    if (useCutting) {
+        NSDictionary *meta = [_store cuttingMetadataForSpeciesCode:speciesCode];
+        p.fromCutting = YES;
+        p.motherBottleName = meta[@"motherName"];
+        p.motherGeneration = [meta[@"motherGeneration"] integerValue];
+        double baseLeaf = sp.isMoss ? 0.35 : 0.25;
+        double baseStem = sp.isMoss ? 0.05 : 0.14;
+        double baseRoot = sp.isMoss ? 0.06 : 0.14;
+        p.initLeafGC = baseLeaf * 1.35;
+        p.initStemGC = baseStem * 1.35;
+        p.initRootGC = baseRoot * 1.30;
+        p.initNSCGC = 0.08 * 1.75; // +75% NSC acclimation reserve
+        p.initHeightCM = height;
+        p.initCanopyRadiusCM = canopy;
+    } else if (_startFromSeeds) {
+        p.initLeafGC = sp.isMoss ? 0.045 : 0.025;
+        p.initStemGC = sp.isMoss ? 0.012 : 0.012;
+        p.initRootGC = 0.018;
+        p.initNSCGC = 0.048; // Germination endosperm reserve
+        p.initHeightCM = sp.isMoss ? 0.6 : 0.9;
+        p.initCanopyRadiusCM = sp.isMoss ? 0.85 : 0.70;
+    } else {
+        double baseLeaf = sp.isMoss ? 0.35 : 0.25;
+        double baseStem = sp.isMoss ? 0.05 : 0.14;
+        double baseRoot = sp.isMoss ? 0.06 : 0.14;
+        p.initLeafGC = baseLeaf;
+        p.initStemGC = baseStem;
+        p.initRootGC = baseRoot;
+        p.initNSCGC = 0.08;
+        p.initHeightCM = height;
+        p.initCanopyRadiusCM = canopy;
+    }
     [_mutablePlants addObject:p];
     return YES;
 }
@@ -306,6 +483,32 @@
     }
 }
 
+- (void)applyPlantStartStage:(BOOL)fromSeeds {
+    _startFromSeeds = fromSeeds;
+    for (EBMutablePlantPlacement *p in _mutablePlants) {
+        if (p.fromCutting) { continue; }
+        EBPlantSpecies *sp = [_speciesRepository plantSpeciesWithCode:p.speciesCode];
+        BOOL isMoss = (sp != nil) ? sp.isMoss : (p.speciesCode == 6 || p.speciesCode == 7);
+        if (fromSeeds) {
+            p.initLeafGC = isMoss ? 0.045 : 0.025;
+            p.initStemGC = isMoss ? 0.012 : 0.012;
+            p.initRootGC = 0.018;
+            p.initNSCGC = 0.048;
+            p.initHeightCM = isMoss ? 0.6 : 0.9;
+            p.initCanopyRadiusCM = isMoss ? 0.85 : 0.70;
+        } else {
+            double canopy = [self defaultCanopyForSpeciesCode:p.speciesCode];
+            double height = isMoss ? 1.2 : fmax(2.0, canopy * 1.4);
+            p.initLeafGC = isMoss ? 0.35 : 0.25;
+            p.initStemGC = isMoss ? 0.05 : 0.14;
+            p.initRootGC = isMoss ? 0.06 : 0.14;
+            p.initNSCGC = 0.08;
+            p.initHeightCM = height;
+            p.initCanopyRadiusCM = canopy;
+        }
+    }
+}
+
 - (void)applyRecommendedPlanting {
     [_mutablePlants removeAllObjects];
     EBBottleConfig *rec = [EBBottleConfig presetNamed:@"A"];
@@ -317,6 +520,9 @@
         m.initRootGC = p.initRootGC; m.initNSCGC = p.initNSCGC;
         m.initHeightCM = p.initHeightCM; m.initCanopyRadiusCM = p.initCanopyRadiusCM;
         [_mutablePlants addObject:m];
+    }
+    if (_startFromSeeds) {
+        [self applyPlantStartStage:YES];
     }
 }
 
@@ -391,10 +597,14 @@
     for (EBMutablePlantPlacement *m in _mutablePlants) {
         [plantDicts addObject:[[m toImmutablePlacement] toDictionary]];
     }
+    NSInteger effectiveSpringtails = _initSpringtails;
+    if (self.draftCuttingCount > 0 && effectiveSpringtails == 0) {
+        effectiveSpringtails = 3; // Symbiotic micro-fauna carryover from acclimated mother soil
+    }
     return [[EBBottleConfig alloc] initWithDictionary:@{
         @"volumeL": @(_volumeL),
         @"glassThicknessMM": @(3.0),
-        @"openingDiameterCM": @(_bottleShape == 2 ? 3.2 : 8.5),
+        @"openingDiameterCM": @((_bottleShape == 2 || _bottleShape == 4) ? 3.2 : 8.5),
         @"drainageThicknessCM": @(_drainageThicknessCM),
         @"charcoalThicknessCM": @(_charcoalThicknessCM),
         @"substrateThicknessCM": @(_substrateThicknessCM),
@@ -409,8 +619,10 @@
         @"drainageType": @(_drainageType),
         @"barrierType": @(_barrierType),
         @"lightPos": @(_lightPos),
-        @"initSpringtails": @(_initSpringtails),
+        @"initSpringtails": @(effectiveSpringtails),
         @"initIsopods": @(_initIsopods),
+        @"initSnails": @(_initSnails),
+        @"initPredators": @(_initPredators),
         @"substrateFracs": _fracs,
         @"plants": plantDicts,
     }];
@@ -423,7 +635,130 @@
         seed = ((uint64_t)arc4random() << 32) | (uint64_t)arc4random();
         if (seed == 0) { seed = 20261126ULL; }
     }
-    return [_store createBottleWithName:_bottleName config:cfg seed:seed deskSlot:_deskSlot error:error];
+    NSInteger nextGen = self.projectedGeneration;
+    NSString *firstMother = nil;
+    for (EBMutablePlantPlacement *m in _mutablePlants) {
+        if (m.fromCutting && m.motherBottleName.length > 0) {
+            firstMother = m.motherBottleName;
+            break;
+        }
+    }
+    EBBottleRecord *created = [_store createBottleWithName:_bottleName config:cfg seed:seed deskSlot:_deskSlot error:error];
+    if (created) {
+        for (EBMutablePlantPlacement *m in _mutablePlants) {
+            if (m.fromCutting) {
+                [_store consumeCuttingForSpeciesCode:m.speciesCode];
+            }
+        }
+        if (nextGen > 0) {
+            [_store setLineageGeneration:nextGen motherName:firstMother forBottleID:created.bottleID];
+        }
+    }
+    return created;
+}
+
+- (BOOL)isSpeciesUnlocked:(NSInteger)speciesCode {
+    return [_store isPlantSpeciesUnlocked:speciesCode];
+}
+
+- (BOOL)isIsopodUnlocked {
+    return [_store isAnimalSpeciesUnlocked:1];
+}
+
+- (BOOL)isSnailUnlocked {
+    return [_store isAnimalSpeciesUnlocked:2];
+}
+
+- (BOOL)isPredatorUnlocked {
+    return [_store isAnimalSpeciesUnlocked:3];
+}
+
+- (NSString *)unlockHintForSpeciesCode:(NSInteger)speciesCode {
+    return [_store unlockRequirementForSpeciesCode:speciesCode isAnimal:NO];
+}
+
+- (NSString *)isopodUnlockHint {
+    return [_store unlockRequirementForSpeciesCode:1 isAnimal:YES];
+}
+
+- (NSString *)snailUnlockHint {
+    return [_store unlockRequirementForSpeciesCode:2 isAnimal:YES];
+}
+
+- (NSString *)predatorUnlockHint {
+    return [_store unlockRequirementForSpeciesCode:3 isAnimal:YES];
+}
+
+- (NSString *)foodWebHintText {
+    if (_initSnails > 0 && _initPredators == 0 && _mutablePlants.count < 3) {
+        return @"⚠ 食物网失衡：仅投放琥珀蜗牛且植被偏少时，幼苗可能被过度啃食；建议搭配拟蝎控群。";
+    }
+    if (_initPredators > 0 && (_initSnails == 0 && _initSpringtails < 10 && _initIsopods == 0)) {
+        return @"⚠ 猎物不足：拟蝎缺少跳虫/蜗牛作为猎物时将很快饥饿消退。";
+    }
+    if (_initSnails > 0 && _initPredators > 0) {
+        return @"★ 三级食物网就绪：植物 → 蜗牛/跳虫 → 拟蝎 将在模拟中演化出动态种群波动。";
+    }
+    return @"提示：白跳虫清霉、白鼠妇分解枯落物、琥珀蜗牛适度控草、拟蝎抑制虫口爆发。";
+}
+
+- (NSInteger)availableCuttingCountForSpeciesCode:(NSInteger)speciesCode {
+    NSInteger stored = [_store cuttingInventory][@(speciesCode)].integerValue;
+    NSInteger reserved = 0;
+    for (EBMutablePlantPlacement *p in _mutablePlants) {
+        if (p.fromCutting && p.speciesCode == speciesCode) { reserved++; }
+    }
+    return MAX(0, stored - reserved);
+}
+
+- (NSInteger)draftCuttingCount {
+    NSInteger c = 0;
+    for (EBMutablePlantPlacement *p in _mutablePlants) {
+        if (p.fromCutting) { c++; }
+    }
+    return c;
+}
+
+- (NSInteger)projectedGeneration {
+    NSInteger maxMother = -1;
+    for (EBMutablePlantPlacement *p in _mutablePlants) {
+        if (p.fromCutting) { maxMother = MAX(maxMother, p.motherGeneration); }
+    }
+    return (maxMother >= 0) ? (maxMother + 1) : 0;
+}
+
+- (NSArray<NSString *> *)compatibilityNotices {
+    NSMutableArray<NSString *> *notices = [NSMutableArray array];
+    BOOL hasSucculent = NO, hasMoss = NO, hasBasil = NO, hasFern = NO;
+    for (EBMutablePlantPlacement *p in _mutablePlants) {
+        if (p.speciesCode == 8) { hasSucculent = YES; }
+        if (p.speciesCode == 6 || p.speciesCode == 7) { hasMoss = YES; }
+        if (p.speciesCode == 9) { hasBasil = YES; }
+        if (p.speciesCode == 3) { hasFern = YES; }
+    }
+    if (self.draftCuttingCount > 0) {
+        [notices addObject:[NSString stringWithFormat:@"★ 已启用 %ld 株母瓶驯化插穗：初始储糖 NSC +75%%、根叶更饱满，并将继承为 F%ld 代",
+                            (long)self.draftCuttingCount, (long)self.projectedGeneration]];
+    }
+    if (hasSucculent && (hasMoss || self.estimatedWFPSPercent > 48.0)) {
+        [notices addObject:@"⚠ 湿度冲突：多肉拟石莲耐旱怕涝，与苔藓或较高浇水同瓶易烂根"];
+    }
+    if (hasBasil && _lightIntensityUmol < 95.0) {
+        [notices addObject:@"⚠ 光照偏弱：罗勒光补偿点较高，放在背光槽位易徒长黄化"];
+    }
+    if (hasFern && _lightPos == EBLightWindowDirect) {
+        [notices addObject:@"⚠ 强光焦灼：铁线蕨偏喜柔和散射光，窗口直晒极易积热萎蔫"];
+    }
+    if (self.estimatedWFPSPercent > 65.0 && _drainageType == EBDrainageNone) {
+        [notices addObject:@"⚠ 厌氧风险：无陶粒排水层且 WFPS 偏高，底部易缺氧发黑"];
+    }
+    if (_initSnails > 0 && _initPredators == 0 && _mutablePlants.count < 3) {
+        [notices addObject:@"⚠ 植食过载：植物较少且无拟蝎天敌时，琥珀蜗牛易啃光幼嫩叶片"];
+    }
+    if ((_drainageThicknessCM + _charcoalThicknessCM + _substrateThicknessCM) > 11.5) {
+        [notices addObject:@"⚠ 基质过厚：底床占去过多瓶高，压缩植物舒展与气库空间"];
+    }
+    return [notices copy];
 }
 
 @end

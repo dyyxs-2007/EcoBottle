@@ -3,6 +3,7 @@
 
 static NSString *const kEBAchievementsKey = @"com.ecobottle.achievements.unlocked";
 static NSString *const kEBObservedWarnKey = @"com.ecobottle.achievements.observedWarnings";
+static NSString *const kEBObservedStressKey = @"com.ecobottle.achievements.observedStress";
 
 @implementation EBAchievementInfo
 - (instancetype)initWithID:(EBAchievementID)aid title:(NSString *)t subtitle:(NSString *)sub unlocked:(BOOL)u {
@@ -82,6 +83,39 @@ static NSString *const kEBObservedWarnKey = @"com.ecobottle.achievements.observe
             [self unlockAchievement:EBAchievementBiosphere2];
         }
     }
+
+    double simDays = snapshot.simTimeMinutes / 1440.0;
+    if (simDays >= 15.0 && snapshot.livingPlantCount > 0 && snapshot.snailCount > 0 && snapshot.predatorCount > 0) {
+        [self unlockAchievement:EBAchievementFoodWeb];
+    }
+
+    if (bottleID.length > 0) {
+        if (snapshot.criticalIndex >= 0.42 || snapshot.meanMoldCoverage >= 0.22 || fabs(snapshot.weatherTempOffsetC) >= 2.6) {
+            @synchronized (self) {
+                NSMutableSet *stressSet = [NSMutableSet setWithArray:[_defaults arrayForKey:kEBObservedStressKey] ?: @[]];
+                [stressSet addObject:bottleID];
+                [_defaults setObject:stressSet.allObjects forKey:kEBObservedStressKey];
+            }
+        } else if (snapshot.status == EBBottleStatusHealthy && snapshot.criticalIndex < 0.22 && snapshot.meanMoldCoverage < 0.12) {
+            NSArray *stressArr = [_defaults arrayForKey:kEBObservedStressKey] ?: @[];
+            if ([stressArr containsObject:bottleID]) {
+                [self unlockAchievement:EBAchievementResilientRecovery];
+            }
+        }
+    }
+
+    if (snapshot.status == EBBottleStatusHealthy && snapshot.livingPlantCount > 0) {
+        BOOL hasRarePlant = NO;
+        for (EBPlantSnapshot *p in snapshot.plants) {
+            if (p.alive && p.speciesIndex >= 10) {
+                hasRarePlant = YES;
+                break;
+            }
+        }
+        if (hasRarePlant || (snapshot.livingPlantCount >= 4 && simDays >= 10.0)) {
+            [self unlockAchievement:EBAchievementGlasshouseCollector];
+        }
+    }
 }
 
 - (NSArray<EBAchievementInfo *> *)allAchievements {
@@ -102,6 +136,18 @@ static NSString *const kEBObservedWarnKey = @"com.ecobottle.achievements.observe
                                         title:@"命运分岔 · 蝴蝶效应"
                                      subtitle:@"在孪生瓶对照实验中观察到微小扰动引发的稳态分叉"
                                      unlocked:[self isUnlocked:EBAchievementFateBifurcation]],
+        [[EBAchievementInfo alloc] initWithID:EBAchievementFoodWeb
+                                        title:@"三级食物网 · 动态平衡"
+                                     subtitle:@"让植物、琥珀蜗牛与天敌拟蝎在同一瓶内协同共存满 15 模拟天"
+                                     unlocked:[self isUnlocked:EBAchievementFoodWeb]],
+        [[EBAchievementInfo alloc] initWithID:EBAchievementResilientRecovery
+                                        title:@"化险为夷 · 稳态回弹"
+                                     subtitle:@"在经历天气波或霉变高压预警后通过养护/自调节恢复健康稳态"
+                                     unlocked:[self isUnlocked:EBAchievementResilientRecovery]],
+        [[EBAchievementInfo alloc] initWithID:EBAchievementGlasshouseCollector
+                                        title:@"花房收藏家"
+                                     subtitle:@"成功培育珍稀花房植物（宝石兰/凤梨等），或让 ≥4 种植物稳定共生 10 天"
+                                     unlocked:[self isUnlocked:EBAchievementGlasshouseCollector]],
     ];
 }
 

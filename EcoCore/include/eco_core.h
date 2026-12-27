@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-#define ECO_ABI_VERSION 1u
+#define ECO_ABI_VERSION 2u
 
 #define ECO_GRID_X 8
 #define ECO_GRID_Y 8
@@ -17,7 +17,7 @@ extern "C" {
 #define ECO_MAX_PLANTS 32
 #define ECO_MAX_PLANT_SPECIES 16
 #define ECO_SUBSTRATE_COUNT 6
-#define ECO_ANIMAL_SPECIES_COUNT 2
+#define ECO_ANIMAL_SPECIES_COUNT 4
 #define ECO_EVENT_QUEUE_CAP 256
 
 /* Physical & stoichiometric constants */
@@ -29,7 +29,10 @@ extern "C" {
 typedef enum eco_bottle_shape {
     ECO_SHAPE_SPHERE = 0,
     ECO_SHAPE_CYLINDER = 1,
-    ECO_SHAPE_WINE = 2
+    ECO_SHAPE_WINE = 2,
+    ECO_SHAPE_APOTHECARY = 3,
+    ECO_SHAPE_FLASK = 4,
+    ECO_SHAPE_HEXAGON = 5
 } eco_bottle_shape_t;
 
 typedef enum eco_drainage_type {
@@ -63,7 +66,9 @@ typedef enum eco_event_type {
     ECO_EVENT_FAUNA_BOOM = 8,
     ECO_EVENT_FAUNA_CRASH = 9,
     ECO_EVENT_CRITICAL_WARNING = 10,
-    ECO_EVENT_COLLAPSE = 11
+    ECO_EVENT_COLLAPSE = 11,
+    ECO_EVENT_WEATHER_SHIFT = 12,
+    ECO_EVENT_HERBIVORE_SURGE = 13
 } eco_event_type_t;
 
 typedef enum eco_flux_id {
@@ -79,7 +84,9 @@ typedef enum eco_flux_id {
     ECO_FLUX_MOLD_GROWTH = 9,
     ECO_FLUX_FAUNA_GRAZING = 10,
     ECO_FLUX_LIGHT_COMPETITION = 11,
-    ECO_FLUX_COUNT = 12
+    ECO_FLUX_HERBIVORY = 12,
+    ECO_FLUX_PREDATION = 13,
+    ECO_FLUX_COUNT = 14
 } eco_flux_id_t;
 
 typedef enum eco_bottle_status {
@@ -134,6 +141,8 @@ typedef struct eco_animal_species {
     double rh_max;
     double diet_mold_frac;
     double diet_litter_frac;
+    double diet_live_plant_frac;
+    double diet_prey_frac;
     double r_intrinsic_per_day;
     double o2_min_frac;
     double body_mass_mgC;
@@ -200,6 +209,8 @@ typedef struct eco_config {
     int32_t light_pos;
     int32_t init_springtails;
     int32_t init_isopods;
+    int32_t init_snails;
+    int32_t init_predators;
     int32_t plant_count;
     int32_t param_version;
 
@@ -267,9 +278,13 @@ typedef struct eco_snapshot {
     double max_mold_coverage;
     double total_plant_carbon_g;
     double critical_index;
+    double weather_temp_offset_c;
+    double weather_light_mult;
 
     int32_t springtail_count;
     int32_t isopod_count;
+    int32_t snail_count;
+    int32_t predator_count;
     int32_t living_plant_count;
     int32_t plant_count;
     int32_t status;

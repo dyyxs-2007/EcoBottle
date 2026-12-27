@@ -14,11 +14,10 @@
 }
 
 - (void)setupViews {
-    self.backgroundColor = [UIColor colorWithRed:0.965 green:0.949 blue:0.914 alpha:0.88];
-    self.layer.cornerRadius = 12.0;
+    self.backgroundColor = [[EBLabTheme surfaceSunken] colorWithAlphaComponent:0.95];
+    self.layer.cornerRadius = [EBLabTheme radiusMedium];
     self.layer.cornerCurve = kCACornerCurveContinuous;
-    self.layer.borderWidth = 0.5;
-    self.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
+    self.layer.borderWidth = 0.0;
 
     _accentBar = [[UIView alloc] init];
     _accentBar.backgroundColor = [EBLabTheme mossAccent];

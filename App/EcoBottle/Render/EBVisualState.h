@@ -52,6 +52,12 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly) double meanMoldCoverage;
 @property (nonatomic, readonly) double maxMoldCoverage;
 @property (nonatomic, readonly) NSInteger springtailCount;
+@property (nonatomic) NSInteger isopodCount;
+@property (nonatomic) NSInteger snailCount;
+@property (nonatomic) NSInteger predatorCount;
+@property (nonatomic) double airTempC;
+@property (nonatomic) double airO2Frac;
+@property (nonatomic) double airCO2ppm;
 
 @property (nonatomic, readonly, copy) NSArray<EBPlantVisualState *> *plants;
 /// 3 x 8 x 8 doubles.

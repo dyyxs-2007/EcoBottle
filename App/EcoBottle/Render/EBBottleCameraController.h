@@ -12,6 +12,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface EBBottleCameraController : NSObject
 @property (nonatomic, readonly, strong) SCNNode *cameraNode;
 @property (nonatomic, readonly, getter=isMagnifierEnabled) BOOL magnifierEnabled;
+@property (nonatomic, readonly) SCNVector3 cameraWorldPosition;
+@property (nonatomic, copy, nullable) void (^onCameraDidMove)(SCNVector3 worldPosition);
 @property (nonatomic, weak, nullable) id<EBBottleCameraDelegate> delegate;
 
 - (instancetype)initWithScene:(SCNScene *)scene targetY:(float)targetY;

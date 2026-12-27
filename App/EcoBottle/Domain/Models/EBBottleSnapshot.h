@@ -65,8 +65,12 @@ typedef NS_ENUM(NSInteger, EBBottleStatus) {
 @property (nonatomic, readonly) double maxMoldCoverage;
 @property (nonatomic, readonly) double totalPlantCarbonG;
 @property (nonatomic, readonly) double criticalIndex;
+@property (nonatomic, readonly) double weatherTempOffsetC;
+@property (nonatomic, readonly) double weatherLightMult;
 @property (nonatomic, readonly) NSInteger springtailCount;
 @property (nonatomic, readonly) NSInteger isopodCount;
+@property (nonatomic, readonly) NSInteger snailCount;
+@property (nonatomic, readonly) NSInteger predatorCount;
 @property (nonatomic, readonly) NSInteger livingPlantCount;
 @property (nonatomic, readonly) NSInteger plantCount;
 @property (nonatomic, readonly) NSInteger status;

@@ -84,6 +84,9 @@ static inline double EBClamp(double v, double lo, double hi) {
     double meanMold = EBClamp(EBLerp(p0.meanMoldCoverage, curr.meanMoldCoverage, t), 0.0, 1.0);
     double maxMold = EBClamp(EBLerp(p0.maxMoldCoverage, curr.maxMoldCoverage, t), 0.0, 1.0);
     NSInteger springtails = (NSInteger)llround(EBLerp((double)p0.springtailCount, (double)curr.springtailCount, t));
+    NSInteger isopods = (NSInteger)llround(EBLerp((double)p0.isopodCount, (double)curr.isopodCount, t));
+    NSInteger snails = (NSInteger)llround(EBLerp((double)p0.snailCount, (double)curr.snailCount, t));
+    NSInteger predators = (NSInteger)llround(EBLerp((double)p0.predatorCount, (double)curr.predatorCount, t));
 
     NSMutableArray<EBPlantVisualState *> *plants = [NSMutableArray arrayWithCapacity:curr.plants.count];
     for (NSUInteger i = 0; i < curr.plants.count; ++i) {
@@ -105,27 +108,34 @@ static inline double EBClamp(double v, double lo, double hi) {
         [plants addObject:vs];
     }
 
-    return [[EBVisualState alloc] initWithSimTimeMinutes:simMin
-                                               hourOfDay:hour
-                                         sunElevationRad:elevationRad
-                                           sunAzimuthRad:azimuthRad
-                                                sunColor:sunColor
-                                            sunIntensity:sunIntensity
-                                        ambientIntensity:ambientIntensity
-                                          lightDirection:lightDir
-                                     condensationDensity:condDensity
-                                       dropletSlidePhase:dropletPhase
-                                       fogOscillationAmp:fogOsc
-                                    criticalSlowingIndex:critIdx
-                                        soilMeanMoisture:meanMoisture
-                                       soilMeanAnaerobic:meanAnaer
-                                        meanMoldCoverage:meanMold
-                                         maxMoldCoverage:maxMold
-                                         springtailCount:springtails
-                                                  plants:plants
-                                            soilWFPSGrid:curr.soilWFPS
-                                       soilAnaerobicGrid:curr.soilAnaerobic
-                                                moldGrid:curr.moldCoverage];
+    EBVisualState *out = [[EBVisualState alloc] initWithSimTimeMinutes:simMin
+                                                               hourOfDay:hour
+                                                         sunElevationRad:elevationRad
+                                                           sunAzimuthRad:azimuthRad
+                                                                sunColor:sunColor
+                                                            sunIntensity:sunIntensity
+                                                        ambientIntensity:ambientIntensity
+                                                          lightDirection:lightDir
+                                                     condensationDensity:condDensity
+                                                       dropletSlidePhase:dropletPhase
+                                                       fogOscillationAmp:fogOsc
+                                                    criticalSlowingIndex:critIdx
+                                                        soilMeanMoisture:meanMoisture
+                                                       soilMeanAnaerobic:meanAnaer
+                                                        meanMoldCoverage:meanMold
+                                                         maxMoldCoverage:maxMold
+                                                         springtailCount:springtails
+                                                                  plants:plants
+                                                            soilWFPSGrid:curr.soilWFPS
+                                                       soilAnaerobicGrid:curr.soilAnaerobic
+                                                                moldGrid:curr.moldCoverage];
+    out.isopodCount = isopods;
+    out.snailCount = snails;
+    out.predatorCount = predators;
+    out.airTempC = EBLerp(p0.airTempC, curr.airTempC, t);
+    out.airO2Frac = EBLerp(p0.airO2Frac, curr.airO2Frac, t);
+    out.airCO2ppm = EBLerp(p0.airCO2ppm, curr.airCO2ppm, t);
+    return out;
 }
 
 @end

@@ -1,5 +1,7 @@
 #import "EBMoldTextureGenerator.h"
 #import <Metal/Metal.h>
+#import <UIKit/UIKit.h>
+#include <atomic>
 #include <math.h>
 #include <stdint.h>
 #include <vector>
@@ -31,6 +33,7 @@ typedef struct EBGrayScottParams {
     std::vector<float> _cpuV;
     NSUInteger _cpuSide;
     std::vector<uint8_t> _rgbaStaging;
+    std::atomic<bool> _inBackground;
 }
 
 - (instancetype)init {
@@ -42,10 +45,35 @@ typedef struct EBGrayScottParams {
     if (self) {
         _textureSize = MAX((NSUInteger)64, size);
         _rgbaStaging.resize(_textureSize * _textureSize * 4, 0);
+        _inBackground.store(false);
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(onAppDidEnterBackground)
+                                                     name:UIApplicationDidEnterBackgroundNotification
+                                                   object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(onAppDidBecomeActive)
+                                                     name:UIApplicationWillEnterForegroundNotification
+                                                   object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self
+                                                 selector:@selector(onAppDidBecomeActive)
+                                                     name:UIApplicationDidBecomeActiveNotification
+                                                   object:nil];
         [self setupMetal];
         [self reset];
     }
     return self;
+}
+
+- (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+}
+
+- (void)onAppDidEnterBackground {
+    _inBackground.store(true);
+}
+
+- (void)onAppDidBecomeActive {
+    _inBackground.store(false);
 }
 
 static NSString *const EBMoldGrayScottEmbeddedMSL =
@@ -186,27 +214,42 @@ static NSString *const EBMoldGrayScottEmbeddedMSL =
 - (UIImage *)imageFromRGBA:(const uint8_t *)bytes side:(NSUInteger)side {
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
     CGContextRef ctx = CGBitmapContextCreate((void *)bytes, side, side, 8, side * 4, cs, kCGImageAlphaPremultipliedLast);
+    if (!ctx) {
+        if (cs) { CGColorSpaceRelease(cs); }
+        return nil;
+    }
     CGImageRef cg = CGBitmapContextCreateImage(ctx);
     CGContextRelease(ctx);
+    if (!cg) {
+        if (cs) { CGColorSpaceRelease(cs); }
+        return nil;
+    }
 
     UIImage *img = nil;
-    if (side != _textureSize && cg) {
+    if (side != _textureSize) {
         CGContextRef scaledCtx = CGBitmapContextCreate(NULL, _textureSize, _textureSize, 8, _textureSize * 4, cs, kCGImageAlphaPremultipliedLast);
-        CGContextSetInterpolationQuality(scaledCtx, kCGInterpolationHigh);
-        CGContextDrawImage(scaledCtx, CGRectMake(0, 0, (CGFloat)_textureSize, (CGFloat)_textureSize), cg);
-        CGImageRef scaledCG = CGBitmapContextCreateImage(scaledCtx);
-        img = [UIImage imageWithCGImage:scaledCG];
-        CGImageRelease(scaledCG);
-        CGContextRelease(scaledCtx);
+        if (scaledCtx) {
+            CGContextSetInterpolationQuality(scaledCtx, kCGInterpolationHigh);
+            CGContextDrawImage(scaledCtx, CGRectMake(0, 0, (CGFloat)_textureSize, (CGFloat)_textureSize), cg);
+            CGImageRef scaledCG = CGBitmapContextCreateImage(scaledCtx);
+            if (scaledCG) {
+                img = [UIImage imageWithCGImage:scaledCG];
+                CGImageRelease(scaledCG);
+            }
+            CGContextRelease(scaledCtx);
+        }
     } else {
         img = [UIImage imageWithCGImage:cg];
     }
     CGImageRelease(cg);
-    CGColorSpaceRelease(cs);
+    if (cs) { CGColorSpaceRelease(cs); }
     return img;
 }
 
 - (UIImage *)stepWithMoldGridData:(NSData *)moldGridData steps:(NSUInteger)steps {
+    if (_inBackground.load()) {
+        return nil;
+    }
     float grid[64] = {0};
     if (moldGridData.length >= 64 * sizeof(double)) {
         const double *src = (const double *)moldGridData.bytes;
@@ -230,7 +273,9 @@ static NSString *const EBMoldGrayScottEmbeddedMSL =
         };
 
         id<MTLCommandBuffer> cmd = [_queue commandBuffer];
+        if (!cmd) { return nil; }
         id<MTLComputeCommandEncoder> enc = [cmd computeCommandEncoder];
+        if (!enc) { return nil; }
         MTLSize tgSize = MTLSizeMake(16, 16, 1);
         MTLSize gridSize = MTLSizeMake(_textureSize, _textureSize, 1);
 
@@ -255,6 +300,9 @@ static NSString *const EBMoldGrayScottEmbeddedMSL =
 
         [cmd commit];
         [cmd waitUntilCompleted];
+        if (cmd.status != MTLCommandBufferStatusCompleted) {
+            return nil;
+        }
 
         [_rgbaTex getBytes:_rgbaStaging.data()
                bytesPerRow:_textureSize * 4

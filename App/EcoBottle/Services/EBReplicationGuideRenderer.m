@@ -37,12 +37,12 @@
         [[NSString stringWithFormat:@"%@（容积 %.1f L）", name.length > 0 ? name : @"实验微生态瓶", config.volumeL]
          drawAtPoint:CGPointMake(56, 104) withAttributes:subAttrs];
 
-        NSArray *shapeNames = @[@"球形玻璃生态缸", @"直筒透明玻璃瓶", @"窄口玻璃酒瓶"];
+        NSArray *shapeNames = @[@"球形玻璃生态缸", @"透明卡扣玻璃罐", @"窄口滴露玻璃瓶", @"药房钟罩玻璃瓶", @"实验室锥形瓶", @"六棱几何玻璃瓶"];
         NSArray *drainNames = @[@"无排水层", @"轻质陶粒（推荐冲洗粉尘）", @"溪流洗净碎石"];
         NSArray *lightNames = @[@"植物补光灯 12h/日", @"北/东向窗边散射光", @"南向窗台直晒（注意降温）", @"室内散射暗处"];
 
         NSMutableString *body = [NSMutableString string];
-        [body appendFormat:@"1. 玻璃容器：%@（%.1f L）\n", shapeNames[MIN(2, MAX(0, config.bottleShape))], config.volumeL];
+        [body appendFormat:@"1. 玻璃容器：%@（%.1f L）\n", shapeNames[MIN(5, MAX(0, config.bottleShape))], config.volumeL];
         [body appendFormat:@"2. 排水与过滤：%@ %.1f cm  +  颗粒活性炭 %.1f cm\n",
          drainNames[MIN(2, MAX(0, config.drainageType))], config.drainageThicknessCM, config.charcoalThicknessCM];
 
@@ -61,7 +61,8 @@
             [body appendFormat:@"   - %@（坐标 %.1f, %.1f cm）\n", sp.nameZH ?: @"植物", p.xCM, p.yCM];
         }
 
-        [body appendFormat:@"5. 分解者：白跳虫约 %ld 只  ·  鼠妇 %ld 只\n", (long)config.initSpringtails, (long)config.initIsopods];
+        [body appendFormat:@"5. 动物群落：跳虫 %ld · 鼠妇 %ld · 蜗牛 %ld · 拟蝎 %ld\n",
+         (long)config.initSpringtails, (long)config.initIsopods, (long)config.initSnails, (long)config.initPredators];
         [body appendFormat:@"6. 初次定水：纯净水 %.0f mL（沿瓶壁缓注，勿积涝）\n", config.initialWaterML];
         [body appendFormat:@"7. 放置光温：室温约 %.0f °C  ·  %@\n",
          config.ambientTempC, lightNames[MIN(3, MAX(0, (NSInteger)config.lightPos))]];

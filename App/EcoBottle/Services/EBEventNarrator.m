@@ -24,6 +24,8 @@
         case ECO_FLUX_MOLD_GROWTH: return @"菌丝扩张";
         case ECO_FLUX_FAUNA_GRAZING: return @"分解者啃食";
         case ECO_FLUX_LIGHT_COMPETITION: return @"冠层遮荫";
+        case ECO_FLUX_HERBIVORY: return @"植食啃食";
+        case ECO_FLUX_PREDATION: return @"捕食调控";
         default: return @"微弱波动";
     }
 }
@@ -136,6 +138,22 @@
                 @"生态瓶跨越崩溃阈值，稳态彻底瓦解，可查看尸检因果链。",
                 @"系统落入崩溃吸引盆，生命循环终止，已锁定归档待复盘。",
                 @"瓶内生境失衡崩溃，所有关键事件已汇入尸检报告。",
+            ];
+            body = t[pick];
+            break;
+        }
+        case EBEcoEventWeatherShift: {
+            NSString *trend = (event.value >= 0.0)
+                ? [NSString stringWithFormat:@"外部微气候显著升温（%+.1f °C），窗区蒸发与呼吸负荷上升。", event.value]
+                : [NSString stringWithFormat:@"外部天气转凉（%+.1f °C），瓶壁露点凝结趋于活跃。", event.value];
+            body = trend;
+            break;
+        }
+        case EBEcoEventHerbivoreSurge: {
+            NSArray *t = @[
+                [NSString stringWithFormat:@"琥珀蜗牛数量增至 %.0f 只，鲜嫩叶片被明显啃食。", event.value],
+                [NSString stringWithFormat:@"植食蜗牛迎来繁殖潮（%.0f 只），建议关注嫩叶保留率或引入拟蝎。", event.value],
+                [NSString stringWithFormat:@"检测到蜗牛种群扩张（%.0f 只），表土氮磷周转加快。", event.value],
             ];
             body = t[pick];
             break;

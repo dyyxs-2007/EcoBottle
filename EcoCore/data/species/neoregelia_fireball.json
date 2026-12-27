@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "neoregelia_fireball",
+  "species_code": 12,
+  "category": "plant",
+  "name_zh": "积水小凤梨",
+  "name_en": "Mini Bromeliad",
+  "scientific_name": "Neoregelia 'Fireball'",
+  "params": {
+    "light_comp_umol_m2_s": 16.0,
+    "light_sat_umol_m2_s": 280.0,
+    "pmax_ref_umol_m2_s": 8.6,
+    "alpha_quantum_yield": 0.048,
+    "theta_curvature": 0.70,
+    "co2_comp_ppm": 40.0,
+    "co2_kc_ppm": 310.0,
+    "t_opt_c": 25.0,
+    "t_min_c": 12.0,
+    "t_max_c": 37.0,
+    "q10_resp": 1.9,
+    "r_maint_ref_per_day": 0.0108,
+    "growth_eff": 0.77,
+    "alloc_leaf": 0.68,
+    "alloc_stem": 0.14,
+    "alloc_root": 0.18,
+    "max_height_cm": 14.0,
+    "max_canopy_radius_cm": 9.5,
+    "sla_cm2_per_gC": 220.0,
+    "wfps_rot_threshold": 0.80,
+    "wfps_drought_threshold": 0.20,
+    "shade_tolerance": 0.45,
+    "n_demand_mg_per_gC": 21.0,
+    "litter_cn_ratio": 32.0,
+    "dpm_rpm_ratio": 1.1,
+    "stomatal_cond_max": 0.24,
+    "is_moss": false,
+    "is_trap_plant": false
+  },
+  "sources": {
+    "ecology": "附生型硬叶观赏凤梨：叶质坚韧耐强光与高温，对蜗牛啃食有较强抗性"
+  }
+}

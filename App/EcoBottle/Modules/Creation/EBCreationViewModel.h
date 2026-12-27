@@ -26,6 +26,9 @@ typedef NS_ENUM(NSInteger, EBCreationStep) {
 @property (nonatomic) double initStemGC;
 @property (nonatomic) double initRootGC;
 @property (nonatomic) double initNSCGC;
+@property (nonatomic) BOOL fromCutting;
+@property (nonatomic, copy, nullable) NSString *motherBottleName;
+@property (nonatomic) NSInteger motherGeneration;
 - (EBPlantPlacement *)toImmutablePlacement;
 @end
 
@@ -36,7 +39,7 @@ typedef NS_ENUM(NSInteger, EBCreationStep) {
 @property (nonatomic, readonly, copy) NSString *notebookTipBody;
 
 @property (nonatomic, copy) NSString *bottleName;
-@property (nonatomic) NSInteger bottleShape;         // 0=sphere, 1=cylinder, 2=wine
+@property (nonatomic) NSInteger bottleShape;         // 0=sphere, 1=cylinder, 2=teardrop, 3=belljar, 4=erlenmeyer, 5=hexprism
 @property (nonatomic) double volumeL;
 @property (nonatomic) NSInteger drainageType;        // 0=none, 1=leca, 2=gravel
 @property (nonatomic) double drainageThicknessCM;
@@ -48,12 +51,16 @@ typedef NS_ENUM(NSInteger, EBCreationStep) {
 
 @property (nonatomic) NSInteger initSpringtails;
 @property (nonatomic) NSInteger initIsopods;
+@property (nonatomic) NSInteger initSnails;
+@property (nonatomic) NSInteger initPredators;
 @property (nonatomic) double initialWaterML;
 @property (nonatomic) double ambientTempC;
 @property (nonatomic) NSInteger deskSlot;
 @property (nonatomic) EBLightPosition lightPos;
 @property (nonatomic) double lightIntensityUmol;
 @property (nonatomic) uint64_t customSeed;
+/// When YES, newly added / drafted non-cutting plants begin as germinating seeds so canopy competition unfolds organically.
+@property (nonatomic) BOOL startFromSeeds;
 
 // Computed substrate radar metrics (0...1)
 @property (nonatomic, readonly) double radarWaterRetention;
@@ -62,6 +69,14 @@ typedef NS_ENUM(NSInteger, EBCreationStep) {
 @property (nonatomic, readonly) double radarDrainage;
 @property (nonatomic, readonly) double innerRadiusCM;
 @property (nonatomic, readonly) double estimatedWFPSPercent;
+
+// Holistic 6-axis Bottle Ecology Radar metrics (0...1) reacting across all creation steps
+@property (nonatomic, readonly) double bottleRadarWaterReserve;
+@property (nonatomic, readonly) double bottleRadarAeration;
+@property (nonatomic, readonly) double bottleRadarFertility;
+@property (nonatomic, readonly) double bottleRadarPhotosynthesis;
+@property (nonatomic, readonly) double bottleRadarMicroclimate;
+@property (nonatomic, readonly) double bottleRadarMoldDefense;
 
 @property (nonatomic, readonly, strong) EBSpeciesRepository *speciesRepository;
 @property (nonatomic, readonly, copy) NSDictionary<NSNumber *, NSNumber *> *cuttingInventory;
@@ -95,9 +110,28 @@ typedef NS_ENUM(NSInteger, EBCreationStep) {
                        outFinalY:(double *_Nullable)outY;
 - (void)removePlantAtIndex:(NSInteger)index;
 - (void)applyRecommendedPlanting;
+- (void)applyPlantStartStage:(BOOL)fromSeeds;
 
 - (EBBottleConfig *)buildConfig;
 - (nullable EBBottleRecord *)sealAndCreateBottleWithError:(NSError **)error;
+
+- (BOOL)isSpeciesUnlocked:(NSInteger)speciesCode;
+- (BOOL)isIsopodUnlocked;
+- (BOOL)isSnailUnlocked;
+- (BOOL)isPredatorUnlocked;
+- (NSString *)unlockHintForSpeciesCode:(NSInteger)speciesCode;
+- (NSString *)isopodUnlockHint;
+- (NSString *)snailUnlockHint;
+- (NSString *)predatorUnlockHint;
+- (NSString *)foodWebHintText;
+- (NSInteger)availableCuttingCountForSpeciesCode:(NSInteger)speciesCode;
+- (NSInteger)placedCountForSpeciesCode:(NSInteger)speciesCode;
+- (NSInteger)draftCuttingCount;
+- (NSInteger)projectedGeneration;
+- (NSArray<NSString *> *)compatibilityNotices;
+- (NSArray<NSString *> *)bottleRadarAxisTitles;
+- (NSArray<NSNumber *> *)bottleRadarValues;
+- (NSInteger)bottleRadarOverallScore;
 @end
 
 NS_ASSUME_NONNULL_END

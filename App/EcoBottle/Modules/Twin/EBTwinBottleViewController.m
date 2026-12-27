@@ -14,8 +14,8 @@
 - (instancetype)initWithFrame:(CGRect)frame {
     self = [super initWithFrame:frame];
     if (self) {
-        self.backgroundColor = [UIColor colorWithRed:0.988 green:0.984 blue:0.973 alpha:0.95];
-        self.layer.cornerRadius = 16.0;
+        self.backgroundColor = [[EBLabTheme surfaceRaised] colorWithAlphaComponent:0.96];
+        self.layer.cornerRadius = [EBLabTheme radiusLarge];
         self.layer.cornerCurve = kCACornerCurveContinuous;
         self.layer.borderWidth = 0.5;
         self.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
@@ -159,8 +159,8 @@
                           outImageView:(UIImageView *__strong *)outImg
                           outMetaLabel:(UILabel *__strong *)outMeta {
     UIView *card = [[UIView alloc] init];
-    card.backgroundColor = [UIColor colorWithRed:0.988 green:0.984 blue:0.973 alpha:0.95];
-    card.layer.cornerRadius = 16.0;
+    card.backgroundColor = [[EBLabTheme surfaceRaised] colorWithAlphaComponent:0.96];
+    card.layer.cornerRadius = [EBLabTheme radiusLarge];
     card.layer.cornerCurve = kCACornerCurveContinuous;
     card.layer.borderWidth = 0.5;
     card.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
@@ -184,8 +184,8 @@
 
     UIImageView *iv = [[UIImageView alloc] init];
     iv.contentMode = UIViewContentModeScaleAspectFit;
-    iv.backgroundColor = [EBLabTheme paperColor];
-    iv.layer.cornerRadius = 12.0;
+    iv.backgroundColor = [EBLabTheme surfaceBase];
+    iv.layer.cornerRadius = [EBLabTheme radiusMedium];
     iv.layer.cornerCurve = kCACornerCurveContinuous;
     iv.clipsToBounds = YES;
     [iv.heightAnchor constraintEqualToConstant:156.0].active = YES;
@@ -252,12 +252,18 @@
     twinsRow.distribution = UIStackViewDistributionFillEqually;
 
     _bifurcationBanner = [[UIView alloc] init];
-    _bifurcationBanner.backgroundColor = [[EBLabTheme rustDanger] colorWithAlphaComponent:0.10];
-    _bifurcationBanner.layer.cornerRadius = 12.0;
+    _bifurcationBanner.backgroundColor = [[EBLabTheme surfaceRaised] colorWithAlphaComponent:0.96];
+    _bifurcationBanner.layer.cornerRadius = [EBLabTheme radiusMedium];
     _bifurcationBanner.layer.cornerCurve = kCACornerCurveContinuous;
     _bifurcationBanner.layer.borderWidth = 0.5;
-    _bifurcationBanner.layer.borderColor = [[EBLabTheme rustDanger] colorWithAlphaComponent:0.35].CGColor;
+    _bifurcationBanner.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
     _bifurcationBanner.hidden = YES;
+
+    UIView *biAccent = [[UIView alloc] init];
+    biAccent.backgroundColor = [EBLabTheme rustDanger];
+    biAccent.layer.cornerRadius = 1.5;
+    biAccent.translatesAutoresizingMaskIntoConstraints = NO;
+    [_bifurcationBanner addSubview:biAccent];
 
     UIImageSymbolConfiguration *branchCfg = [UIImageSymbolConfiguration configurationWithPointSize:14.0 weight:UIImageSymbolWeightSemibold];
     UIImageView *branchIcon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"arrow.triangle.branch" withConfiguration:branchCfg]];
@@ -266,7 +272,7 @@
 
     _bifurcationStamp = [[UILabel alloc] init];
     _bifurcationStamp.font = [EBLabTheme bodyMediumFontOfSize:12.5];
-    _bifurcationStamp.textColor = [EBLabTheme rustDanger];
+    _bifurcationStamp.textColor = [EBLabTheme inkPrimary];
     _bifurcationStamp.numberOfLines = 0;
 
     UIStackView *biStack = [[UIStackView alloc] initWithArrangedSubviews:@[branchIcon, _bifurcationStamp]];
@@ -276,9 +282,14 @@
     biStack.translatesAutoresizingMaskIntoConstraints = NO;
     [_bifurcationBanner addSubview:biStack];
     [NSLayoutConstraint activateConstraints:@[
+        [biAccent.leadingAnchor constraintEqualToAnchor:_bifurcationBanner.leadingAnchor constant:10],
+        [biAccent.topAnchor constraintEqualToAnchor:_bifurcationBanner.topAnchor constant:9],
+        [biAccent.bottomAnchor constraintEqualToAnchor:_bifurcationBanner.bottomAnchor constant:-9],
+        [biAccent.widthAnchor constraintEqualToConstant:3.0],
+
         [biStack.topAnchor constraintEqualToAnchor:_bifurcationBanner.topAnchor constant:10],
         [biStack.bottomAnchor constraintEqualToAnchor:_bifurcationBanner.bottomAnchor constant:-10],
-        [biStack.leadingAnchor constraintEqualToAnchor:_bifurcationBanner.leadingAnchor constant:12],
+        [biStack.leadingAnchor constraintEqualToAnchor:biAccent.trailingAnchor constant:9],
         [biStack.trailingAnchor constraintEqualToAnchor:_bifurcationBanner.trailingAnchor constant:-12],
     ]];
 
@@ -286,11 +297,10 @@
     [_chartView.heightAnchor constraintEqualToConstant:172.0].active = YES;
 
     UIView *summaryCard = [[UIView alloc] init];
-    summaryCard.backgroundColor = [UIColor colorWithRed:0.965 green:0.949 blue:0.914 alpha:0.90];
-    summaryCard.layer.cornerRadius = 14.0;
+    summaryCard.backgroundColor = [EBLabTheme surfaceSunken];
+    summaryCard.layer.cornerRadius = [EBLabTheme radiusMedium];
     summaryCard.layer.cornerCurve = kCACornerCurveContinuous;
-    summaryCard.layer.borderWidth = 0.5;
-    summaryCard.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
+    summaryCard.layer.borderWidth = 0.0;
 
     _summaryLabel = [[UILabel alloc] init];
     _summaryLabel.numberOfLines = 0;

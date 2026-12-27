@@ -48,6 +48,12 @@ void eco_soil_step(eco_world_t* w, double dt_minutes) {
     const double k_hum = 0.02;
 
     double a_T = rothc_temp_factor(w->air_temp_c);
+    if (w->rot_burst_gC > 1e-12) {
+        w->rot_burst_gC *= exp(-0.35 * dt_days);
+    } else {
+        w->rot_burst_gC = 0.0;
+    }
+    double rot_boost = 1.0 + 1.5 * clamp_d(w->rot_burst_gC / 0.5, 0.0, 1.5);
 
     /* 2. Decomposition & Anaerobic Fermentation in layers 0 and 1 */
     for (int l = 0; l < 2; ++l) {
@@ -58,8 +64,8 @@ void eco_soil_step(eco_world_t* w, double dt_minutes) {
                             ? clamp_d(c->water_g / c->pore_volume_cm3, 0.0, 1.0) : 0.0;
 
                 double b_M = rothc_moisture_factor(wfps);
-                /* Closed-terrarium pre-stabilized potting media turnover is diffusion-limited */
-                double rate_scale = a_T * b_M * w->mix_microbial_activity * 0.045 * dt_years;
+                /* Fresh dead-plant litter burst boosts labile decomposition & O2 demand */
+                double rate_scale = a_T * b_M * w->mix_microbial_activity * 0.036 * rot_boost * dt_years;
 
                 /* Anaerobic fraction: coupled WFPS logistic + pore O2 depletion */
                 double anaer_wfps = 1.0 / (1.0 + exp(-15.0 * (wfps - 0.62)));
@@ -72,7 +78,8 @@ void eco_soil_step(eco_world_t* w, double dt_minutes) {
                 c->anaerobic_frac = anaer;
 
                 double* pools[4] = { &c->dpm_gC, &c->rpm_gC, &c->bio_gC, &c->hum_gC };
-                const double ks[4] = { k_dpm, k_rpm, k_bio, k_hum };
+                double dpm_surge = 1.0 + 2.5 * clamp_d(w->rot_burst_gC / 0.35, 0.0, 2.0);
+                const double ks[4] = { k_dpm * dpm_surge, k_rpm, k_bio, k_hum };
 
                 for (int p = 0; p < 4; ++p) {
                     double pool_c = *pools[p];
@@ -203,8 +210,9 @@ void eco_soil_step(eco_world_t* w, double dt_minutes) {
         }
     }
 
-    /* Lateral moisture smoothing within layers 0 and 1 (pairwise conservative) */
+    /* Lateral moisture and toxin smoothing within layers 0 and 1 (pairwise conservative) */
     double lat_rate = clamp_d(0.30 * dt_days, 0.0, 0.15);
+    double tox_lat_rate = clamp_d(0.22 * dt_days, 0.0, 0.15);
     for (int l = 0; l < 2; ++l) {
         for (int y = 0; y < ECO_GRID_Y; ++y) {
             for (int x = 0; x < ECO_GRID_X; ++x) {
@@ -214,12 +222,18 @@ void eco_soil_step(eco_world_t* w, double dt_minutes) {
                     double diff = (a->water_g - b->water_g) * lat_rate;
                     a->water_g -= diff;
                     b->water_g += diff;
+                    double tdiff = (a->tox_gC - b->tox_gC) * tox_lat_rate;
+                    a->tox_gC -= tdiff;
+                    b->tox_gC += tdiff;
                 }
                 if (y + 1 < ECO_GRID_Y) {
                     eco_soil_cell_t* b = &w->soil[l][y + 1][x];
                     double diff = (a->water_g - b->water_g) * lat_rate;
                     a->water_g -= diff;
                     b->water_g += diff;
+                    double tdiff = (a->tox_gC - b->tox_gC) * tox_lat_rate;
+                    a->tox_gC -= tdiff;
+                    b->tox_gC += tdiff;
                 }
             }
         }

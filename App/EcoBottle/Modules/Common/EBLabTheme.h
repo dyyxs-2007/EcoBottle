@@ -7,13 +7,21 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (UIColor *)paperColor;
 + (UIColor *)vellumColor;
++ (UIColor *)surfaceBase;
++ (UIColor *)surfaceRaised;
++ (UIColor *)surfaceSunken;
 + (UIColor *)inkPrimary;
 + (UIColor *)inkSecondary;
 + (UIColor *)inkMuted;
 + (UIColor *)mossAccent;
++ (UIColor *)mossButtonFill;
 + (UIColor *)amberWarn;
 + (UIColor *)rustDanger;
 + (UIColor *)hairlineColor;
+
++ (CGFloat)radiusSmall;
++ (CGFloat)radiusMedium;
++ (CGFloat)radiusLarge;
 
 + (UIImage *)paperBackgroundImage;
 + (UIColor *)paperPatternColor;
@@ -30,8 +38,13 @@ NS_ASSUME_NONNULL_BEGIN
                                  fontSize:(CGFloat)size
                                     color:(UIColor *)color
                               lineSpacing:(CGFloat)lineSpacing;
++ (NSAttributedString *)attributedMetricValue:(NSString *)value
+                                         unit:(nullable NSString *)unit
+                                    valueSize:(CGFloat)valueSize
+                                       weight:(UIFontWeight)weight
+                                        color:(nullable UIColor *)color;
 
-/// Styles an ink button with >=44pt touch height (48pt primary), continuous squircle corners, and press scale 0.96.
+/// Styles an ink button with >=44pt touch height (46pt primary), continuous squircle corners, and press scale 0.96.
 + (void)styleInkButton:(UIButton *)button primary:(BOOL)primary;
 + (void)attachPressFeedbackToButton:(UIButton *)button;
 + (void)configureCompactSegmentedControl:(UISegmentedControl *)seg;
@@ -46,6 +59,17 @@ NS_ASSUME_NONNULL_BEGIN
 
 + (void)animatePageTurnInView:(UIView *)view forward:(BOOL)forward;
 + (void)animateStampInView:(UIView *)view;
+
+/// Bespoke MUJI-herbarium vector illustration icon for each plant (0..13) and animal (0..3) species.
++ (UIImage *)botanicalIconForSpeciesCode:(NSInteger)code
+                                isAnimal:(BOOL)isAnimal
+                                    size:(CGSize)size
+                               tintColor:(nullable UIColor *)tintColor;
+
+/// Minimalist line-art glass vessel silhouette icon for the 6 bottle shapes (0..5).
++ (UIImage *)bottleShapeSilhouetteIcon:(NSInteger)shape
+                                  size:(CGSize)size
+                             tintColor:(nullable UIColor *)tintColor;
 
 @end
 

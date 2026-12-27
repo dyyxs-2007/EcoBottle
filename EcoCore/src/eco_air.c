@@ -36,12 +36,25 @@ void eco_air_transport_step(eco_world_t* w, double dt_minutes) {
     const double dt_sec = dt_minutes * 60.0;
     const double dt_days = dt_minutes / 1440.0;
 
+    /* 0. Deterministic external micro-climate front updates every 6 simulated hours */
+    w->weather_update_accum_min += dt_minutes;
+    while (w->weather_update_accum_min >= 360.0) {
+        w->weather_update_accum_min -= 360.0;
+        double uT = eco_rng_uniform01(&w->rng);
+        double uL = eco_rng_uniform01(&w->rng);
+        w->weather_temp_offset_c = clamp_d(0.74 * w->weather_temp_offset_c + (uT - 0.49) * 3.2, -3.8, 4.2);
+        double lAmp = (w->cfg.light_pos == ECO_LIGHT_GROW_LAMP) ? 0.10 : 0.36;
+        double lMin = (w->cfg.light_pos == ECO_LIGHT_GROW_LAMP) ? 0.92 : 0.58;
+        double lMax = (w->cfg.light_pos == ECO_LIGHT_GROW_LAMP) ? 1.08 : 1.24;
+        w->weather_light_mult = clamp_d(1.0 + 0.65 * (w->weather_light_mult - 1.0) + (uL - 0.50) * lAmp, lMin, lMax);
+    }
+
     /* 1. Thermal energy balance (first-order implicit exponential relaxation) */
     double mid_min = w->sim_time_minutes + 0.5 * dt_minutes;
     double hour = fmod(mid_min / 60.0, 24.0);
     if (hour < 0.0) hour += 24.0;
 
-    double t_room = w->cfg.ambient_temp_c + 1.5 * sin(2.0 * M_PI * (hour - 9.0) / 24.0);
+    double t_room = w->cfg.ambient_temp_c + w->weather_temp_offset_c + 1.5 * sin(2.0 * M_PI * (hour - 9.0) / 24.0);
     double area_m2 = w->bottle_surface_area_cm2 * 1e-4;
     double h_ext = 6.2 / (1.0 + 0.06 * w->cfg.glass_thickness_mm);
     double ua_w_per_k = h_ext * area_m2;

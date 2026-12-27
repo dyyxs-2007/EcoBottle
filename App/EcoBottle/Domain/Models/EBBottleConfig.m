@@ -33,7 +33,8 @@ static NSArray<NSString *> *EBConfigDoubleKeys(void) {
 }
 
 static NSArray<NSString *> *EBConfigIntKeys(void) {
-    return @[@"bottleShape", @"drainageType", @"barrierType", @"lightPos", @"initSpringtails", @"initIsopods"];
+    return @[@"bottleShape", @"drainageType", @"barrierType", @"lightPos",
+             @"initSpringtails", @"initIsopods", @"initSnails", @"initPredators"];
 }
 
 static NSArray<NSDictionary *> *EBStandardPlants(void) {
@@ -52,7 +53,7 @@ static NSDictionary *EBConfigDefaults(void) {
         @"initialWaterML": @180.0, @"initialTempC": @22.0, @"initialRH": @0.78, @"ambientTempC": @22.0,
         @"lightIntensityUmol": @120.0, @"decorWoodGC": @8.0, @"decorStoneG": @120.0,
         @"bottleShape": @1, @"drainageType": @1, @"barrierType": @1, @"lightPos": @0,
-        @"initSpringtails": @30, @"initIsopods": @6,
+        @"initSpringtails": @30, @"initIsopods": @6, @"initSnails": @0, @"initPredators": @0,
         @"substrateFracs": @[@0.40, @0.20, @0.25, @0.10, @0.05, @0.00],
         @"plants": EBStandardPlants(),
     };

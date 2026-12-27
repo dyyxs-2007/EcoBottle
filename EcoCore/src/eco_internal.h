@@ -94,8 +94,18 @@ struct eco_world {
     /* Fauna carbon pools */
     double springtail_gC;
     double isopod_gC;
+    double snail_gC;
+    double predator_gC;
     int32_t initial_springtail_count;
     int32_t initial_isopod_count;
+    int32_t initial_snail_count;
+    int32_t initial_predator_count;
+
+    /* Stochastic micro-climate waves & rot cascade shock */
+    double weather_temp_offset_c;
+    double weather_light_mult;
+    double weather_update_accum_min;
+    double rot_burst_gC;
 
     /* Step flux accumulators and 12h EMA (used for event attribution) */
     double step_flux[ECO_FLUX_COUNT];
@@ -162,5 +172,6 @@ void eco_events_step(eco_world_t* w, double dt_minutes);
 
 /* Event queue helper */
 void eco_events_push(eco_world_t* w, eco_event_type_t type, int32_t subject_index, double value);
+void eco_plant_pos_to_grid(const eco_world_t* w, double x_cm, double y_cm, int* gx, int* gy);
 
 #endif /* ECO_INTERNAL_H */

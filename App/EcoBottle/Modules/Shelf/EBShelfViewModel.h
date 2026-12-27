@@ -1,4 +1,6 @@
 #import <Foundation/Foundation.h>
+#import "EBBottleConfig.h"
+#import "EBBottleSnapshot.h"
 #import "EBBottleRecord.h"
 #import "EBBottleStoreProtocol.h"
 #import "EBSpeciesRepository.h"
@@ -7,6 +9,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface EBShelfPlantOption : NSObject
 @property (nonatomic, readonly) NSInteger plantIndex;
+@property (nonatomic, readonly) NSInteger speciesCode;
 @property (nonatomic, readonly, copy) NSString *plantName;
 @property (nonatomic, readonly) BOOL eligibleForHarvest;
 @property (nonatomic, readonly, copy) NSString *biomassSummary;
@@ -17,6 +20,13 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, readonly, copy) NSString *name;
 @property (nonatomic, readonly) double survivalDays;
 @property (nonatomic, readonly) double timeScale;
+@property (nonatomic, readonly) NSInteger generation;
+@property (nonatomic, readonly) BOOL isPureSealed;
+@property (nonatomic, readonly) double volumeL;
+@property (nonatomic, readonly) EBBottleStatus status;
+@property (nonatomic, readonly, strong) EBBottleConfig *config;
+@property (nonatomic, readonly, nullable, strong) EBBottleSnapshot *snapshot;
+@property (nonatomic, readonly, copy) NSArray<NSNumber *> *uniqueSpeciesCodes;
 @property (nonatomic, readonly, copy) NSArray<EBShelfPlantOption *> *plantOptions;
 @end
 

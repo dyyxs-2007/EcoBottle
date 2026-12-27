@@ -16,7 +16,9 @@ typedef NS_ENUM(NSInteger, EBEcoEventType) {
     EBEcoEventFaunaBoom = 8,
     EBEcoEventFaunaCrash = 9,
     EBEcoEventCriticalWarning = 10,
-    EBEcoEventCollapse = 11
+    EBEcoEventCollapse = 11,
+    EBEcoEventWeatherShift = 12,
+    EBEcoEventHerbivoreSurge = 13
 };
 
 /// Immutable ecological event with its top-3 dominant process fluxes (for journal / autopsy).

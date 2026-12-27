@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "macodes_petola",
+  "species_code": 10,
+  "category": "plant",
+  "name_zh": "宝石兰",
+  "name_en": "Jewel Orchid",
+  "scientific_name": "Macodes petola",
+  "params": {
+    "light_comp_umol_m2_s": 6.0,
+    "light_sat_umol_m2_s": 110.0,
+    "pmax_ref_umol_m2_s": 5.2,
+    "alpha_quantum_yield": 0.058,
+    "theta_curvature": 0.78,
+    "co2_comp_ppm": 42.0,
+    "co2_kc_ppm": 300.0,
+    "t_opt_c": 23.0,
+    "t_min_c": 15.0,
+    "t_max_c": 31.0,
+    "q10_resp": 2.0,
+    "r_maint_ref_per_day": 0.0115,
+    "growth_eff": 0.74,
+    "alloc_leaf": 0.56,
+    "alloc_stem": 0.20,
+    "alloc_root": 0.24,
+    "max_height_cm": 12.0,
+    "max_canopy_radius_cm": 7.5,
+    "sla_cm2_per_gC": 360.0,
+    "wfps_rot_threshold": 0.72,
+    "wfps_drought_threshold": 0.30,
+    "shade_tolerance": 0.92,
+    "n_demand_mg_per_gC": 22.0,
+    "litter_cn_ratio": 25.0,
+    "dpm_rpm_ratio": 1.7,
+    "stomatal_cond_max": 0.32,
+    "is_moss": false,
+    "is_trap_plant": false
+  },
+  "sources": {
+    "ecology": "热带雨林林下地生兰：极耐深阴且怕强光灼伤，肉质匍匐茎在过湿不透气基质中易发生茎腐"
+  }
+}

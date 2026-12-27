@@ -22,6 +22,7 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"生态尸检报告";
+    self.edgesForExtendedLayout = UIRectEdgeNone;
     [EBLabTheme applyPaperBackgroundToView:self.view];
     [EBLabTheme configureNavigationBarAppearance:self.navigationController.navigationBar];
 
@@ -44,45 +45,31 @@
     headerHost.layer.shadowOffset = CGSizeMake(0, 4);
 
     UIView *headerCard = [[UIView alloc] init];
-    headerCard.backgroundColor = [UIColor colorWithRed:0.988 green:0.984 blue:0.973 alpha:0.95];
-    headerCard.layer.cornerRadius = 18.0;
+    headerCard.backgroundColor = [[EBLabTheme surfaceRaised] colorWithAlphaComponent:0.96];
+    headerCard.layer.cornerRadius = [EBLabTheme radiusLarge];
     headerCard.layer.cornerCurve = kCACornerCurveContinuous;
     headerCard.layer.borderWidth = 0.5;
-    headerCard.layer.borderColor = [[EBLabTheme rustDanger] colorWithAlphaComponent:0.25].CGColor;
+    headerCard.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
     headerCard.translatesAutoresizingMaskIntoConstraints = NO;
     [headerHost addSubview:headerCard];
 
-    UIView *reportBadge = [[UIView alloc] init];
-    reportBadge.backgroundColor = [[EBLabTheme rustDanger] colorWithAlphaComponent:0.12];
-    reportBadge.layer.cornerRadius = 10.0;
-    reportBadge.layer.cornerCurve = kCACornerCurveContinuous;
-
-    UIImageSymbolConfiguration *stCfg = [UIImageSymbolConfiguration configurationWithPointSize:11.5 weight:UIImageSymbolWeightSemibold];
+    UIImageSymbolConfiguration *stCfg = [UIImageSymbolConfiguration configurationWithPointSize:12.5 weight:UIImageSymbolWeightSemibold];
     UIImageView *stIcon = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"stethoscope" withConfiguration:stCfg]];
     stIcon.tintColor = [EBLabTheme rustDanger];
+    [stIcon setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
 
     UILabel *badgeText = [[UILabel alloc] init];
-    badgeText.font = [EBLabTheme bodyMediumFontOfSize:11.5];
+    badgeText.font = [EBLabTheme bodyMediumFontOfSize:12.0];
     badgeText.textColor = [EBLabTheme rustDanger];
     badgeText.text = @"生态归因报告";
 
-    UIStackView *badgeStack = [[UIStackView alloc] initWithArrangedSubviews:@[stIcon, badgeText]];
-    badgeStack.axis = UILayoutConstraintAxisHorizontal;
-    badgeStack.spacing = 5.0;
-    badgeStack.alignment = UIStackViewAlignmentCenter;
-    badgeStack.translatesAutoresizingMaskIntoConstraints = NO;
-    [reportBadge addSubview:badgeStack];
-    [NSLayoutConstraint activateConstraints:@[
-        [badgeStack.topAnchor constraintEqualToAnchor:reportBadge.topAnchor constant:4],
-        [badgeStack.bottomAnchor constraintEqualToAnchor:reportBadge.bottomAnchor constant:-4],
-        [badgeStack.leadingAnchor constraintEqualToAnchor:reportBadge.leadingAnchor constant:9],
-        [badgeStack.trailingAnchor constraintEqualToAnchor:reportBadge.trailingAnchor constant:-9],
-    ]];
-
     UIView *badgeSpacer = [[UIView alloc] init];
     [badgeSpacer setContentHuggingPriority:UILayoutPriorityFittingSizeLevel forAxis:UILayoutConstraintAxisHorizontal];
-    UIStackView *badgeRow = [[UIStackView alloc] initWithArrangedSubviews:@[reportBadge, badgeSpacer]];
+
+    UIStackView *badgeRow = [[UIStackView alloc] initWithArrangedSubviews:@[stIcon, badgeText, badgeSpacer]];
     badgeRow.axis = UILayoutConstraintAxisHorizontal;
+    badgeRow.spacing = 6.0;
+    badgeRow.alignment = UIStackViewAlignmentCenter;
 
     UILabel *titleLbl = [[UILabel alloc] init];
     titleLbl.font = [EBLabTheme serifTitleFontOfSize:21.0];
@@ -152,8 +139,8 @@
         UIView *nodeBox = [[UIView alloc] init];
         nodeBox.backgroundColor = isTerminal
             ? [UIColor colorWithRed:0.992 green:0.957 blue:0.949 alpha:1.0]
-            : [UIColor colorWithRed:0.988 green:0.984 blue:0.973 alpha:0.92];
-        nodeBox.layer.cornerRadius = 14.0;
+            : [[EBLabTheme surfaceRaised] colorWithAlphaComponent:0.94];
+        nodeBox.layer.cornerRadius = [EBLabTheme radiusMedium];
         nodeBox.layer.cornerCurve = kCACornerCurveContinuous;
         nodeBox.layer.borderWidth = 0.5;
         nodeBox.layer.borderColor = isTerminal

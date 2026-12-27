@@ -11,7 +11,7 @@ static double clamp_d(double v, double lo, double hi) {
     return v;
 }
 
-static void plant_pos_to_grid(const eco_world_t* w, double x_cm, double y_cm, int* gx, int* gy) {
+void eco_plant_pos_to_grid(const eco_world_t* w, double x_cm, double y_cm, int* gx, int* gy) {
     double r = fmax(1.0, w->bottle_radius_cm);
     double nx = (x_cm / (2.0 * r)) + 0.5;
     double ny = (y_cm / (2.0 * r)) + 0.5;
@@ -64,7 +64,7 @@ void eco_plant_step(eco_world_t* w, double dt_minutes) {
         if (!sp->valid) continue;
 
         int gx = 0, gy = 0;
-        plant_pos_to_grid(w, p->x_cm, p->y_cm, &gx, &gy);
+        eco_plant_pos_to_grid(w, p->x_cm, p->y_cm, &gx, &gy);
         eco_soil_cell_t* top_cell = &w->soil[0][gy][gx];
         eco_soil_cell_t* low_cell = &w->soil[1][gy][gx];
 
@@ -224,25 +224,33 @@ void eco_plant_step(eco_world_t* w, double dt_minutes) {
         double light_stress = 0.0;
         double nsc_ratio = p->nsc_gC / fmax(0.02, struct_c);
         if (nsc_ratio < 0.015) {
-            light_stress = clamp_d((0.015 - nsc_ratio) / 0.015, 0.0, 1.0) * (1.0 - 0.5 * sp->shade_tolerance);
+            light_stress = clamp_d((0.015 - nsc_ratio) / 0.015, 0.0, 1.0) * (1.0 - 0.45 * sp->shade_tolerance);
+        }
+        /* Photo-oxidative scorch under excessive PAR for shade-adapted flora */
+        if (p->intercepted_par > sp->light_sat_umol_m2_s * 1.45) {
+            double excess_par = (p->intercepted_par - sp->light_sat_umol_m2_s * 1.45) / fmax(60.0, sp->light_sat_umol_m2_s);
+            double scorch = clamp_d(excess_par * (0.45 + 0.75 * sp->shade_tolerance), 0.0, 1.0);
+            if (scorch > light_stress) { light_stress = scorch; }
         }
 
-        double mold_stress = clamp_d((local_mold_cov - 0.25) / 0.60, 0.0, 1.0);
-        double o2_stress = (o2_frac < 0.14) ? clamp_d((0.14 - o2_frac) / 0.08, 0.0, 1.0) : 0.0;
+        double mold_stress = clamp_d((local_mold_cov - 0.22) / 0.56, 0.0, 1.0);
+        double o2_stress = (o2_frac < 0.155) ? clamp_d((0.155 - o2_frac) / 0.08, 0.0, 1.0) : 0.0;
+        double co2_stress = (co2_ppm > 55000.0) ? clamp_d((co2_ppm - 55000.0) / 35000.0, 0.0, 1.0) : 0.0;
 
         p->water_stress = w_stress;
         p->light_stress = light_stress;
         p->toxin_stress = tox_stress;
 
-        double total_damage_rate = 0.25 * w_stress
-                                 + 0.42 * tox_stress
-                                 + 0.55 * heat_stress
-                                 + 0.14 * light_stress
-                                 + 0.24 * mold_stress
-                                 + 0.22 * o2_stress;
+        double total_damage_rate = 0.40 * w_stress
+                                 + 0.56 * tox_stress
+                                 + 0.58 * heat_stress
+                                 + 0.24 * light_stress
+                                 + 0.36 * mold_stress
+                                 + 0.36 * o2_stress
+                                 + 0.08 * co2_stress;
 
-        double recovery_rate = 0.06 * (1.0 - clamp_d(w_stress + tox_stress + heat_stress + mold_stress, 0.0, 1.0));
-        if (total_damage_rate > 0.02) {
+        double recovery_rate = 0.055 * (1.0 - clamp_d(w_stress + tox_stress + heat_stress + mold_stress + o2_stress, 0.0, 1.0));
+        if (total_damage_rate > 0.015) {
             p->health -= total_damage_rate * dt_days;
         } else {
             p->health += recovery_rate * dt_days;
@@ -253,7 +261,7 @@ void eco_plant_step(eco_world_t* w, double dt_minutes) {
         top_cell->root_gC = 0.0;
         low_cell->root_gC = 0.0;
 
-        /* 7. Plant mortality -> exact transfer to litter pools */
+        /* 7. Plant mortality -> exact transfer to litter pools + necrotic rot shock */
         if (p->health <= 0.001 || (p->leaf_gC + p->stem_gC + p->root_gC + p->nsc_gC) <= 1e-6) {
             double above_c = p->leaf_gC + p->stem_gC + p->nsc_gC;
             double below_c = p->root_gC;
@@ -265,6 +273,7 @@ void eco_plant_step(eco_world_t* w, double dt_minutes) {
             p->health = 0.0;
             p->intercepted_par = 0.0;
 
+            w->rot_burst_gC += above_c;
             deposit_litter(top_cell, above_c, sp->dpm_rpm_ratio, sp->litter_cn_ratio, &top_cell->mineral_n_mg);
             deposit_litter(low_cell, below_c, sp->dpm_rpm_ratio, sp->litter_cn_ratio, &low_cell->mineral_n_mg);
             eco_events_push(w, ECO_EVENT_PLANT_DIED, i, (double)sp->species_code);

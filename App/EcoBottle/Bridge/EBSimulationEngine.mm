@@ -44,7 +44,7 @@ void EBFillCoreConfig(eco_config_t *cfg, EBBottleConfig *c, EBSpeciesRepository 
         NSDictionary *p = s.params;
 #define AD(f) d->f = [p[@#f] doubleValue]
         AD(t_opt_c); AD(t_min_c); AD(t_max_c); AD(rh_opt); AD(rh_min); AD(rh_max); AD(diet_mold_frac);
-        AD(diet_litter_frac); AD(r_intrinsic_per_day); AD(o2_min_frac); AD(body_mass_mgC);
+        AD(diet_litter_frac); AD(diet_live_plant_frac); AD(diet_prey_frac); AD(r_intrinsic_per_day); AD(o2_min_frac); AD(body_mass_mgC);
         AD(grazing_rate_mgC_per_ind_day); AD(assimilation_eff); AD(resp_rate_per_day); AD(carrying_capacity_per_L);
 #undef AD
         d->species_code = (int32_t)s.code;
@@ -86,6 +86,8 @@ void EBFillCoreConfig(eco_config_t *cfg, EBBottleConfig *c, EBSpeciesRepository 
     cfg->light_pos = (int32_t)c.lightPos;
     cfg->init_springtails = (int32_t)c.initSpringtails;
     cfg->init_isopods = (int32_t)c.initIsopods;
+    cfg->init_snails = (int32_t)c.initSnails;
+    cfg->init_predators = (int32_t)c.initPredators;
 
     NSInteger plantCount = MIN((NSInteger)c.plants.count, (NSInteger)ECO_MAX_PLANTS);
     cfg->plant_count = (int32_t)plantCount;
@@ -311,6 +313,239 @@ void EBFillCoreConfig(eco_config_t *cfg, EBBottleConfig *c, EBSpeciesRepository 
     }
     if (outSpeciesCode) { *outSpeciesCode = speciesCode; }
     if (outCarbonG) { *outCarbonG = exportedCarbon; }
+    if (snap) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self notifyObserversWithSnapshot:snap events:@[]];
+        });
+    }
+    return YES;
+}
+
+- (BOOL)ventilateBottleWithError:(NSError **)error {
+    __block BOOL ok = NO;
+    __block EBBottleSnapshot *snap = nil;
+    dispatch_sync(_queue, ^{
+        eco_world_t *w = self->_world;
+        if (!w) { return; }
+        double nDry = fmax(1e-6, w->n_n2_mol + w->n_o2_mol + w->n_co2_mol);
+        double targetO2 = 0.209 * nDry;
+        double targetCO2 = 0.00042 * nDry;
+        w->n_o2_mol += 0.65 * (targetO2 - w->n_o2_mol);
+        w->n_co2_mol += 0.65 * (targetCO2 - w->n_co2_mol);
+        w->n_h2o_vapor_mol *= 0.85;
+        w->condensed_water_g *= 0.55;
+        w->air_temp_c += 0.55 * (w->cfg.ambient_temp_c - w->air_temp_c);
+        w->glass_temp_c += 0.55 * (w->cfg.ambient_temp_c - w->glass_temp_c);
+        eco_conservation_init(w);
+        snap = [self buildSnapshotOnQueue];
+        ok = YES;
+    });
+    if (!ok) {
+        if (error) { *error = EBEngineError(4, @"模拟世界尚未初始化"); }
+        return NO;
+    }
+    if (snap) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self notifyObserversWithSnapshot:snap events:@[]];
+        });
+    }
+    return YES;
+}
+
+- (BOOL)mistWaterML:(double)waterML error:(NSError **)error {
+    __block BOOL ok = NO;
+    __block EBBottleSnapshot *snap = nil;
+    double ml = fmax(4.0, fmin(25.0, waterML));
+    dispatch_sync(_queue, ^{
+        eco_world_t *w = self->_world;
+        if (!w) { return; }
+        double perCell = ml / (double)(ECO_GRID_X * ECO_GRID_Y);
+        for (int y = 0; y < ECO_GRID_Y; ++y) {
+            for (int x = 0; x < ECO_GRID_X; ++x) {
+                w->soil[0][y][x].water_g += perCell;
+            }
+        }
+        w->n_h2o_vapor_mol *= 1.05;
+        eco_conservation_init(w);
+        snap = [self buildSnapshotOnQueue];
+        ok = YES;
+    });
+    if (!ok) {
+        if (error) { *error = EBEngineError(5, @"模拟世界尚未初始化"); }
+        return NO;
+    }
+    if (snap) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self notifyObserversWithSnapshot:snap events:@[]];
+        });
+    }
+    return YES;
+}
+
+- (BOOL)inoculateSpringtails:(NSInteger)count error:(NSError **)error {
+    __block BOOL ok = NO;
+    __block EBBottleSnapshot *snap = nil;
+    NSInteger clampedCount = MAX(1, MIN(20, count));
+    dispatch_sync(_queue, ^{
+        eco_world_t *w = self->_world;
+        if (!w) { return; }
+        double bodyMgC = w->cfg.animal_species[0].body_mass_mgC;
+        if (bodyMgC <= 1e-6) { bodyMgC = 0.015; }
+        double addGC = (double)clampedCount * bodyMgC * 1e-3;
+        double capGC = 120.0 * bodyMgC * 1e-3;
+        w->springtail_gC = fmin(capGC, w->springtail_gC + addGC);
+        if (w->initial_springtail_count < clampedCount) {
+            w->initial_springtail_count = (int32_t)clampedCount;
+        }
+        eco_conservation_init(w);
+        snap = [self buildSnapshotOnQueue];
+        ok = YES;
+    });
+    if (!ok) {
+        if (error) { *error = EBEngineError(6, @"模拟世界尚未初始化"); }
+        return NO;
+    }
+    if (snap) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self notifyObserversWithSnapshot:snap events:@[]];
+        });
+    }
+    return YES;
+}
+
+- (BOOL)inoculateSnails:(NSInteger)count error:(NSError **)error {
+    __block BOOL ok = NO;
+    __block EBBottleSnapshot *snap = nil;
+    NSInteger clampedCount = MAX(1, MIN(8, count));
+    dispatch_sync(_queue, ^{
+        eco_world_t *w = self->_world;
+        if (!w) { return; }
+        double bodyMgC = w->cfg.animal_species[2].body_mass_mgC;
+        if (bodyMgC <= 1e-6) { bodyMgC = 1.8; }
+        double addGC = (double)clampedCount * bodyMgC * 1e-3;
+        double capGC = 16.0 * fmax(1.0, w->cfg.volume_L * 0.5) * bodyMgC * 1e-3;
+        w->snail_gC = fmin(capGC, w->snail_gC + addGC);
+        if (w->initial_snail_count < clampedCount) { w->initial_snail_count = (int32_t)clampedCount; }
+        eco_conservation_init(w);
+        snap = [self buildSnapshotOnQueue];
+        ok = YES;
+    });
+    if (!ok) {
+        if (error) { *error = EBEngineError(8, @"模拟世界尚未初始化"); }
+        return NO;
+    }
+    if (snap) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self notifyObserversWithSnapshot:snap events:@[]];
+        });
+    }
+    return YES;
+}
+
+- (BOOL)inoculatePredators:(NSInteger)count error:(NSError **)error {
+    __block BOOL ok = NO;
+    __block EBBottleSnapshot *snap = nil;
+    NSInteger clampedCount = MAX(1, MIN(6, count));
+    dispatch_sync(_queue, ^{
+        eco_world_t *w = self->_world;
+        if (!w) { return; }
+        double bodyMgC = w->cfg.animal_species[3].body_mass_mgC;
+        if (bodyMgC <= 1e-6) { bodyMgC = 0.65; }
+        double addGC = (double)clampedCount * bodyMgC * 1e-3;
+        double capGC = 10.0 * fmax(1.0, w->cfg.volume_L * 0.5) * bodyMgC * 1e-3;
+        w->predator_gC = fmin(capGC, w->predator_gC + addGC);
+        if (w->initial_predator_count < clampedCount) { w->initial_predator_count = (int32_t)clampedCount; }
+        eco_conservation_init(w);
+        snap = [self buildSnapshotOnQueue];
+        ok = YES;
+    });
+    if (!ok) {
+        if (error) { *error = EBEngineError(9, @"模拟世界尚未初始化"); }
+        return NO;
+    }
+    if (snap) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self notifyObserversWithSnapshot:snap events:@[]];
+        });
+    }
+    return YES;
+}
+
+- (BOOL)pruneDeadPlantsWithError:(NSError **)error {
+    __block BOOL ok = NO;
+    __block NSString *errMsg = nil;
+    __block EBBottleSnapshot *snap = nil;
+    dispatch_sync(_queue, ^{
+        eco_world_t *w = self->_world;
+        if (!w) { errMsg = @"模拟世界尚未初始化"; return; }
+        BOOL foundHazard = (w->rot_burst_gC > 0.01);
+        for (int i = 0; i < w->plant_count && i < ECO_MAX_PLANTS; ++i) {
+            if (!w->plants[i].alive) {
+                foundHazard = YES;
+                int gx = 0, gy = 0;
+                eco_plant_pos_to_grid(w, w->plants[i].x_cm, w->plants[i].y_cm, &gx, &gy);
+                for (int dy = -1; dy <= 1; ++dy) {
+                    for (int dx = -1; dx <= 1; ++dx) {
+                        int nx = gx + dx, ny = gy + dy;
+                        if (nx >= 0 && nx < ECO_GRID_X && ny >= 0 && ny < ECO_GRID_Y) {
+                            w->soil[0][ny][nx].dpm_gC *= 0.45;
+                            w->mold_gC[ny][nx] = fmax(0.00001, w->mold_gC[ny][nx] * 0.55);
+                        }
+                    }
+                }
+            }
+        }
+        // Always clean excess surface labile rot & mold spores even if dead tissues decayed earlier
+        double meanMold = 0.0;
+        for (int y = 0; y < ECO_GRID_Y; ++y) {
+            for (int x = 0; x < ECO_GRID_X; ++x) {
+                meanMold += w->mold_gC[y][x];
+            }
+        }
+        if (foundHazard || meanMold > 0.006) {
+            w->rot_burst_gC = 0.0;
+            for (int y = 0; y < ECO_GRID_Y; ++y) {
+                for (int x = 0; x < ECO_GRID_X; ++x) {
+                    w->soil[0][y][x].dpm_gC *= 0.72;
+                    w->soil[0][y][x].tox_gC *= 0.80;
+                    w->mold_gC[y][x] = fmax(0.00001, w->mold_gC[y][x] * 0.65);
+                }
+            }
+            eco_conservation_init(w);
+            snap = [self buildSnapshotOnQueue];
+            ok = YES;
+        } else {
+            errMsg = @"瓶内目前无腐败残株或明显霉斑需要清理。";
+        }
+    });
+    if (!ok) {
+        if (error) { *error = EBEngineError(10, errMsg ?: @"无需清理"); }
+        return NO;
+    }
+    if (snap) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self notifyObserversWithSnapshot:snap events:@[]];
+        });
+    }
+    return YES;
+}
+
+- (BOOL)updateLightingPosition:(EBLightPosition)lightPos intensityUmol:(double)umol error:(NSError **)error {
+    __block BOOL ok = NO;
+    __block EBBottleSnapshot *snap = nil;
+    double clampedUmol = fmax(20.0, fmin(900.0, umol));
+    dispatch_sync(_queue, ^{
+        eco_world_t *w = self->_world;
+        if (!w) { return; }
+        w->cfg.light_pos = (int32_t)lightPos;
+        w->cfg.light_intensity_umol = clampedUmol;
+        snap = [self buildSnapshotOnQueue];
+        ok = YES;
+    });
+    if (!ok) {
+        if (error) { *error = EBEngineError(7, @"模拟世界尚未初始化"); }
+        return NO;
+    }
     if (snap) {
         dispatch_async(dispatch_get_main_queue(), ^{
             [self notifyObserversWithSnapshot:snap events:@[]];

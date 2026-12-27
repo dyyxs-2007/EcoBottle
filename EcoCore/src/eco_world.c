@@ -68,8 +68,10 @@ void eco_config_default(eco_config_t* cfg) {
     cfg->light_pos = ECO_LIGHT_GROW_LAMP;
     cfg->init_springtails = 30;
     cfg->init_isopods = 6;
+    cfg->init_snails = 0;
+    cfg->init_predators = 0;
     cfg->plant_count = 2;
-    cfg->param_version = 1;
+    cfg->param_version = 2;
 
     /* Baseline default plant species 0 (Fittonia-like) & 1 (Moss-like) */
     cfg->plant_species[0].species_code = 0;
@@ -142,6 +144,8 @@ void eco_config_default(eco_config_t* cfg) {
     cfg->animal_species[0].rh_max = 1.0;
     cfg->animal_species[0].diet_mold_frac = 0.85;
     cfg->animal_species[0].diet_litter_frac = 0.15;
+    cfg->animal_species[0].diet_live_plant_frac = 0.0;
+    cfg->animal_species[0].diet_prey_frac = 0.0;
     cfg->animal_species[0].r_intrinsic_per_day = 0.14;
     cfg->animal_species[0].o2_min_frac = 0.08;
     cfg->animal_species[0].body_mass_mgC = 0.015;
@@ -160,6 +164,8 @@ void eco_config_default(eco_config_t* cfg) {
     cfg->animal_species[1].rh_max = 1.0;
     cfg->animal_species[1].diet_mold_frac = 0.20;
     cfg->animal_species[1].diet_litter_frac = 0.80;
+    cfg->animal_species[1].diet_live_plant_frac = 0.0;
+    cfg->animal_species[1].diet_prey_frac = 0.0;
     cfg->animal_species[1].r_intrinsic_per_day = 0.045;
     cfg->animal_species[1].o2_min_frac = 0.10;
     cfg->animal_species[1].body_mass_mgC = 0.35;
@@ -167,6 +173,48 @@ void eco_config_default(eco_config_t* cfg) {
     cfg->animal_species[1].assimilation_eff = 0.35;
     cfg->animal_species[1].resp_rate_per_day = 0.055;
     cfg->animal_species[1].carrying_capacity_per_L = 25.0;
+
+    /* Animal species 2: Herbivorous Amber Micro-Snail */
+    cfg->animal_species[2].species_code = 2;
+    cfg->animal_species[2].valid = 1;
+    cfg->animal_species[2].t_opt_c = 21.5;
+    cfg->animal_species[2].t_min_c = 10.0;
+    cfg->animal_species[2].t_max_c = 31.0;
+    cfg->animal_species[2].rh_opt = 0.92;
+    cfg->animal_species[2].rh_min = 0.72;
+    cfg->animal_species[2].rh_max = 1.0;
+    cfg->animal_species[2].diet_mold_frac = 0.10;
+    cfg->animal_species[2].diet_litter_frac = 0.25;
+    cfg->animal_species[2].diet_live_plant_frac = 0.65;
+    cfg->animal_species[2].diet_prey_frac = 0.0;
+    cfg->animal_species[2].r_intrinsic_per_day = 0.055;
+    cfg->animal_species[2].o2_min_frac = 0.12;
+    cfg->animal_species[2].body_mass_mgC = 1.8;
+    cfg->animal_species[2].grazing_rate_mgC_per_ind_day = 0.72;
+    cfg->animal_species[2].assimilation_eff = 0.34;
+    cfg->animal_species[2].resp_rate_per_day = 0.045;
+    cfg->animal_species[2].carrying_capacity_per_L = 10.0;
+
+    /* Animal species 3: Carnivorous Soil Pseudoscorpion */
+    cfg->animal_species[3].species_code = 3;
+    cfg->animal_species[3].valid = 1;
+    cfg->animal_species[3].t_opt_c = 23.0;
+    cfg->animal_species[3].t_min_c = 12.0;
+    cfg->animal_species[3].t_max_c = 33.0;
+    cfg->animal_species[3].rh_opt = 0.85;
+    cfg->animal_species[3].rh_min = 0.58;
+    cfg->animal_species[3].rh_max = 1.0;
+    cfg->animal_species[3].diet_mold_frac = 0.0;
+    cfg->animal_species[3].diet_litter_frac = 0.0;
+    cfg->animal_species[3].diet_live_plant_frac = 0.0;
+    cfg->animal_species[3].diet_prey_frac = 1.0;
+    cfg->animal_species[3].r_intrinsic_per_day = 0.038;
+    cfg->animal_species[3].o2_min_frac = 0.12;
+    cfg->animal_species[3].body_mass_mgC = 0.65;
+    cfg->animal_species[3].grazing_rate_mgC_per_ind_day = 0.34;
+    cfg->animal_species[3].assimilation_eff = 0.42;
+    cfg->animal_species[3].resp_rate_per_day = 0.052;
+    cfg->animal_species[3].carrying_capacity_per_L = 5.0;
 
     /* Default substrate physical specs (matches substrates.json order) */
     const double whc[6]  = {0.72, 0.65, 0.34, 0.58, 0.14, 0.54};
@@ -229,6 +277,18 @@ eco_world_t* eco_create(const eco_config_t* cfg, uint64_t seed) {
     } else if (w->cfg.bottle_shape == ECO_SHAPE_WINE) {
         radius_cm = cbrt(vol_cm3 / (3.0 * M_PI));
         w->bottle_height_cm = 3.0 * radius_cm;
+        w->bottle_surface_area_cm2 = 2.0 * M_PI * radius_cm * (radius_cm + w->bottle_height_cm);
+    } else if (w->cfg.bottle_shape == ECO_SHAPE_APOTHECARY) {
+        radius_cm = cbrt(vol_cm3 / (2.05 * M_PI));
+        w->bottle_height_cm = 2.05 * radius_cm;
+        w->bottle_surface_area_cm2 = 2.0 * M_PI * radius_cm * (radius_cm + w->bottle_height_cm);
+    } else if (w->cfg.bottle_shape == ECO_SHAPE_FLASK) {
+        radius_cm = cbrt(vol_cm3 / (1.65 * M_PI));
+        w->bottle_height_cm = 2.65 * radius_cm;
+        w->bottle_surface_area_cm2 = 1.85 * M_PI * radius_cm * (radius_cm + w->bottle_height_cm);
+    } else if (w->cfg.bottle_shape == ECO_SHAPE_HEXAGON) {
+        radius_cm = cbrt(vol_cm3 / (2.35 * M_PI));
+        w->bottle_height_cm = 2.35 * radius_cm;
         w->bottle_surface_area_cm2 = 2.0 * M_PI * radius_cm * (radius_cm + w->bottle_height_cm);
     } else {
         w->bottle_height_cm = 2.2 * radius_cm;
@@ -387,12 +447,25 @@ eco_world_t* eco_create(const eco_config_t* cfg, uint64_t seed) {
     /* Fauna carbon pools */
     double sp_mass_gC = w->cfg.animal_species[0].body_mass_mgC * 1e-3;
     double iso_mass_gC = w->cfg.animal_species[1].body_mass_mgC * 1e-3;
+    double snail_mass_gC = w->cfg.animal_species[2].body_mass_mgC * 1e-3;
+    double pred_mass_gC = w->cfg.animal_species[3].body_mass_mgC * 1e-3;
     if (sp_mass_gC <= 0.0) sp_mass_gC = 0.000015;
     if (iso_mass_gC <= 0.0) iso_mass_gC = 0.00035;
+    if (snail_mass_gC <= 0.0) snail_mass_gC = 0.0018;
+    if (pred_mass_gC <= 0.0) pred_mass_gC = 0.00065;
     w->initial_springtail_count = (w->cfg.init_springtails > 0 ? w->cfg.init_springtails : 0);
     w->initial_isopod_count = (w->cfg.init_isopods > 0 ? w->cfg.init_isopods : 0);
+    w->initial_snail_count = (w->cfg.init_snails > 0 ? w->cfg.init_snails : 0);
+    w->initial_predator_count = (w->cfg.init_predators > 0 ? w->cfg.init_predators : 0);
     w->springtail_gC = (double)w->initial_springtail_count * sp_mass_gC;
     w->isopod_gC = (double)w->initial_isopod_count * iso_mass_gC;
+    w->snail_gC = (double)w->initial_snail_count * snail_mass_gC;
+    w->predator_gC = (double)w->initial_predator_count * pred_mass_gC;
+
+    w->weather_temp_offset_c = 0.0;
+    w->weather_light_mult = 1.0;
+    w->weather_update_accum_min = 0.0;
+    w->rot_burst_gC = 0.0;
 
     /* Baseline trace dormant fungal spore carbon (0.00001 gC/cell -> 0.5% initial coverage) */
     for (int y = 0; y < ECO_GRID_Y; ++y) {
@@ -522,8 +595,14 @@ void eco_snapshot(const eco_world_t* w, eco_snapshot_t* out) {
 
     double sp_mass_gC = w->cfg.animal_species[0].body_mass_mgC * 1e-3;
     double iso_mass_gC = w->cfg.animal_species[1].body_mass_mgC * 1e-3;
+    double snail_mass_gC = w->cfg.animal_species[2].body_mass_mgC * 1e-3;
+    double pred_mass_gC = w->cfg.animal_species[3].body_mass_mgC * 1e-3;
     out->springtail_count = (sp_mass_gC > 0.0) ? (int32_t)llround(w->springtail_gC / sp_mass_gC) : 0;
     out->isopod_count = (iso_mass_gC > 0.0) ? (int32_t)llround(w->isopod_gC / iso_mass_gC) : 0;
+    out->snail_count = (snail_mass_gC > 0.0) ? (int32_t)llround(w->snail_gC / snail_mass_gC) : 0;
+    out->predator_count = (pred_mass_gC > 0.0) ? (int32_t)llround(w->predator_gC / pred_mass_gC) : 0;
+    out->weather_temp_offset_c = w->weather_temp_offset_c;
+    out->weather_light_mult = w->weather_light_mult;
 
     double plant_c = 0.0;
     int32_t living = 0;

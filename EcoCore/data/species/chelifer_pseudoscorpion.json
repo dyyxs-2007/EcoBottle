@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "chelifer_pseudoscorpion",
+  "species_code": 3,
+  "category": "animal",
+  "name_zh": "热带拟蝎",
+  "name_en": "Soil Pseudoscorpion",
+  "scientific_name": "Neobisium / Chelifer sp.",
+  "params": {
+    "t_opt_c": 23.0,
+    "t_min_c": 12.0,
+    "t_max_c": 33.0,
+    "rh_opt": 0.85,
+    "rh_min": 0.58,
+    "rh_max": 1.0,
+    "diet_mold_frac": 0.0,
+    "diet_litter_frac": 0.0,
+    "diet_live_plant_frac": 0.0,
+    "diet_prey_frac": 1.0,
+    "r_intrinsic_per_day": 0.038,
+    "o2_min_frac": 0.12,
+    "body_mass_mgC": 0.65,
+    "grazing_rate_mgC_per_ind_day": 0.34,
+    "assimilation_eff": 0.42,
+    "resp_rate_per_day": 0.052,
+    "carrying_capacity_per_L": 5.0
+  },
+  "sources": {
+    "ecology": "凋落物层微型捕食性蛛形纲：不吃植物，主动捕食过量蜗牛与跳虫，维持生态金字塔平衡"
+  }
+}

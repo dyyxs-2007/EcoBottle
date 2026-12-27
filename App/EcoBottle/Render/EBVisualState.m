@@ -76,6 +76,9 @@
         _meanMoldCoverage = meanMoldCoverage;
         _maxMoldCoverage = maxMoldCoverage;
         _springtailCount = springtailCount;
+        _airTempC = 22.0;
+        _airO2Frac = 0.208;
+        _airCO2ppm = 420.0;
         _plants = [plants copy];
         _soilWFPSGrid = [soilWFPSGrid copy];
         _soilAnaerobicGrid = [soilAnaerobicGrid copy];

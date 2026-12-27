@@ -43,6 +43,8 @@ typedef NS_ENUM(NSInteger, EBLightPosition) {
 @property (nonatomic, readonly) NSInteger lightPos;
 @property (nonatomic, readonly) NSInteger initSpringtails;
 @property (nonatomic, readonly) NSInteger initIsopods;
+@property (nonatomic, readonly) NSInteger initSnails;
+@property (nonatomic, readonly) NSInteger initPredators;
 /// peat, coco coir, akadama, leaf mold, river sand, forest soil (sums to 1).
 @property (nonatomic, readonly, copy) NSArray<NSNumber *> *substrateFracs;
 @property (nonatomic, readonly, copy) NSArray<EBPlantPlacement *> *plants;

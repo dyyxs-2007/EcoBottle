@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "acorus_gramineus",
+  "species_code": 13,
+  "category": "plant",
+  "name_zh": "迷你菖蒲",
+  "name_en": "Dwarf Sweet Flag",
+  "scientific_name": "Acorus gramineus",
+  "params": {
+    "light_comp_umol_m2_s": 12.0,
+    "light_sat_umol_m2_s": 210.0,
+    "pmax_ref_umol_m2_s": 9.0,
+    "alpha_quantum_yield": 0.056,
+    "theta_curvature": 0.74,
+    "co2_comp_ppm": 45.0,
+    "co2_kc_ppm": 320.0,
+    "t_opt_c": 21.0,
+    "t_min_c": 8.0,
+    "t_max_c": 33.0,
+    "q10_resp": 2.0,
+    "r_maint_ref_per_day": 0.0124,
+    "growth_eff": 0.75,
+    "alloc_leaf": 0.54,
+    "alloc_stem": 0.18,
+    "alloc_root": 0.28,
+    "max_height_cm": 16.0,
+    "max_canopy_radius_cm": 8.0,
+    "sla_cm2_per_gC": 450.0,
+    "wfps_rot_threshold": 0.94,
+    "wfps_drought_threshold": 0.36,
+    "shade_tolerance": 0.65,
+    "n_demand_mg_per_gC": 30.0,
+    "litter_cn_ratio": 26.0,
+    "dpm_rpm_ratio": 1.4,
+    "stomatal_cond_max": 0.42,
+    "is_moss": false,
+    "is_trap_plant": false
+  },
+  "sources": {
+    "ecology": "湿地浅水丛生草本：极耐高湿与积水基质，能快速产氧并竞争表面生态位，但怕干旱"
+  }
+}

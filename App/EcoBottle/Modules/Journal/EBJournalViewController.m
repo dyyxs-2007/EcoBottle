@@ -34,8 +34,8 @@
     [self.contentView addSubview:dot];
 
     UIView *card = [[UIView alloc] init];
-    card.backgroundColor = [UIColor colorWithRed:0.988 green:0.984 blue:0.973 alpha:0.92];
-    card.layer.cornerRadius = 14.0;
+    card.backgroundColor = [[EBLabTheme surfaceRaised] colorWithAlphaComponent:0.94];
+    card.layer.cornerRadius = [EBLabTheme radiusMedium];
     card.layer.cornerCurve = kCACornerCurveContinuous;
     card.layer.borderWidth = 0.5;
     card.layer.borderColor = [EBLabTheme hairlineColor].CGColor;
@@ -92,6 +92,7 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.title = @"观察笔记";
+    self.edgesForExtendedLayout = UIRectEdgeNone;
     [EBLabTheme applyPaperBackgroundToView:self.tableView];
     [EBLabTheme configureNavigationBarAppearance:self.navigationController.navigationBar];
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
@@ -129,24 +130,17 @@
     titleLbl.text = sec.dayHeaderTitle;
     [titleLbl setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisHorizontal];
 
-    UIView *pill = [[UIView alloc] init];
-    pill.backgroundColor = [[EBLabTheme mossAccent] colorWithAlphaComponent:0.10];
-    pill.layer.cornerRadius = 8.0;
-    pill.layer.cornerCurve = kCACornerCurveContinuous;
-
     UILabel *badgeLbl = [[UILabel alloc] init];
-    badgeLbl.font = [EBLabTheme monoMetricFontOfSize:11.0 weight:UIFontWeightMedium];
-    badgeLbl.textColor = [EBLabTheme mossAccent];
+    badgeLbl.font = [EBLabTheme monoMetricFontOfSize:11.5 weight:UIFontWeightRegular];
+    badgeLbl.textColor = [EBLabTheme inkMuted];
     badgeLbl.text = sec.dailyTelemetryBadge;
-    badgeLbl.translatesAutoresizingMaskIntoConstraints = NO;
     [badgeLbl setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
     [badgeLbl setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
-    [pill addSubview:badgeLbl];
 
     UIView *spacer = [[UIView alloc] init];
     [spacer setContentHuggingPriority:UILayoutPriorityFittingSizeLevel forAxis:UILayoutConstraintAxisHorizontal];
 
-    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[titleLbl, spacer, pill]];
+    UIStackView *row = [[UIStackView alloc] initWithArrangedSubviews:@[titleLbl, spacer, badgeLbl]];
     row.axis = UILayoutConstraintAxisHorizontal;
     row.spacing = 8.0;
     row.alignment = UIStackViewAlignmentCenter;
@@ -154,11 +148,6 @@
     [hdr addSubview:row];
 
     [NSLayoutConstraint activateConstraints:@[
-        [badgeLbl.topAnchor constraintEqualToAnchor:pill.topAnchor constant:3],
-        [badgeLbl.bottomAnchor constraintEqualToAnchor:pill.bottomAnchor constant:-3],
-        [badgeLbl.leadingAnchor constraintEqualToAnchor:pill.leadingAnchor constant:7],
-        [badgeLbl.trailingAnchor constraintEqualToAnchor:pill.trailingAnchor constant:-7],
-
         [row.topAnchor constraintEqualToAnchor:hdr.topAnchor constant:10],
         [row.bottomAnchor constraintEqualToAnchor:hdr.bottomAnchor constant:-6],
         [row.leadingAnchor constraintEqualToAnchor:hdr.leadingAnchor constant:18],
@@ -175,8 +164,8 @@
         empty.selectionStyle = UITableViewCellSelectionStyleNone;
 
         UIView *card = [[UIView alloc] init];
-        card.backgroundColor = [[UIColor whiteColor] colorWithAlphaComponent:0.72];
-        card.layer.cornerRadius = 20.0;
+        card.backgroundColor = [[EBLabTheme surfaceRaised] colorWithAlphaComponent:0.86];
+        card.layer.cornerRadius = [EBLabTheme radiusLarge];
         card.layer.cornerCurve = kCACornerCurveContinuous;
         card.layer.borderWidth = 0.5;
         card.layer.borderColor = [EBLabTheme hairlineColor].CGColor;

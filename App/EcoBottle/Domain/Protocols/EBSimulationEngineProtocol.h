@@ -37,6 +37,20 @@ FOUNDATION_EXTERN NSErrorDomain const EBSimulationEngineErrorDomain;
                 harvestedSpeciesCode:(nullable NSInteger *)outSpeciesCode
                     harvestedCarbonG:(nullable double *)outCarbonG
                                error:(NSError **)error;
+/// Exchanges headspace gas toward ambient air (re-baselines conservation).
+- (BOOL)ventilateBottleWithError:(NSError **)error;
+/// Adds gentle mist moisture (4..25 mL) to upper soil & headspace (re-baselines conservation).
+- (BOOL)mistWaterML:(double)waterML error:(NSError **)error;
+/// Inoculates 1..20 additional springtails into living fauna pool (re-baselines conservation).
+- (BOOL)inoculateSpringtails:(NSInteger)count error:(NSError **)error;
+/// Inoculates 1..8 amber micro-snails (herbivores) into living fauna pool (re-baselines conservation).
+- (BOOL)inoculateSnails:(NSInteger)count error:(NSError **)error;
+/// Inoculates 1..6 soil pseudoscorpions (carnivores) into living fauna pool (re-baselines conservation).
+- (BOOL)inoculatePredators:(NSInteger)count error:(NSError **)error;
+/// Prunes necrotic dead plant litter & surface mold hotspots to halt rot cascades (re-baselines conservation).
+- (BOOL)pruneDeadPlantsWithError:(NSError **)error;
+/// Updates external lighting placement & PPFD without breaking sealed atmosphere.
+- (BOOL)updateLightingPosition:(EBLightPosition)lightPos intensityUmol:(double)umol error:(NSError **)error;
 - (void)addObserver:(id<EBSimulationObserver>)observer;
 - (void)removeObserver:(id<EBSimulationObserver>)observer;
 @end
