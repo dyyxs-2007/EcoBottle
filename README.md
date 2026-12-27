@@ -13,8 +13,8 @@
 ## 实景预览
 
 <p align="center">
-  <img src="docs/screenshots/bottle_macro.jpg" alt="EcoBottle 生态瓶微观实景近照" width="520" /><br />
-  <sub><b>生态瓶微观实景</b> · 光学玻璃瓶身、三层底床剖面、拟真植被苔藓与窗外雨林光影</sub>
+  <img src="docs/screenshots/bottle_macro.jpg" alt="EcoBottle 生态瓶微距观察实机截图" width="360" /><br />
+  <sub><b>微距观察实机界面</b> · 放大镜浅景深特写、瓶内植物苔藓群落与实时微生态监测面板</sub>
 </p>
 
 ---
