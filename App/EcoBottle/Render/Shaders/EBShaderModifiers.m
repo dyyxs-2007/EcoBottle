@@ -202,49 +202,50 @@
 }
 
 + (NSDictionary<SCNShaderModifierEntryPoint, NSString *> *)mountainCreekWaterModifiers {
-    // 60 FPS animated Kyoto mountain stream: dual-layer scrolling ripples, clear shallow riverbed translucency,
-    // Fresnel canopy/sky shimmer, and organic flowing whitewater cascade foam!
+    // Calm, transparent, forest-shaded Kyoto mountain creek (matches Concept C photography: ZERO white mirror glare!):
+    // clear olive-brown shallow stream showing dark wet riverbed pebbles + soft green canopy ripples + delicate sparse cascade foam!
     NSString *surfMod = @
     "#pragma arguments\n"
     "float3 eb_waterTint;\n"
     "float3 eb_foamColor;\n"
     "#pragma body\n"
     "float2 uv = _surface.diffuseTexcoord;\n"
-    "// uv.y is normalized [0..1] along creek y in [-5.5..+15.5] (ModelIO flips v -> 1-v, so streamY = -5.5 + (1 - uv.y) * 21.0)\n"
     "float streamY = -5.5 + (1.0 - uv.y) * 21.0;\n"
     "float t = scn_frame.time;\n"
-    "// Two counter-angled flowing ripple trains moving downstream (toward decreasing streamY)\n"
-    "float2 p1 = float2(uv.x * 11.5, streamY * 2.4 + t * 1.55);\n"
-    "float2 p2 = float2(uv.x * 18.0 + 3.7, streamY * 4.2 + t * 2.40);\n"
-    "float w1 = sin(p1.x * 2.1 + p1.y * 1.9 + sin(p1.y * 0.85) * 1.4);\n"
-    "float w2 = cos(p2.x * 1.7 - p2.y * 2.3 + cos(p2.x * 0.90) * 1.2);\n"
-    "float w3 = sin((uv.x * 29.0 - streamY * 5.8) - t * 2.9);\n"
+    "// Gentle dual-layer downstream ripples\n"
+    "float2 p1 = float2(uv.x * 10.5, streamY * 2.2 + t * 1.25);\n"
+    "float2 p2 = float2(uv.x * 17.0 + 3.7, streamY * 3.8 + t * 1.95);\n"
+    "float w1 = sin(p1.x * 2.0 + p1.y * 1.8 + sin(p1.y * 0.80) * 1.3);\n"
+    "float w2 = cos(p2.x * 1.6 - p2.y * 2.1 + cos(p2.x * 0.85) * 1.1);\n"
+    "float w3 = sin((uv.x * 26.0 - streamY * 5.2) - t * 2.4);\n"
     "float ripple = (w1 * 0.48 + w2 * 0.34 + w3 * 0.18);\n"
-    "// Perturb view-space normal for crisp animated sunlight glints & sky reflection\n"
+    "// Subtle normal perturbation for organic shaded ripples (no blinding mirror glint!)\n"
     "float3 n0 = normalize(_surface.normal);\n"
-    "float3 nPert = normalize(n0 + float3(w1 * 0.12 + w3 * 0.04, 0.0, w2 * 0.12 - w3 * 0.04));\n"
+    "float3 nPert = normalize(n0 + float3(w1 * 0.08 + w3 * 0.03, 0.0, w2 * 0.08 - w3 * 0.03));\n"
     "_surface.normal = nPert;\n"
     "float3 v = normalize(_surface.view);\n"
     "float ndv = clamp(abs(dot(nPert, v)), 0.0, 1.0);\n"
-    "float fresnel = pow(1.0 - ndv, 2.8);\n"
-    "// Stepped rocky cascade zones along the Kyoto mountain creek + bank foam\n"
-    "float rapid = exp(-pow(streamY - 2.75, 2.0) * 1.40) * 0.92\n"
-    "            + exp(-pow(streamY - 4.35, 2.0) * 1.25) * 1.00\n"
-    "            + exp(-pow(streamY - 6.05, 2.0) * 1.25) * 0.95\n"
-    "            + exp(-pow(streamY - 7.65, 2.0) * 1.15) * 0.90\n"
-    "            + exp(-pow(streamY - 9.60, 2.0) * 1.05) * 0.84 + 0.18;\n"
+    "float fresnel = pow(1.0 - ndv, 3.4);\n"
+    "// Delicate sparse whitewater ribbons ONLY at narrow stepped rock drops (~12-18% of surface, never flooding whole creek!)\n"
+    "float rapid = exp(-pow(streamY - 2.95, 2.0) * 3.2) * 0.82\n"
+    "            + exp(-pow(streamY - 4.45, 2.0) * 2.8) * 0.92\n"
+    "            + exp(-pow(streamY - 6.15, 2.0) * 2.6) * 0.88\n"
+    "            + exp(-pow(streamY - 7.75, 2.0) * 2.4) * 0.84\n"
+    "            + exp(-pow(streamY - 9.60, 2.0) * 2.2) * 0.78;\n"
     "float bankDist = abs(uv.x - 0.5) * 2.0;\n"
-    "float edgeFoam = smoothstep(0.58, 0.95, bankDist) * 0.55;\n"
-    "float fStreak1 = 0.5 + 0.5 * sin(uv.x * 16.0 + sin(streamY * 2.6 + t * 2.1) * 2.0 + streamY * 3.2 + t * 2.6);\n"
-    "float fStreak2 = 0.5 + 0.5 * cos(uv.x * 26.0 - streamY * 4.8 - t * 3.4 + w1 * 1.2);\n"
-    "float foamField = clamp(rapid * (1.0 - 0.18 * bankDist) + edgeFoam, 0.0, 1.15) * (0.38 + 0.62 * fStreak1 * (0.55 + 0.45 * fStreak2));\n"
-    "float foam = smoothstep(0.32, 0.64, foamField);\n"
-    "float3 shallowWater = mix(eb_waterTint * 0.62, eb_waterTint * 1.22, clamp(fresnel * 1.35 + ripple * 0.16, 0.0, 1.0));\n"
-    "float3 col = mix(shallowWater, eb_foamColor, foam * 0.92);\n"
-    "float alpha = clamp(0.46 + fresnel * 0.42 + foam * 0.50, 0.40, 0.96);\n"
+    "float edgeFoam = smoothstep(0.76, 0.98, bankDist) * 0.36;\n"
+    "float fStreak1 = 0.5 + 0.5 * sin(uv.x * 18.0 + sin(streamY * 2.8 + t * 1.8) * 2.2 + streamY * 3.6 + t * 2.2);\n"
+    "float fStreak2 = 0.5 + 0.5 * cos(uv.x * 29.0 - streamY * 5.2 - t * 2.9 + w1 * 1.1);\n"
+    "float foamField = clamp(rapid * (1.0 - 0.15 * bankDist) + edgeFoam, 0.0, 1.05) * (0.28 + 0.72 * fStreak1 * fStreak2);\n"
+    "float foam = smoothstep(0.56, 0.82, foamField);\n"
+    "// Deep forest-shaded translucent water showing dark pebbles beneath; soft muted canopy tint on Fresnel\n"
+    "float3 canopyRefl = eb_waterTint * 2.1 + float3(0.05, 0.08, 0.06);\n"
+    "float3 shallowWater = mix(eb_waterTint * 0.72, canopyRefl, clamp(fresnel * 0.70 + ripple * 0.08, 0.0, 0.72));\n"
+    "float3 col = mix(shallowWater, eb_foamColor, foam * 0.84);\n"
+    "float alpha = clamp(0.28 + fresnel * 0.30 + foam * 0.52, 0.24, 0.84);\n"
     "_surface.diffuse = float4(col, 1.0);\n"
-    "_surface.roughness = mix(0.04, 0.38, foam);\n"
-    "_surface.emission.rgb = eb_foamColor * (foam * 0.14 + clamp(ripple, 0.0, 1.0) * fresnel * 0.10);\n"
+    "_surface.roughness = mix(0.20, 0.68, foam);\n"
+    "_surface.emission = float4(0.0, 0.0, 0.0, 1.0);\n"
     "_surface.transparent = float4(1.0, 1.0, 1.0, alpha);\n";
 
     NSString *fragMod = @
@@ -253,7 +254,7 @@
     "float eb_mistStrength;\n"
     "#pragma body\n"
     "float dist = length(_surface.position);\n"
-    "float mist = smoothstep(9.0, 23.0, dist) * clamp(eb_mistStrength, 0.0, 0.85);\n"
+    "float mist = smoothstep(11.5, 26.0, dist) * clamp(eb_mistStrength, 0.0, 0.65);\n"
     "_output.color.rgb = mix(_output.color.rgb, eb_mistColor, mist);\n";
 
     return @{
@@ -269,22 +270,21 @@
     "float eb_mistStrength;\n"
     "#pragma body\n"
     "float dist = length(_surface.position);\n"
-    "float mist = smoothstep(9.0, 23.0, dist) * clamp(eb_mistStrength, 0.0, 0.85);\n"
+    "float mist = smoothstep(11.5, 26.0, dist) * clamp(eb_mistStrength, 0.0, 0.65);\n"
     "_output.color.rgb = mix(_output.color.rgb, eb_mistColor, mist);\n";
 
     return @{SCNShaderModifierEntryPointFragment: fragMod};
 }
 
 + (NSDictionary<SCNShaderModifierEntryPoint, NSString *> *)exteriorFoliageMistModifiers {
-    // Crisp alpha-cutout + rich velvety matte Kyoto forest greens (zero neon blow-out!) + uniform distant valley mist
+    // Crisp alpha-cutout + rich velvety matte Kyoto forest greens + restrained far-valley aerial depth (zero milky near fog!)
     NSString *surfMod = @
     "#pragma arguments\n"
     "float eb_foliageGlow;\n"
     "#pragma body\n"
-    "if (_surface.diffuse.a < 0.40) { discard_fragment(); }\n"
-    "_surface.diffuse.rgb *= 0.78;\n"
-    "_surface.roughness = 0.74;\n"
-    "_surface.emission.rgb += _surface.diffuse.rgb * float3(0.45, 0.65, 0.25) * clamp(eb_foliageGlow, 0.0, 0.12);\n";
+    "if (_surface.diffuse.a < 0.42) { discard_fragment(); }\n"
+    "_surface.roughness = 0.82;\n"
+    "_surface.emission.rgb += _surface.diffuse.rgb * float3(0.35, 0.52, 0.18) * clamp(eb_foliageGlow, 0.0, 0.08);\n";
 
     NSString *fragMod = @
     "#pragma arguments\n"
@@ -292,7 +292,7 @@
     "float eb_mistStrength;\n"
     "#pragma body\n"
     "float dist = length(_surface.position);\n"
-    "float mist = smoothstep(9.0, 23.0, dist) * clamp(eb_mistStrength, 0.0, 0.85);\n"
+    "float mist = smoothstep(11.5, 26.0, dist) * clamp(eb_mistStrength, 0.0, 0.65);\n"
     "_output.color.rgb = mix(_output.color.rgb, eb_mistColor, mist);\n";
 
     return @{

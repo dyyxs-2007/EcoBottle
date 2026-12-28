@@ -1079,20 +1079,20 @@ def build_pavilion_interior(cache_dir: str, mats: dict, cols: dict, include_stan
             add_beveled_box(f"{name}_RungX", (top_w * 0.78, 0.014, 0.014), (x, y, floor_z + h * 0.36), mat=walnut_timber, bevel_w=0.001, col=col_furn)
             add_beveled_box(f"{name}_RungY", (0.014, top_d * 0.78, 0.014), (x, y, floor_z + h * 0.36), mat=walnut_timber, bevel_w=0.001, col=col_furn)
 
-    # Stand 1 (Rear-Right Left): Tall 4-legged walnut stool + handmade pot + lush real fern
-    s1_x, s1_y, s1_h = 0.67, 0.74, 0.145
+    # Stand 1 (Rear-Right Left): Tall 4-legged walnut stool + handmade pot + lush real fern (clean breathing room!)
+    s1_x, s1_y, s1_h = 0.68, 0.78, 0.145
     build_walnut_stand("FloorStand_Fern", s1_x, s1_y, 0.17, 0.17, s1_h, tall_stool=True)
     pot1_prof = [(0.0, 0.0), (0.058, 0.0), (0.070, 0.04), (0.076, 0.122), (0.070, 0.126), (0.065, 0.115), (0.0, 0.115)]
     add_lathe_vessel("Stand1_Pot", pot1_prof, (s1_x, s1_y, floor_z + s1_h), stoneware_clay, col=col_indoor_plants)
 
     # Stand 2 (Rear-Right Center): Low Kyoto walnut plinth + stoneware cylinder + tall graceful palm
-    s2_x, s2_y, s2_h = 0.90, 0.73, 0.075
+    s2_x, s2_y, s2_h = 0.91, 0.76, 0.075
     build_walnut_stand("FloorStand_Palm", s2_x, s2_y, 0.19, 0.19, s2_h, tall_stool=False)
     pot2_prof = [(0.0, 0.0), (0.064, 0.0), (0.070, 0.155), (0.065, 0.160), (0.060, 0.148), (0.0, 0.148)]
     add_lathe_vessel("Stand2_Pot", pot2_prof, (s2_x, s2_y, floor_z + s2_h), stoneware_oat, col=col_indoor_plants)
 
     # Stand 3 (Rear-Right Corner): Low Kyoto walnut plinth + shallow dish + Moss Kokedama Bonsai!
-    s3_x, s3_y, s3_h = 1.12, 0.66, 0.075
+    s3_x, s3_y, s3_h = 1.12, 0.62, 0.075
     build_walnut_stand("FloorStand_Bonsai", s3_x, s3_y, 0.21, 0.21, s3_h, tall_stool=False)
     dish_prof = [(0.0, 0.0), (0.060, 0.0), (0.095, 0.018), (0.102, 0.032), (0.096, 0.034), (0.088, 0.016), (0.0, 0.014)]
     add_lathe_vessel("Stand3_Saucer", dish_prof, (s3_x, s3_y, floor_z + s3_h), stoneware_oat, col=col_indoor_plants)
@@ -1135,23 +1135,23 @@ def build_pavilion_interior(cache_dir: str, mats: dict, cols: dict, include_stan
         segs=8,
         col=col_indoor_plants,
     )
-    for idx, pad_off in enumerate([Vector((-0.108, 0.020, 0.200)), Vector((0.102, -0.010, 0.238)), Vector((-0.006, 0.004, 0.270))]):
-        for rot_k in range(3):
-            bpy.ops.mesh.primitive_plane_add(size=0.165, location=b0 + pad_off + Vector((0, 0, rot_k * 0.008)))
+    for idx, pad_off in enumerate([Vector((-0.105, 0.018, 0.198)), Vector((0.098, -0.010, 0.234)), Vector((-0.006, 0.004, 0.266))]):
+        for rot_k in range(2):
+            bpy.ops.mesh.primitive_plane_add(size=0.118, location=b0 + pad_off + Vector((0, 0, rot_k * 0.012)))
             card = bpy.context.active_object
             card.name = f"Bonsai_Pad_{idx}_{rot_k}"
-            card.rotation_euler = Euler((math.radians(78 - rot_k * 12), 0.0, rot_k * 1.05 + idx), "XYZ")
+            card.rotation_euler = Euler((math.radians(32 + rot_k * 24), math.radians(rot_k * 16 - 8), rot_k * 1.55 + idx), "XYZ")
             card.data.materials.append(mats["maple_card"])
             for c in list(card.users_collection):
                 c.objects.unlink(card)
             col_indoor_plants.objects.link(card)
 
-    # Import real photogrammetry fern_02 (luminous sunlit Kyoto emerald + translucent backlight!)
+    # Import real photogrammetry fern_02 (preserve sharp serrated pinnae at 0.72 ratio + rich damp woodland emerald!)
     fern_gltf = os.path.join(cache_dir, "models/fern_02/fern_02_1k.gltf")
     fern_protos = []
     if os.path.exists(fern_gltf):
         proto_col = get_collection("_Prototypes")
-        fern_protos = import_gltf_prototypes(fern_gltf, proto_col, decimate_ratio=(0.45 if export_mode else 0.85), prefix="ProtoFern")
+        fern_protos = import_gltf_prototypes(fern_gltf, proto_col, decimate_ratio=(0.72 if export_mode else 0.88), prefix="ProtoFern")
         for fp in fern_protos:
             for mat in fp.data.materials:
                 if mat and mat.use_nodes and not mat.get("_eb_lifted"):
@@ -1164,12 +1164,17 @@ def build_pavilion_interior(cache_dir: str, mats: dict, cols: dict, include_stan
                         src = lnk.from_socket
                         nt.links.remove(lnk)
                         hsv = nt.nodes.new("ShaderNodeHueSaturation")
-                        hsv.inputs["Hue"].default_value = 0.502
-                        hsv.inputs["Saturation"].default_value = 1.22 if export_mode else 1.30
-                        hsv.inputs["Value"].default_value = 1.18 if export_mode else 1.95
+                        hsv.inputs["Hue"].default_value = 0.510 if export_mode else 0.502
+                        hsv.inputs["Saturation"].default_value = 1.18 if export_mode else 1.28
+                        hsv.inputs["Value"].default_value = 1.06 if export_mode else 1.85
                         nt.links.new(src, hsv.inputs["Color"])
                         nt.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"])
-                        if out_n and out_n.inputs["Surface"].is_linked:
+                        if export_mode:
+                            # Matte velvety botanical cuticle (eliminates waxy specular sheen!)
+                            for rlk in list(bsdf.inputs["Roughness"].links):
+                                nt.links.remove(rlk)
+                            bsdf.inputs["Roughness"].default_value = 0.80
+                        elif out_n and out_n.inputs["Surface"].is_linked:
                             transl = nt.nodes.new("ShaderNodeBsdfTranslucent")
                             nt.links.new(hsv.outputs["Color"], transl.inputs["Color"])
                             mix_sh = nt.nodes.new("ShaderNodeMixShader")
@@ -1178,8 +1183,8 @@ def build_pavilion_interior(cache_dir: str, mats: dict, cols: dict, include_stan
                             nt.links.new(transl.outputs["BSDF"], mix_sh.inputs[2])
                             nt.links.new(mix_sh.outputs["Shader"], out_n.inputs["Surface"])
         if fern_protos:
-            instance_mesh(fern_protos[0], "Stand1_Fern", (s1_x, s1_y, floor_z + s1_h + 0.110), (0, 0, 0.3), 0.78, col_indoor_plants)
-            instance_mesh(fern_protos[1 if len(fern_protos) > 1 else 0], "Stand2_PalmFoliage", (s2_x, s2_y, floor_z + s2_h + 0.145), (0, 0, 1.4), (0.50, 0.50, 1.08), col_indoor_plants)
+            instance_mesh(fern_protos[0], "Stand1_Fern", (s1_x, s1_y, floor_z + s1_h + 0.110), (0, 0, 0.3), 0.62, col_indoor_plants)
+            instance_mesh(fern_protos[1 if len(fern_protos) > 1 else 0], "Stand2_PalmFoliage", (s2_x, s2_y, floor_z + s2_h + 0.145), (0, 0, 1.4), (0.40, 0.40, 0.90), col_indoor_plants)
 
     # --- 1G. Preview-Only Stand-In Hero Terrarium Jar at (0, 0, 0) (Omitted during USDZ export!) ---
     if include_standin_bottle:
@@ -1336,177 +1341,74 @@ def build_true_3d_exterior(cache_dir: str, mats: dict, cols: dict, fern_protos: 
     w_obj.data.materials.append(mats["creek_water"])
     col_ext.objects.link(w_obj)
 
-    # --- 2C. Real Photogrammetry 3D Mossy River Boulders (sunlit green moss lifted!) ---
-    rock_protos = []
-    for rset in ("rock_moss_set_01", "rock_moss_set_02"):
+    # --- 2C. Spatial Collision Resolver (Guarantees ZERO Boulder-on-Boulder, Fern-through-Rock, or Wall Clipping!) ---
+    # Pavilion walls occupy X in [-1.28, +1.28], Y in [-1.42, +1.10], eaves extend +0.34m.
+    placed_trees = []   # (x, y, trunk_r)
+    placed_rocks = []   # (x, y, foot_r)
+    placed_ferns = []   # (x, y, foot_r)
+    placed_shrubs = []  # (x, y, foot_r)
+
+    def inside_pavilion_pad(x: float, y: float, margin: float) -> bool:
+        return (abs(x) < 1.34 + margin) and (-1.48 - margin < y < 1.16 + margin)
+
+    def clear_of(lst, x: float, y: float, r: float, mult: float = 1.0, pad: float = 0.0) -> bool:
+        for ox, oy, orad in lst:
+            if math.hypot(x - ox, y - oy) < (r + orad) * mult + pad:
+                return False
+        return True
+
+    # --- 2D. Real Photogrammetry 3D Cool Mossy Kyoto Granite Boulders (Chiseled Geometry + Natural Moss, ZERO Yellow Clay!) ---
+    rock_protos_02 = []
+    rock_protos_01 = []
+    for rset, bucket in (("rock_moss_set_02", rock_protos_02), ("rock_moss_set_01", rock_protos_01)):
         rpath = os.path.join(cache_dir, f"models/{rset}/{rset}_1k.gltf")
         if os.path.exists(rpath):
-            rock_protos.extend(import_gltf_prototypes(rpath, proto_col, decimate_ratio=(0.055 if export_mode else 0.14), prefix=f"Proto_{rset}"))
+            bucket.extend(import_gltf_prototypes(rpath, proto_col, decimate_ratio=(0.11 if export_mode else 0.16), prefix=f"Proto_{rset}"))
 
-    for rp in rock_protos:
-        for mat in rp.data.materials:
-            if mat and mat.use_nodes and not mat.get("_eb_rock_lifted"):
-                mat["_eb_rock_lifted"] = True
-                nt = mat.node_tree
-                bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-                if bsdf and bsdf.inputs["Base Color"].is_linked:
-                    lnk = bsdf.inputs["Base Color"].links[0]
-                    src = lnk.from_socket
-                    nt.links.remove(lnk)
-                    hsv = nt.nodes.new("ShaderNodeHueSaturation")
-                    hsv.inputs["Hue"].default_value = 0.503
-                    hsv.inputs["Saturation"].default_value = 1.32
-                    hsv.inputs["Value"].default_value = 1.65
-                    nt.links.new(src, hsv.inputs["Color"])
-                    nt.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"])
+    # Grade BOTH rock sets into authentic cool wet Kyoto river granite + lush natural emerald moss!
+    for rset_list, hue_sh, sat_m, val_m, tint_rgb in [
+        (rock_protos_02, 0.525, 1.16, 0.86, (0.78, 0.96, 0.72)),
+        (rock_protos_01, 0.560, 0.86, 0.70, (0.72, 0.90, 0.68)),
+    ]:
+        for rp in rset_list:
+            for mat in rp.data.materials:
+                if mat and mat.use_nodes and not mat.get("_eb_rock_graded"):
+                    mat["_eb_rock_graded"] = True
+                    nt = mat.node_tree
+                    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+                    if bsdf and bsdf.inputs["Base Color"].is_linked:
+                        lnk = bsdf.inputs["Base Color"].links[0]
+                        src = lnk.from_socket
+                        nt.links.remove(lnk)
+                        hsv = nt.nodes.new("ShaderNodeHueSaturation")
+                        hsv.inputs["Hue"].default_value = hue_sh
+                        hsv.inputs["Saturation"].default_value = sat_m
+                        hsv.inputs["Value"].default_value = val_m
+                        nt.links.new(src, hsv.inputs["Color"])
+                        mix_t = nt.nodes.new("ShaderNodeMix")
+                        mix_t.data_type = "RGBA"
+                        mix_t.blend_type = "MULTIPLY"
+                        mix_t.inputs["Factor"].default_value = 1.0
+                        mix_t.inputs["B"].default_value = (tint_rgb[0], tint_rgb[1], tint_rgb[2], 1.0)
+                        nt.links.new(hsv.outputs["Color"], mix_t.inputs["A"])
+                        nt.links.new(mix_t.outputs["Result"], bsdf.inputs["Base Color"])
+                    if bsdf and export_mode:
+                        # Velvety matte moss & rough damp granite (eliminates candle-wax highlights!)
+                        for rlk in list(bsdf.inputs["Roughness"].links):
+                            nt.links.remove(rlk)
+                        bsdf.inputs["Roughness"].default_value = 0.90
 
-    if rock_protos:
-        # 1) Hero mossy boulders along LEFT forest embankment & prominently emerging from the mountain creek!
-        hero_boulders = [
-            (-2.05,  0.65, 0.38, 0.4),   # Iconic velvety mossy boulder right outside left glass!
-            (-2.72,  1.52, 0.46, 1.3),
-            (-1.95, -0.55, 0.28, 2.2),
-            (-2.88, -0.15, 0.40, 0.8),
-            (-3.45,  2.65, 0.54, 1.9),
-            # 2) Hero emerging creek-bed & stream-bank mossy boulders breaking the stream into cascades!
-            ( 0.62,  2.85, 0.36, 0.6),   # Prominent rounded mossy river boulder right in center-rear window!
-            (-0.18,  3.55, 0.34, 1.7),
-            ( 1.25,  2.45, 0.32, 2.5),
-            ( 0.88,  4.35, 0.38, 0.9),
-            ( 0.22,  4.65, 0.30, 1.4),
-            (-0.55,  2.20, 0.30, 1.1),
-            ( 1.68,  1.65, 0.30, 2.0),
-            ( 0.32,  5.55, 0.38, 0.3),
-            ( 1.18,  6.15, 0.44, 1.4),
-            (-0.42,  5.85, 0.34, 2.2),
-            (-0.92,  5.10, 0.38, 2.7),
-            ( 0.68,  7.45, 0.42, 0.8),
-            (-0.08,  7.95, 0.36, 1.9),
-            ( 1.28,  8.95, 0.46, 0.5),
-            ( 0.38,  9.65, 0.42, 2.6),
-            # 3) Right-window stream bank boulders
-            ( 2.15,  0.45, 0.28, 1.2),
-            ( 3.05,  0.95, 0.40, 2.4),
-            ( 2.60, -0.85, 0.30, 0.7),
-            ( 3.45, -0.10, 0.44, 1.6),
-            # 4) Behind-pavilion (-Y) boulders & root stones for lush 360° orbits!
-            (-1.20, -2.35, 0.36, 1.1), ( 0.85, -2.55, 0.34, 2.3),
-            (-2.55, -2.95, 0.44, 0.5), (-0.55, -3.85, 0.42, 1.8),
-            ( 1.45, -3.65, 0.40, 2.9), (-3.85, -2.45, 0.48, 0.9),
-            ( 2.85, -3.25, 0.44, 1.4), (-1.85, -4.45, 0.46, 2.1),
-            ( 0.25, -4.65, 0.42, 0.7), ( 3.45, -4.15, 0.48, 1.9),
-        ]
-        for idx, (bx, by, sc, yaw) in enumerate(hero_boulders):
-            proto = rock_protos[idx % len(rock_protos)]
-            # Raise stream boulders slightly so their mossy crowns clearly break above the water line!
-            dc = abs(bx - creek_center_x(by))
-            if dc < creek_half_width(by) * 1.15 and by > 1.8:
-                bz = water_surface_z(by) - 0.16 * sc
-            else:
-                bz = terrain_height(bx, by) - 0.10 * sc
-            instance_mesh(
-                proto,
-                f"MossBoulder_Hero_{idx}",
-                (bx, by, bz),
-                (rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.08), yaw),
-                (sc, sc * rng.uniform(0.85, 1.15), sc * rng.uniform(0.75, 1.05)),
-                col_ext,
-            )
+    # Favor cool mossy granite rock_moss_set_02 (75%) with subtle accents from cool-graded rock_moss_set_01 (25%)
+    rock_protos = rock_protos_02 * 3 + rock_protos_01
+    # Measure exact physical XY footprint radius of each rock prototype for true collision-free placement!
+    rock_base_radii = {}
+    for rp in set(rock_protos):
+        xs = [v.co.x for v in rp.data.vertices]
+        ys = [v.co.y for v in rp.data.vertices]
+        rock_base_radii[rp.data.name] = max(0.35, 0.5 * max(max(xs) - min(xs), max(ys) - min(ys))) if xs else 0.7
 
-        # Scatter 95 river cobbles & emerging creek stones right inside the mountain stream + mossy slopes
-        for k in range(95):
-            sy = rng.uniform(-0.6, 12.2)
-            if k < 68:
-                side = rng.uniform(-0.96, 0.96) if k % 3 != 0 else rng.choice([-1.0, 1.0]) * rng.uniform(0.78, 1.32)
-                sx = creek_center_x(sy) + side * creek_half_width(sy)
-                sc = rng.uniform(0.18, 0.38)
-                sz = water_surface_z(sy) - rng.uniform(0.08, 0.18) * sc / 0.26
-            else:
-                sx = rng.uniform(-4.8, 4.6)
-                sc = rng.uniform(0.24, 0.52)
-                sz = terrain_height(sx, sy) - 0.06 * (sc / 0.25)
-            if abs(sx) < 1.56 and -1.66 < sy < 1.44:
-                continue
-            proto = rock_protos[(k * 5 + 3) % len(rock_protos)]
-            instance_mesh(proto, f"CreekStone_{k}", (sx, sy, sz), (0, 0, rng.uniform(0, 6.28)), (sc, sc * rng.uniform(0.8, 1.15), sc * rng.uniform(0.52, 0.88)), col_ext)
-
-    # --- 2D. Dense Lush Real Photogrammetry 3D Woodland Ferns (fern_02) Blanketing Both Slopes & Creek Banks! ---
-    if fern_protos:
-        fern_spots = [
-            # Left mossy forest embankment right outside left sliding glass!
-            (-1.82,  0.12, 1.25), (-1.92,  0.98, 1.35), (-1.85, -0.82, 1.20),
-            (-2.35,  0.42, 1.45), (-2.42,  1.28, 1.55), (-2.30, -0.35, 1.35),
-            (-2.85,  0.88, 1.60), (-2.95,  1.95, 1.65), (-2.15,  1.88, 1.40),
-            (-3.45,  0.15, 1.65), (-3.55,  1.35, 1.75), (-3.30,  2.85, 1.70),
-            # Rear window creek-bank lush fern fringe (clear of pavilion knee wall: y >= 1.58m!)
-            (-1.32,  1.72, 1.30), (-0.82,  1.85, 1.22), (-0.32,  1.95, 1.15),
-            ( 1.58,  1.78, 1.25), ( 1.98,  2.15, 1.35), (-1.65,  2.55, 1.50),
-            (-0.98,  2.95, 1.45), ( 1.95,  3.25, 1.50), (-1.20,  4.25, 1.65),
-            ( 2.35,  4.10, 1.60), (-0.85,  5.45, 1.70), ( 2.25,  5.60, 1.65),
-            # Right glass stream-bank & hillside lush understory (eliminates bare slope completely!)
-            ( 1.88,  0.95, 1.20), ( 2.95,  0.35, 1.45), ( 3.15, -0.55, 1.45),
-            ( 2.85,  1.65, 1.55), ( 3.35,  2.45, 1.65), ( 3.75,  0.85, 1.70),
-            ( 4.10,  1.95, 1.75), ( 4.25,  3.25, 1.80), ( 3.85, -0.45, 1.65),
-            ( 4.55,  0.65, 1.85), ( 4.85,  2.55, 1.90), ( 3.60,  4.85, 1.75),
-            # Behind viewer (-Y <= -1.90m) — dense lush Kyoto woodland embankment for 360° orbits!
-            (-1.10, -2.05, 1.35), ( 0.75, -2.15, 1.35), (-0.15, -2.25, 1.30),
-            ( 1.85, -1.95, 1.40), (-2.15, -1.75, 1.45), (-2.75, -2.65, 1.65),
-            (-1.65, -3.15, 1.60), (-0.55, -3.45, 1.65), ( 0.65, -3.35, 1.60),
-            ( 1.85, -3.25, 1.65), ( 2.85, -2.85, 1.65), (-3.45, -3.55, 1.80),
-            (-2.15, -4.25, 1.80), (-0.75, -4.35, 1.85), ( 0.95, -4.15, 1.75),
-            ( 2.45, -4.05, 1.80), (-4.15, -2.65, 1.80), ( 3.65, -3.65, 1.85),
-            # Dense midground forest floor ferns blanketing the left/rear slopes (y = 2.8..8.5m)
-            (-2.40,  2.85, 1.75), (-1.95,  3.65, 1.70), (-2.95,  4.10, 1.85),
-            (-1.45,  4.85, 1.75), (-2.55,  5.60, 1.90), (-3.55,  5.20, 1.95),
-            (-1.85,  6.50, 1.95), (-0.95,  6.85, 1.85), (-2.85,  7.40, 2.05),
-            ( 2.45,  5.10, 1.80), ( 3.15,  5.95, 1.90), ( 2.15,  6.85, 1.95),
-            ( 3.25,  7.40, 2.00), ( 1.85,  7.90, 1.90), (-0.45,  7.85, 1.85),
-            (-3.95,  3.45, 1.95), (-4.25,  1.85, 1.85), ( 4.35,  4.25, 1.95),
-        ]
-        for idx, (fx, fy, fsc) in enumerate(fern_spots):
-            proto = fern_protos[idx % len(fern_protos)]
-            fz = terrain_height(fx, fy) - 0.04
-            instance_mesh(
-                proto,
-                f"ExtFern_{idx}",
-                (fx, fy, fz),
-                (rng.uniform(-0.12, 0.12), rng.uniform(-0.12, 0.12), rng.uniform(0, 6.28)),
-                fsc * rng.uniform(0.88, 1.16),
-                col_ext,
-            )
-
-        # Low-height green woodland shrubs (using lush crossed maple_card clusters right at Z = 0.2..1.6m!)
-        # Fills window-level foliage depth along left hill, right hill & creek banks just like Concept C!
-        shrub_spots = [
-            (-2.65,  1.65, 1.35), (-3.15,  0.45, 1.45), (-2.45,  3.35, 1.55),
-            (-1.85,  4.55, 1.60), (-3.85,  3.65, 1.75), (-2.95,  5.85, 1.85),
-            ( 2.85,  2.15, 1.50), ( 3.45,  1.15, 1.60), ( 3.85,  2.85, 1.70),
-            ( 4.20,  0.35, 1.65), ( 3.10,  4.45, 1.75), ( 2.55,  6.20, 1.85),
-            ( 4.65,  3.85, 1.90), ( 3.60, -1.15, 1.45), (-3.35, -1.25, 1.45),
-            (-0.65,  7.60, 2.00), ( 1.85,  8.20, 2.10), (-2.25,  8.80, 2.20),
-            # Extra right-rear hillside shrubs closing the right-window upper-slope gap seamlessly!
-            ( 4.65,  1.65, 1.85), ( 5.15,  2.85, 2.05), ( 4.85,  0.15, 1.85),
-            ( 4.25,  5.45, 1.95),
-            # Front-window (-Y) lush understory shrubs grounding every rear cedar & maple root!
-            (-2.45, -3.25, 1.65), (-0.75, -3.95, 1.75), ( 1.15, -3.65, 1.70),
-            ( 2.95, -3.55, 1.75), (-3.95, -2.75, 1.85), (-1.85, -4.85, 1.90),
-            ( 0.25, -5.15, 1.95), ( 2.25, -4.95, 1.90), (-4.65, -4.15, 2.00),
-            ( 4.15, -4.45, 1.95),
-        ]
-        for idx, (sx, sy, ssc) in enumerate(shrub_spots):
-            sz = terrain_height(sx, sy) + ssc * 0.38
-            for k in range(3):
-                bpy.ops.mesh.primitive_plane_add(size=ssc, location=(sx, sy, sz + k * 0.08))
-                sh = bpy.context.active_object
-                sh.name = f"WoodlandShrub_{idx}_{k}"
-                sh.rotation_euler = Euler((math.radians(82), math.radians(rng.uniform(-10, 10)), k * 1.05 + idx), "XYZ")
-                sh.data.materials.append(mats["maple_card"])
-                for c in list(sh.users_collection):
-                    c.objects.unlink(sh)
-                col_ext.objects.link(sh)
-
-    # --- 2E. True 3D Multi-Branch Japanese Cedar (杉木) & Woodland Broadleaf Maple Tree Archetypes! ---
-    def build_tree_archetype(name, is_cedar: bool, seed: int, branch_start_z: float = 1.25, trunk_r_scale: float = 1.0):
+    # --- 2E. True 3D Multi-Branch Japanese Cedar (杉木), Woodland Maple & Real 3D Branching Understory Shrubs! ---
+    def build_tree_archetype(name, is_cedar: bool, seed: int, branch_start_z: float = 1.25, trunk_r_scale: float = 1.0, is_shrub: bool = False):
         trng = random.Random(seed)
         bm_bark = bmesh.new()
         uv_b = bm_bark.loops.layers.uv.verify()
@@ -1534,11 +1436,11 @@ def build_true_3d_exterior(cache_dir: str, mats: dict, cols: dict, fern_protos: 
                 b_ax = tang.cross(n_ax).normalized()
                 rad = r_start * (1.0 - t) + r_end * t
                 if i == 0:
-                    rad *= 1.38  # organic flared root collar!
+                    rad *= 1.35
                 ring = []
                 for s in range(segs):
                     ang = 2.0 * math.pi * s / segs
-                    flute = 1.0 + (0.14 * math.sin(ang * 4.0 + seed) if i == 0 else 0.03 * math.sin(ang * 3.0))
+                    flute = 1.0 + (0.12 * math.sin(ang * 4.0 + seed) if i == 0 else 0.03 * math.sin(ang * 3.0))
                     v = p + (n_ax * math.cos(ang) + b_ax * math.sin(ang)) * (rad * flute)
                     ring.append(bm_bark.verts.new(v))
                 rings.append(ring)
@@ -1552,14 +1454,13 @@ def build_true_3d_exterior(cache_dir: str, mats: dict, cols: dict, fern_protos: 
                         lp[uv_b].uv = uv
 
         def add_curved_foliage_card(origin, dir_vec, width, length, droop=0.18, roll=0.0):
-            """Create a subtle 2x2 arched 3D foliage bough card (not flat quad!) using baked real bough alpha card."""
+            """Arched 2x2 3D botanical foliage bough spray using cropped trunk-free alpha cards."""
             fwd = dir_vec.normalized()
             side = fwd.cross(Vector((0, 0, 1)))
             if side.length < 1e-4:
                 side = Vector((1, 0, 0))
             side.normalize()
             up = side.cross(fwd).normalized()
-            # Apply roll around fwd
             cr, sr = math.cos(roll), math.sin(roll)
             s2 = side * cr + up * sr
             u2 = -side * sr + up * cr
@@ -1571,7 +1472,7 @@ def build_true_3d_exterior(cache_dir: str, mats: dict, cols: dict, fern_protos: 
                 for iu in range(3):
                     u = iu / 2.0
                     dx = (u - 0.5) * width
-                    dz = math.sin(v * math.pi) * (length * 0.12) - (v * v) * droop * length - abs(u - 0.5) * 0.08 * width
+                    dz = math.sin(v * math.pi) * (length * 0.14) - (v * v) * droop * length - abs(u - 0.5) * 0.10 * width
                     pt = origin + fwd * (v * length) + s2 * dx + u2 * dz
                     row.append(bm_fol.verts.new(pt))
                 pts2d.append(row)
@@ -1582,9 +1483,28 @@ def build_true_3d_exterior(cache_dir: str, mats: dict, cols: dict, fern_protos: 
                     for lp, uv in zip(f.loops, uvs):
                         lp[uv_f].uv = uv
 
-        if is_cedar:
-            # Towering Kyoto Japanese Cedar (Cryptomeria japonica): tall straight trunk extending 0.95m deep
-            # below origin so roots NEVER float even on steep hillsides, + configurable self-pruned lower trunk!
+        if is_shrub:
+            # Lush True 3D Multi-Stem Branching Kyoto Understory Shrub (6 arching stems + full layered leafy canopy!)
+            n_stems = 6
+            for si in range(n_stems):
+                az = si * (2.0 * math.pi / n_stems) + trng.uniform(-0.28, 0.28)
+                elev = trng.uniform(0.32, 0.78)
+                slen = trng.uniform(1.05, 1.55)
+                d_vec = Vector((math.cos(az) * math.cos(elev), math.sin(az) * math.cos(elev), math.sin(elev))).normalized()
+                p0 = Vector((0.0, 0.0, -0.45))
+                p1 = Vector((math.cos(az) * 0.06, math.sin(az) * 0.06, 0.10))
+                p2 = p1 + d_vec * (slen * 0.55)
+                p3 = p1 + d_vec * slen + Vector((0, 0, -0.06))
+                add_tapered_limb([p0, p1, p2, p3], 0.020, 0.006, segs=5, uv_tile_v=2.0)
+                # Full outward-arching leafy bough sprays (ZERO flat vertical X-planes!)
+                spray_dir = Vector((math.cos(az), math.sin(az), trng.uniform(0.02, 0.24))).normalized()
+                add_curved_foliage_card(p1.lerp(p2, 0.55), spray_dir, 1.15, 1.20, droop=0.20, roll=trng.uniform(-0.26, 0.26))
+                add_curved_foliage_card(p2, spray_dir, 1.05, 1.10, droop=0.24, roll=trng.uniform(-0.30, 0.30))
+                az2 = az + trng.choice([-0.52, 0.52])
+                s_dir2 = Vector((math.cos(az2), math.sin(az2), trng.uniform(0.08, 0.32))).normalized()
+                add_curved_foliage_card(p2.lerp(p3, 0.50), s_dir2, 0.92, 0.96, droop=0.22, roll=trng.uniform(-0.25, 0.25))
+        elif is_cedar:
+            # Towering Kyoto Japanese Cedar (Cryptomeria japonica): deeply anchored straight trunk + dense layered boughs
             h = trng.uniform(7.8, 9.6)
             r0 = trng.uniform(0.115, 0.16) * trunk_r_scale
             trunk_pts = [
@@ -1597,52 +1517,53 @@ def build_true_3d_exterior(cache_dir: str, mats: dict, cols: dict, fern_protos: 
             ]
             add_tapered_limb(trunk_pts, r0, r0 * 0.18, segs=10, uv_tile_v=10.0)
 
-            n_tiers = 13
+            n_tiers = 14
             for ti in range(n_tiers):
                 frac = ti / float(n_tiers - 1)
                 bz = branch_start_z + frac * (h - branch_start_z - 0.35)
                 cx = trunk_pts[3].x * frac
                 cy = trunk_pts[3].y * frac
-                n_br = 4 if frac < 0.75 else 3
-                span_scale = (1.28 - 0.62 * frac) * trng.uniform(0.88, 1.16)
+                n_br = 4 if frac < 0.78 else 3
+                span_scale = (1.28 - 0.58 * frac) * trng.uniform(0.90, 1.14)
                 for bi in range(n_br):
-                    az = (ti * 2.39996) + (bi * (2.0 * math.pi / n_br)) + trng.uniform(-0.25, 0.25)
-                    b_len = 1.65 * span_scale
+                    az = (ti * 2.39996) + (bi * (2.0 * math.pi / n_br)) + trng.uniform(-0.22, 0.22)
+                    b_len = 1.60 * span_scale
                     d_xy = Vector((math.cos(az), math.sin(az), 0.0))
                     p_root = Vector((cx, cy, bz))
                     p_mid = p_root + d_xy * (b_len * 0.55) + Vector((0, 0, -0.10 * b_len))
                     p_tip = p_root + d_xy * b_len + Vector((0, 0, 0.02 * b_len))
-                    add_tapered_limb([p_root, p_mid, p_tip], 0.024 * span_scale, 0.008, segs=5, uv_tile_v=2.0)
+                    add_tapered_limb([p_root, p_mid, p_tip], 0.022 * span_scale, 0.008, segs=5, uv_tile_v=2.0)
 
                     b_dir = (p_tip - p_root).normalized()
-                    add_curved_foliage_card(p_root + b_dir * 0.14, b_dir, b_len * 1.05, b_len * 1.25, droop=0.16, roll=0.15)
-                    add_curved_foliage_card(p_root + b_dir * 0.20, b_dir, b_len * 0.92, b_len * 1.12, droop=0.20, roll=1.35)
+                    add_curved_foliage_card(p_root + b_dir * 0.12, b_dir, b_len * 1.10, b_len * 1.24, droop=0.16, roll=0.12)
+                    add_curved_foliage_card(p_root + b_dir * 0.20, b_dir, b_len * 0.92, b_len * 1.06, droop=0.22, roll=0.82)
         else:
-            # Graceful Kyoto Woodland Broadleaf / Mountain Maple (deeply anchored root + low leafy boughs!)
-            h = trng.uniform(4.2, 5.6)
+            # Graceful Lush Kyoto Woodland Broadleaf / Mountain Maple (rich mid-window layered green crown!)
+            h = trng.uniform(4.4, 5.8)
             r0 = trng.uniform(0.08, 0.115)
-            lean = Vector((trng.uniform(-0.22, 0.22), trng.uniform(-0.22, 0.22), 0.0))
-            fork_p = Vector((lean.x * 0.45, lean.y * 0.45, h * 0.28))
+            lean = Vector((trng.uniform(-0.20, 0.20), trng.uniform(-0.20, 0.20), 0.0))
+            fork_p = Vector((lean.x * 0.45, lean.y * 0.45, h * 0.24))
             add_tapered_limb([Vector((0, 0, -0.95)), Vector((0, 0, 0.0)), fork_p * 0.52, fork_p], r0, r0 * 0.58, segs=9, uv_tile_v=5.5)
 
-            n_limbs = 5
+            n_limbs = 6
             for li in range(n_limbs):
-                az = li * (2.0 * math.pi / n_limbs) + trng.uniform(-0.35, 0.35)
-                elev = trng.uniform(0.32, 0.75)
-                l_len = trng.uniform(1.95, 2.75)
+                az = li * (2.0 * math.pi / n_limbs) + trng.uniform(-0.30, 0.30)
+                elev = trng.uniform(0.24, 0.72)
+                l_len = trng.uniform(1.85, 2.55)
                 l_dir = Vector((math.cos(az) * math.cos(elev), math.sin(az) * math.cos(elev), math.sin(elev))).normalized()
-                l_mid = fork_p + l_dir * (l_len * 0.52) + Vector((0, 0, 0.16))
+                l_mid = fork_p + l_dir * (l_len * 0.52) + Vector((0, 0, 0.14))
                 l_tip = fork_p + l_dir * l_len
-                add_tapered_limb([fork_p, l_mid, l_tip], r0 * 0.45, 0.014, segs=6, uv_tile_v=3.0)
+                add_tapered_limb([fork_p, l_mid, l_tip], r0 * 0.42, 0.013, segs=6, uv_tile_v=3.0)
 
                 for sb in range(3):
-                    saz = az + (sb - 1) * 0.65 + trng.uniform(-0.2, 0.2)
-                    s_orig = l_mid.lerp(l_tip, 0.30 + sb * 0.32)
-                    s_dir = Vector((math.cos(saz), math.sin(saz), trng.uniform(-0.18, 0.32))).normalized()
-                    c_w = trng.uniform(1.45, 2.05)
-                    c_l = trng.uniform(1.45, 2.05)
-                    add_curved_foliage_card(s_orig - s_dir * 0.15, s_dir, c_w, c_l, droop=0.22, roll=trng.uniform(-0.4, 0.4))
-                    add_curved_foliage_card(s_orig - s_dir * 0.10, s_dir, c_w * 0.90, c_l * 0.95, droop=0.16, roll=1.25)
+                    saz = az + (sb - 1) * 0.55 + trng.uniform(-0.18, 0.18)
+                    s_orig = l_mid.lerp(l_tip, 0.22 + sb * 0.34)
+                    s_dir = Vector((math.cos(saz), math.sin(saz), trng.uniform(-0.14, 0.28))).normalized()
+                    c_w = trng.uniform(1.50, 2.00)
+                    c_l = trng.uniform(1.50, 2.00)
+                    add_curved_foliage_card(s_orig - s_dir * 0.12, s_dir, c_w, c_l, droop=0.22, roll=trng.uniform(-0.32, 0.32))
+                    if sb == 1:
+                        add_curved_foliage_card(s_orig - s_dir * 0.08, s_dir, c_w * 0.88, c_l * 0.92, droop=0.18, roll=0.72)
 
         bmesh.ops.recalc_face_normals(bm_bark, faces=bm_bark.faces)
         bmesh.ops.recalc_face_normals(bm_fol, faces=bm_fol.faces)
@@ -1667,57 +1588,249 @@ def build_true_3d_exterior(cache_dir: str, mats: dict, cols: dict, fern_protos: 
         proto_col.objects.link(ob_f)
         return (ob_b, ob_f)
 
-    cedar_protos = [build_tree_archetype(f"CedarProto_{i}", True, 100 + i * 17, branch_start_z=1.35) for i in range(2)]
+    cedar_protos = [build_tree_archetype(f"CedarProto_{i}", True, 100 + i * 17, branch_start_z=1.22) for i in range(2)]
     hero_cedar_protos = [build_tree_archetype("HeroCedarProto_0", True, 142, branch_start_z=2.55, trunk_r_scale=1.22)]
     maple_protos = [build_tree_archetype(f"MapleProto_{i}", False, 200 + i * 23) for i in range(2)]
+    shrub_protos = [build_tree_archetype(f"UnderstoryShrub_{i}", False, 300 + i * 31, is_shrub=True) for i in range(2)]
 
-    def place_tree(protos, idx, name, x, y, scale=1.0, yaw=0.0):
+    def try_place_tree(protos, idx, name, x, y, scale=1.0, yaw=0.0, min_sep=1.50, wall_margin=0.95):
+        if inside_pavilion_pad(x, y, wall_margin):
+            return False
+        if not clear_of(placed_trees, x, y, min_sep * 0.5, mult=1.0):
+            return False
         ob_b, ob_f = protos[idx % len(protos)]
         z = terrain_height(x, y)
         instance_mesh(ob_b, f"{name}_Bark", (x, y, z), (0, 0, yaw), scale, col_ext)
         instance_mesh(ob_f, f"{name}_Fol",  (x, y, z), (0, 0, yaw), scale, col_ext)
+        placed_trees.append((x, y, 0.24 * scale))
+        return True
 
-    # 1) Hero Near-Field Trees (iconic straight Kyoto sugi cedar trunks outside left & rear-left glass,
-    #    with self-pruned lower trunks up to 2.55m so ZERO boughs EVER penetrate pavilion roof/glass!)
-    place_tree(hero_cedar_protos, 0, "HeroCedar_Left1",    -2.32,  0.85, scale=1.08, yaw=0.3)
-    place_tree(cedar_protos,      1, "HeroCedar_Left2",    -3.45,  2.85, scale=1.18, yaw=1.7)
-    place_tree(hero_cedar_protos, 0, "HeroCedar_RearLeft", -1.55,  2.85, scale=1.02, yaw=2.4)
-    place_tree(maple_protos,      0, "HeroMaple_LeftSlope",-3.35, -0.45, scale=0.92, yaw=0.9)
-    place_tree(maple_protos,      1, "HeroMaple_RightCreek", 3.15,  3.20, scale=1.08, yaw=-1.8)
-    place_tree(cedar_protos,      1, "HeroCedar_Right1",    3.55,  1.80, scale=1.10, yaw=0.6)
-    place_tree(maple_protos,      0, "HeroMaple_RightBank", 3.75, -0.45, scale=0.98, yaw=-2.6)
-    place_tree(cedar_protos,      0, "HeroCedar_RearRight", 2.95,  5.05, scale=1.14, yaw=1.2)
-    place_tree(maple_protos,      1, "HeroMaple_MidLeft",  -2.45,  5.35, scale=1.06, yaw=0.5)
+    # 1) Place Trees FIRST so all boulders, ferns & shrubs nestle cleanly around trunks with ZERO overlap!
+    try_place_tree(hero_cedar_protos, 0, "HeroCedar_Left1",     -2.38,  0.88, scale=1.08, yaw=0.3, min_sep=1.2, wall_margin=0.75)
+    try_place_tree(hero_cedar_protos, 0, "HeroCedar_RearLeft",  -1.62,  2.85, scale=1.02, yaw=2.4, min_sep=1.2, wall_margin=0.75)
+    try_place_tree(cedar_protos,      1, "HeroCedar_Left2",     -3.55,  2.95, scale=1.16, yaw=1.7)
+    try_place_tree(maple_protos,      0, "HeroMaple_LeftSlope", -3.45, -0.55, scale=0.94, yaw=0.9)
+    try_place_tree(maple_protos,      1, "HeroMaple_RightCreek", 3.25,  3.25, scale=1.08, yaw=-1.8)
+    try_place_tree(cedar_protos,      1, "HeroCedar_Right1",     3.65,  1.65, scale=1.08, yaw=0.6)
+    try_place_tree(maple_protos,      0, "HeroMaple_RightBank",  3.85, -0.65, scale=0.98, yaw=-2.6)
+    try_place_tree(cedar_protos,      0, "HeroCedar_RearRight",  3.05,  5.25, scale=1.14, yaw=1.2)
+    try_place_tree(maple_protos,      1, "HeroMaple_MidLeft",   -2.55,  5.35, scale=1.06, yaw=0.5)
 
-    # 2) Midground & Far 360° Woodland Ring + Soft Misty Far Valley Forest Backdrop behind Creek (ZERO bare cliff wall!)
     ring_specs = [
-        (-4.0,  4.4, True,  1.15), (-4.8,  6.8, True,  1.25), (-2.2,  7.1, False, 1.15),
-        (-3.6,  9.0, True,  1.28), (-1.7, 10.2, False, 1.18), (-4.2, 11.4, True,  1.35),
-        # Soft sunlit misty valley trees closing the distant horizon smoothly behind the meandering stream!
-        (-2.1, 12.6, True,  1.38), (-0.5, 13.8, False, 1.32), ( 0.9, 14.5, True,  1.42),
-        ( 2.2, 12.8, False, 1.30), (-1.4, 15.2, True,  1.48), ( 1.8, 15.6, True,  1.48),
-        ( 3.2, 12.6, True,  1.34),
-        ( 2.4,  8.6, False, 1.16), ( 3.7,  7.3, True,  1.24), ( 4.8,  9.8, True,  1.30),
-        ( 4.8,  4.8, True,  1.20), ( 5.4,  2.4, False, 1.10), ( 5.6, -0.8, True,  1.18),
-        ( 4.3,  3.4, False, 1.16), ( 5.2,  0.9, True,  1.22),
-        ( 4.8, -3.2, False, 1.05), ( 3.4, -4.6, True,  1.12), ( 1.4, -4.4, False, 1.00),
-        (-0.8, -4.6, True,  1.10), (-3.0, -3.8, False, 1.05), (-4.4, -2.6, True,  1.15),
-        (-4.8,  0.2, True,  1.22), (-5.4,  2.8, False, 1.15), (-6.0,  5.6, True,  1.28),
-        (-7.0,  8.8, True,  1.40), (-5.2, 13.5, True,  1.42),
-        ( 4.4, 13.8, True,  1.42), ( 6.8, 10.5, True,  1.35), ( 7.4,  5.8, True,  1.30),
-        ( 7.2,  0.5, True,  1.25), ( 5.8, -5.8, True,  1.20), (-5.5, -5.2, True,  1.22),
-        (-7.0, -1.2, True,  1.28),
+        (-4.1,  4.6, True,  1.15), (-5.0,  7.0, True,  1.25), (-2.3,  7.2, False, 1.15),
+        (-3.8,  9.2, True,  1.28), (-1.8, 10.4, False, 1.18), (-4.4, 11.6, True,  1.35),
+        (-2.2, 12.8, True,  1.38), (-0.5, 14.0, False, 1.32), ( 1.0, 14.8, True,  1.42),
+        ( 2.3, 12.9, False, 1.30), (-1.5, 15.4, True,  1.48), ( 2.0, 15.8, True,  1.48),
+        ( 3.5, 12.6, True,  1.34),
+        ( 2.5,  8.8, False, 1.16), ( 3.9,  7.4, True,  1.24), ( 5.0,  9.9, True,  1.30),
+        ( 5.0,  4.8, True,  1.20), ( 5.5,  2.3, False, 1.10), ( 5.8, -0.9, True,  1.18),
+        ( 4.5,  3.5, False, 1.16), ( 5.4,  0.8, True,  1.22),
+        ( 4.8, -3.2, False, 1.05), ( 3.4, -4.6, True,  1.12), ( 1.4, -4.5, False, 1.00),
+        (-0.8, -4.7, True,  1.10), (-3.1, -3.9, False, 1.05), (-4.5, -2.7, True,  1.15),
+        (-4.9,  0.2, True,  1.22), (-5.6,  2.8, False, 1.15), (-6.2,  5.6, True,  1.28),
+        (-7.2,  8.8, True,  1.40), (-5.4, 13.5, True,  1.42),
+        ( 4.6, 13.9, True,  1.42), ( 6.9, 10.6, True,  1.35), ( 7.5,  5.8, True,  1.30),
+        ( 7.3,  0.5, True,  1.25), ( 5.9, -5.8, True,  1.20), (-5.6, -5.2, True,  1.22),
+        (-7.1, -1.2, True,  1.28),
     ]
     for i, (tx, ty, is_c, tsc) in enumerate(ring_specs):
-        place_tree(
+        try_place_tree(
             cedar_protos if is_c else maple_protos,
             i,
             f"ForestTree_{i}",
-            tx + rng.uniform(-0.35, 0.35),
-            ty + rng.uniform(-0.35, 0.35),
+            tx + rng.uniform(-0.25, 0.25),
+            ty + rng.uniform(-0.25, 0.25),
             scale=tsc * rng.uniform(0.92, 1.08),
             yaw=rng.uniform(0, 6.28),
         )
+
+    # 2) Place Mossy River Boulders & Creek Stones SECOND with strict Rock-Rock & Rock-Tree clearance!
+    def try_place_rock(proto, name, bx, by, sc, yaw, sy_ratio=1.0, sz_ratio=0.85, is_stream=False):
+        foot_r = rock_base_radii.get(proto.data.name, 0.7) * sc * max(1.0, sy_ratio)
+        if inside_pavilion_pad(bx, by, foot_r + 0.16):
+            return False
+        if not clear_of(placed_trees, bx, by, foot_r, mult=1.0, pad=0.18):
+            return False
+        if not clear_of(placed_rocks, bx, by, foot_r, mult=0.92, pad=0.04):
+            return False
+        if is_stream:
+            bz = water_surface_z(by) - 0.16 * sc
+        else:
+            bz = terrain_height(bx, by) - 0.08 * sc
+        instance_mesh(
+            proto,
+            name,
+            (bx, by, bz),
+            (rng.uniform(-0.07, 0.07), rng.uniform(-0.07, 0.07), yaw),
+            (sc, sc * sy_ratio, sc * sz_ratio),
+            col_ext,
+        )
+        placed_rocks.append((bx, by, foot_r))
+        return True
+
+    if rock_protos:
+        hero_boulders = [
+            # Left mossy forest embankment
+            (-2.02,  0.52, 0.36, 0.4), (-2.85,  1.62, 0.44, 1.3),
+            (-2.05, -0.58, 0.28, 2.2), (-2.95, -0.18, 0.38, 0.8),
+            (-3.60,  2.35, 0.48, 1.9),
+            # Emerging creek-bed & stream-bank boulders breaking the stream into natural pools!
+            ( 0.62,  2.85, 0.34, 0.6), (-0.28,  3.65, 0.32, 1.7),
+            ( 1.35,  2.42, 0.30, 2.5), ( 0.92,  4.45, 0.36, 0.9),
+            ( 0.10,  4.85, 0.28, 1.4), (-0.65,  2.22, 0.28, 1.1),
+            ( 1.78,  1.65, 0.28, 2.0), ( 0.35,  5.75, 0.36, 0.3),
+            ( 1.32,  6.25, 0.40, 1.4), (-0.52,  6.05, 0.32, 2.2),
+            (-1.05,  5.05, 0.36, 2.7), ( 0.72,  7.55, 0.40, 0.8),
+            (-0.18,  8.15, 0.34, 1.9), ( 1.35,  9.05, 0.42, 0.5),
+            ( 0.32,  9.85, 0.38, 2.6),
+            # Right-window stream bank boulders
+            ( 2.18,  0.48, 0.28, 1.2), ( 3.10,  0.98, 0.38, 2.4),
+            ( 2.65, -0.88, 0.30, 0.7), ( 3.55, -0.05, 0.40, 1.6),
+            # Front-window (-Y) boulders for lush 360° orbits
+            (-1.25, -2.40, 0.34, 1.1), ( 0.88, -2.55, 0.32, 2.3),
+            (-2.55, -2.95, 0.40, 0.5), (-0.55, -3.85, 0.38, 1.8),
+            ( 1.55, -3.65, 0.36, 2.9), (-3.85, -2.45, 0.42, 0.9),
+            ( 2.85, -3.25, 0.40, 1.4), (-1.85, -4.45, 0.42, 2.1),
+            ( 0.25, -4.65, 0.38, 0.7), ( 3.45, -4.15, 0.42, 1.9),
+        ]
+        for idx, (bx, by, sc, yaw) in enumerate(hero_boulders):
+            proto = rock_protos[idx % len(rock_protos)]
+            dc = abs(bx - creek_center_x(by))
+            in_stream = (dc < creek_half_width(by) * 1.15 and by > 1.8)
+            try_place_rock(proto, f"MossBoulder_Hero_{idx}", bx, by, sc, yaw,
+                           sy_ratio=rng.uniform(0.88, 1.12), sz_ratio=rng.uniform(0.76, 1.00), is_stream=in_stream)
+
+        # Collision-checked river cobbles & bank stones (ZERO boulder-on-boulder stacking!)
+        placed_extra = 0
+        for attempt in range(260):
+            if placed_extra >= 62:
+                break
+            sy = rng.uniform(-0.8, 12.0)
+            if placed_extra < 44:
+                side = rng.uniform(-0.95, 0.95) if attempt % 3 != 0 else rng.choice([-1.0, 1.0]) * rng.uniform(0.82, 1.30)
+                sx = creek_center_x(sy) + side * creek_half_width(sy)
+                sc = rng.uniform(0.16, 0.30)
+                in_s = True
+            else:
+                sx = rng.uniform(-4.8, 4.6)
+                sc = rng.uniform(0.22, 0.42)
+                in_s = False
+            proto = rock_protos[(attempt * 5 + 3) % len(rock_protos)]
+            if try_place_rock(proto, f"CreekStone_{placed_extra}", sx, sy, sc, rng.uniform(0, 6.28),
+                              sy_ratio=rng.uniform(0.85, 1.12), sz_ratio=rng.uniform(0.54, 0.84), is_stream=in_s):
+                placed_extra += 1
+
+    # 3) Place Real 3D Branching Understory Shrubs via spiral collision search (ZERO flat X-planes, ZERO rock/trunk overlap!)
+    spiral_offsets = [(0.0, 0.0)]
+    for ring_r in (0.45, 0.85, 1.25):
+        for k in range(8):
+            ang = k * (math.pi * 0.25)
+            spiral_offsets.append((math.cos(ang) * ring_r, math.sin(ang) * ring_r))
+
+    shrub_candidates = [
+        # Left & rear-left lush mossy woodland hillside (fills mid-window height cleanly behind boulders!)
+        (-2.55,  1.85, 1.12), (-3.10,  0.35, 1.15), (-2.30,  3.35, 1.20),
+        (-1.45,  3.65, 1.15), (-1.95,  4.65, 1.22), (-3.75,  3.65, 1.28),
+        (-2.95,  5.85, 1.32), (-0.95,  5.85, 1.20), (-3.55,  1.85, 1.20),
+        (-4.25,  0.45, 1.25), (-2.25,  7.60, 1.35), (-0.75,  7.75, 1.35),
+        # Right & rear-right stream bank lush shrubs
+        ( 2.65,  2.15, 1.15), ( 3.35,  1.15, 1.18), ( 3.75,  2.85, 1.24),
+        ( 4.15,  0.35, 1.22), ( 3.05,  4.55, 1.28), ( 2.55,  6.35, 1.32),
+        ( 4.65,  3.95, 1.32), ( 3.55, -1.25, 1.15), (-3.35, -1.35, 1.15),
+        ( 1.95,  8.35, 1.35), ( 4.65,  1.75, 1.28), ( 5.15,  2.95, 1.35),
+        ( 4.85,  0.15, 1.25), ( 4.25,  5.55, 1.32),
+        # Front-window (-Y) lush 3D understory saplings grounding rear tree roots cleanly!
+        (-2.25, -3.25, 1.18), (-0.75, -3.55, 1.22), ( 1.15, -3.45, 1.18),
+        ( 2.85, -3.55, 1.22), (-3.85, -2.75, 1.25), (-1.85, -4.85, 1.32),
+        ( 0.25, -5.05, 1.32), ( 2.25, -4.85, 1.28), (-4.55, -4.15, 1.35),
+        ( 4.05, -4.35, 1.30),
+    ]
+    sh_idx = 0
+    for sx, sy, ssc in shrub_candidates:
+        for ox, oy in spiral_offsets:
+            cx, cy = sx + ox, sy + oy
+            if inside_pavilion_pad(cx, cy, 0.85):
+                continue
+            if abs(cx - creek_center_x(cy)) < creek_half_width(cy) * 1.02 and cy > 1.5:
+                continue
+            if not clear_of(placed_trees, cx, cy, 0.32, mult=1.0, pad=0.14):
+                continue
+            if not clear_of(placed_rocks, cx, cy, 0.26, mult=1.0, pad=0.12):
+                continue
+            if not clear_of(placed_shrubs, cx, cy, 0.52, mult=1.0):
+                continue
+            ob_b, ob_f = shrub_protos[sh_idx % len(shrub_protos)]
+            sz = terrain_height(cx, cy)
+            yaw = rng.uniform(0, 6.28)
+            instance_mesh(ob_b, f"UnderstoryShrub_{sh_idx}_Bark", (cx, cy, sz), (0, 0, yaw), ssc, col_ext)
+            instance_mesh(ob_f, f"UnderstoryShrub_{sh_idx}_Fol",  (cx, cy, sz), (0, 0, yaw), ssc, col_ext)
+            placed_shrubs.append((cx, cy, 0.45 * ssc))
+            sh_idx += 1
+            break
+
+    # 4) Place Real Photogrammetry 3D Woodland Ferns LAST via spiral collision search (ZERO rock/wall stabbing!)
+    if fern_protos:
+        fern_spots = [
+            # Left mossy embankment (strictly >= 0.46m outside left glass!)
+            (-1.90,  0.02, 1.18), (-2.05,  1.15, 1.26), (-1.92, -0.95, 1.18),
+            (-2.45,  0.32, 1.32), (-2.55,  1.32, 1.36), (-2.42, -0.35, 1.28),
+            (-2.95,  0.88, 1.42), (-3.10,  2.05, 1.46), (-2.25,  1.95, 1.32),
+            (-3.55,  0.15, 1.48), (-3.65,  1.45, 1.52), (-3.40,  2.95, 1.52),
+            # Rear creek-bank lush fern fringe (clear of pavilion & creek boulders!)
+            (-1.42,  1.78, 1.22), (-0.88,  1.88, 1.18), (-0.28,  1.98, 1.14),
+            ( 1.65,  1.88, 1.20), ( 2.08,  2.22, 1.26), (-1.75,  2.65, 1.36),
+            (-1.05,  3.05, 1.36), (-1.45,  3.75, 1.42), (-0.75,  3.95, 1.38),
+            ( 2.05,  3.35, 1.40), (-1.30,  4.35, 1.48), ( 2.45,  4.15, 1.48),
+            (-0.95,  5.55, 1.52), ( 2.35,  5.65, 1.52), (-2.15,  4.55, 1.50),
+            # Right glass stream-bank & hillside understory
+            ( 1.98,  1.05, 1.18), ( 2.95,  0.35, 1.36), ( 3.15, -0.55, 1.36),
+            ( 2.85,  1.65, 1.42), ( 3.35,  2.45, 1.48), ( 3.75,  0.85, 1.52),
+            ( 4.10,  1.95, 1.56), ( 4.25,  3.25, 1.58), ( 3.85, -0.45, 1.48),
+            ( 4.55,  0.65, 1.62), ( 4.85,  2.55, 1.65), ( 3.60,  4.85, 1.56),
+            # Behind viewer (-Y <= -1.95m) — lush 360° groundcover around rear boulders & trunks!
+            (-1.15, -2.05, 1.24), ( 0.78, -2.15, 1.24), (-0.15, -2.25, 1.20),
+            ( 1.88, -2.05, 1.28), (-2.18, -1.85, 1.32), (-2.85, -2.55, 1.48),
+            (-1.65, -3.15, 1.48), (-0.55, -3.35, 1.48), ( 0.65, -3.25, 1.48),
+            ( 1.95, -3.15, 1.48), ( 2.85, -2.75, 1.48), (-3.45, -3.55, 1.56),
+            (-2.15, -4.15, 1.56), (-0.75, -4.25, 1.56), ( 0.95, -4.05, 1.56),
+            ( 2.45, -3.95, 1.56), (-4.15, -2.55, 1.56), ( 3.65, -3.55, 1.60),
+            # Midground slopes
+            (-2.45,  2.95, 1.52), (-1.95,  3.75, 1.52), (-2.95,  4.20, 1.60),
+            (-1.50,  4.95, 1.56), (-2.60,  5.65, 1.65), (-3.60,  5.25, 1.65),
+            (-1.90,  6.55, 1.65), (-0.98,  6.90, 1.60), (-2.90,  7.45, 1.70),
+            ( 2.50,  5.15, 1.56), ( 3.20,  6.00, 1.65), ( 2.20,  6.90, 1.65),
+            ( 3.30,  7.45, 1.70), ( 1.90,  7.95, 1.65), (-0.48,  7.90, 1.60),
+            (-3.98,  3.50, 1.65), (-4.28,  1.88, 1.60), ( 4.38,  4.30, 1.65),
+        ]
+        f_idx = 0
+        for fx, fy, fsc in fern_spots:
+            f_rad = 0.25 * fsc
+            for off_x, off_y in spiral_offsets:
+                cx, cy = fx + off_x, fy + off_y
+                if inside_pavilion_pad(cx, cy, f_rad + 0.14):
+                    continue
+                if abs(cx - creek_center_x(cy)) < creek_half_width(cy) * 0.90 and cy > 1.5:
+                    continue
+                if not clear_of(placed_rocks, cx, cy, f_rad, mult=0.80, pad=0.10):
+                    continue
+                if not clear_of(placed_trees, cx, cy, f_rad, mult=0.72, pad=0.12):
+                    continue
+                if not clear_of(placed_ferns, cx, cy, f_rad, mult=0.62):
+                    continue
+                proto = fern_protos[f_idx % len(fern_protos)]
+                fz = terrain_height(cx, cy) - 0.03
+                instance_mesh(
+                    proto,
+                    f"ExtFern_{f_idx}",
+                    (cx, cy, fz),
+                    (rng.uniform(-0.10, 0.10), rng.uniform(-0.10, 0.10), rng.uniform(0, 6.28)),
+                    fsc * rng.uniform(0.92, 1.12),
+                    col_ext,
+                )
+                placed_ferns.append((cx, cy, f_rad))
+                f_idx += 1
+                break
+        print(f"[Exterior] Collision-free placed: {len(placed_trees)} trees, {len(placed_rocks)} boulders/stones, {len(placed_shrubs)} 3D shrubs, {len(placed_ferns)} ferns")
 
     # Hide prototype collection from viewport & render so only instanced world meshes appear!
     proto_col.hide_render = True
@@ -1731,89 +1844,88 @@ def build_true_3d_exterior(cache_dir: str, mats: dict, cols: dict, fern_protos: 
 def build_materials(cache_dir: str, export_mode: bool = False):
     mats = {}
 
-    # Unified warm oiled Kyoto aged walnut/cedar across ALL wood (tabletop, legs, slats, mullions, rafters, skylight!)
+    # Unified hand-rubbed MATTE oiled Kyoto walnut/cedar (roughness 0.64..0.82 kills ALL candle-wax glare in SceneKit!)
     mats["walnut_plank"] = make_pbr_material(
         "Mat_Walnut_Plank", cache_dir, "oak_wood_planks",
-        uv_scale=(1.0, 1.0), tint=(0.64, 0.39, 0.19), sat=1.10, val=0.38,
-        rough_mult=0.82, rough_add=0.14, normal_strength=0.90, specular=0.34, ao_strength=0.85,
+        uv_scale=(1.0, 1.0), tint=(0.62, 0.39, 0.20), sat=1.06, val=0.36,
+        rough_mult=0.55, rough_add=0.46, normal_strength=1.15, specular=0.22, ao_strength=0.92,
     )
     mats["walnut_timber"] = make_pbr_material(
         "Mat_Walnut_Timber", cache_dir, "oak_wood_planks",
-        uv_scale=(0.85, 0.85), tint=(0.56, 0.34, 0.16), sat=1.12, val=0.34,
-        rough_mult=0.84, rough_add=0.14, normal_strength=0.72, specular=0.32, ao_strength=0.80,
+        uv_scale=(0.85, 0.85), tint=(0.54, 0.34, 0.17), sat=1.08, val=0.32,
+        rough_mult=0.55, rough_add=0.48, normal_strength=0.95, specular=0.22, ao_strength=0.88,
     )
     mats["walnut_dark"] = make_pbr_material(
         "Mat_Walnut_Dark", cache_dir, "american_walnut_veneer",
-        uv_scale=(1.0, 1.0), tint=(0.34, 0.20, 0.10), sat=1.18, val=0.48,
-        rough_mult=0.90, rough_add=0.14, normal_strength=0.55, specular=0.28,
+        uv_scale=(1.0, 1.0), tint=(0.34, 0.21, 0.11), sat=1.10, val=0.44,
+        rough_mult=0.60, rough_add=0.46, normal_strength=0.75, specular=0.20,
     )
-    # Ultra-matte warm sand-beige earthen diatomaceous plaster (珪藻土: zero glare, clean warm daylight!)
+    # Ultra-matte hand-troweled sand-beige diatomaceous plaster (珪藻土: zero glare, rich tactile clay texture!)
     mats["plaster"] = make_pbr_material(
         "Mat_Diatom_Plaster", cache_dir, "clay_plaster",
-        uv_scale=(1.2, 1.2), tint=(1.00, 0.96, 0.87), sat=0.72, val=1.72,
-        rough_mult=0.60, rough_add=0.45, normal_strength=0.82, specular=0.16, ao_strength=0.55,
+        uv_scale=(1.2, 1.2), tint=(0.98, 0.94, 0.85), sat=0.72, val=1.62,
+        rough_mult=0.35, rough_add=0.72, normal_strength=1.10, specular=0.10, ao_strength=0.68,
     )
-    # Honed pale-grey natural Kyoto slate flagstones
+    # Honed tactile matte Kyoto slate flagstones
     mats["slate"] = make_pbr_material(
         "Mat_Kyoto_Slate", cache_dir, "concrete_floor_02",
-        uv_scale=(1.0, 1.0), tint=(0.74, 0.80, 0.83), sat=0.35, val=0.98,
-        rough_mult=0.85, rough_add=0.12, normal_strength=0.68, specular=0.34, ao_strength=0.65,
+        uv_scale=(1.0, 1.0), tint=(0.70, 0.75, 0.77), sat=0.30, val=0.88,
+        rough_mult=0.55, rough_add=0.44, normal_strength=1.05, specular=0.22, ao_strength=0.80,
     )
     # Recessed matte mortar bed under slate tiles
     m_mort = bpy.data.materials.new("Mat_Slate_Mortar")
     m_mort.use_nodes = True
     bsdf_m = m_mort.node_tree.nodes.get("Principled BSDF")
-    bsdf_m.inputs["Base Color"].default_value = (0.14, 0.15, 0.155, 1.0)
-    bsdf_m.inputs["Roughness"].default_value = 0.95
+    bsdf_m.inputs["Base Color"].default_value = (0.12, 0.13, 0.135, 1.0)
+    bsdf_m.inputs["Roughness"].default_value = 0.97
     mats["mortar"] = m_mort
 
-    # Natural woven jute rug (chunky visible natural braid weave!)
+    # Natural woven jute rug (chunky matte dry fibers!)
     mats["jute"] = make_pbr_material(
         "Mat_Jute_Rug", cache_dir, "hessian_230",
-        uv_scale=(1.25, 1.25), tint=(0.94, 0.87, 0.74), sat=0.92, val=0.96,
-        rough_mult=0.5, rough_add=0.58, normal_strength=1.65, specular=0.10, ao_strength=0.85,
+        uv_scale=(1.25, 1.25), tint=(0.92, 0.85, 0.72), sat=0.90, val=0.92,
+        rough_mult=0.30, rough_add=0.78, normal_strength=1.65, specular=0.06, ao_strength=0.90,
     )
     # Optical crystal architectural window glass (subtle reflection so interior never ghosts over forest!)
     mats["window_glass"] = make_glass_material("Mat_Window_Glass", ior=1.48, roughness=0.015, reflect_strength=0.038)
 
-    # Matte black ceramic & brushed brass (mister)
-    mb = bpy.data.materials.new("Mat_Black_Ceramic")
-    mb.use_nodes = True
-    bsdf_b = mb.node_tree.nodes.get("Principled BSDF")
-    bsdf_b.inputs["Base Color"].default_value = (0.045, 0.048, 0.050, 1.0)
-    bsdf_b.inputs["Roughness"].default_value = 0.42
-    mats["black_ceramic"] = mb
+    # Hand-thrown matte charcoal-black Kyoto raku ceramic (real clay mineral micro-grain, ZERO plastic bowling-pin look!)
+    mats["black_ceramic"] = make_pbr_material(
+        "Mat_Black_Ceramic", cache_dir, "clay_plaster",
+        uv_scale=(10.0, 10.0), tint=(0.24, 0.25, 0.25), sat=0.18, val=0.22,
+        rough_mult=0.45, rough_add=0.48, normal_strength=0.65, specular=0.24, ao_strength=0.55,
+    )
 
     mbr = bpy.data.materials.new("Mat_Brushed_Brass")
     mbr.use_nodes = True
     bsdf_br = mbr.node_tree.nodes.get("Principled BSDF")
-    bsdf_br.inputs["Base Color"].default_value = (0.76, 0.59, 0.31, 1.0)
-    bsdf_br.inputs["Metallic"].default_value = 0.92
-    bsdf_br.inputs["Roughness"].default_value = 0.28
+    bsdf_br.inputs["Base Color"].default_value = (0.72, 0.56, 0.29, 1.0)
+    bsdf_br.inputs["Metallic"].default_value = 0.88
+    bsdf_br.inputs["Roughness"].default_value = 0.36
     mats["brass"] = mbr
 
-    # Handmade mottled Wabi-Sabi stoneware glazes (reusing real clay_plaster mineral relief!)
+    # Handmade mottled Wabi-Sabi matte stoneware glazes
     mats["stoneware_oat"] = make_pbr_material(
         "Mat_Stoneware_Oat", cache_dir, "clay_plaster",
-        uv_scale=(2.0, 2.0), tint=(0.94, 0.90, 0.83), sat=0.52, val=1.50,
-        rough_mult=0.75, rough_add=0.15, normal_strength=0.55, specular=0.30,
+        uv_scale=(2.4, 2.4), tint=(0.92, 0.88, 0.80), sat=0.52, val=1.38,
+        rough_mult=0.45, rough_add=0.50, normal_strength=0.80, specular=0.22,
     )
     mats["stoneware_umber"] = make_pbr_material(
         "Mat_Stoneware_Umber", cache_dir, "clay_plaster",
-        uv_scale=(2.0, 2.0), tint=(0.66, 0.59, 0.50), sat=0.58, val=0.95,
-        rough_mult=0.75, rough_add=0.18, normal_strength=0.55, specular=0.28,
+        uv_scale=(2.4, 2.4), tint=(0.64, 0.57, 0.48), sat=0.56, val=0.88,
+        rough_mult=0.45, rough_add=0.52, normal_strength=0.80, specular=0.22,
     )
     mats["stoneware_clay"] = make_pbr_material(
         "Mat_Stoneware_Clay", cache_dir, "clay_plaster",
-        uv_scale=(2.0, 2.0), tint=(0.78, 0.68, 0.56), sat=0.72, val=1.22,
-        rough_mult=0.75, rough_add=0.18, normal_strength=0.55, specular=0.28,
+        uv_scale=(2.4, 2.4), tint=(0.76, 0.66, 0.54), sat=0.70, val=1.12,
+        rough_mult=0.45, rough_add=0.52, normal_strength=0.80, specular=0.22,
     )
 
-    # Japanese cedar bark (sunlit warm grey-brown bark, never black silhouettes!), mossy rock, pebbles, dark humus soil
+    # Weathered cool brown-grey Kyoto sugi cedar bark (crisp furrowed matte bark, NOT smooth reddish chocolate!)
     mats["cedar_bark"] = make_pbr_material(
         "Mat_Cedar_Bark", cache_dir, "chinese_cedar_bark",
-        uv_scale=(1.0, 1.0), tint=(1.00, 0.90, 0.80), sat=0.92, val=1.95,
-        rough_mult=0.88, rough_add=0.12, normal_strength=1.15, specular=0.18, ao_strength=0.40,
+        uv_scale=(1.0, 1.0), tint=(0.78, 0.74, 0.68), sat=0.62, val=(0.92 if export_mode else 1.55),
+        rough_mult=0.45, rough_add=0.62, normal_strength=1.40, specular=0.10, ao_strength=0.85,
     )
     mats["moss_velvet"] = make_pbr_material(
         "Mat_Moss_Velvet", cache_dir, "mossy_rock",
@@ -1888,30 +2000,42 @@ def build_materials(cache_dir: str, export_mode: bool = False):
     pb_diff = tex_img("ganges_river_pebbles", "diffuse", "sRGB", 1.8)
     pb_nor = tex_img("ganges_river_pebbles", "nor_gl", "Non-Color", 1.8)
 
-    # Darken wet creek pebbles slightly so submerged river stones look authentically wet!
+    # Dark wet creek pebbles so the streambed visible beneath clear water looks authentically damp & natural!
     pb_wet = nt.nodes.new("ShaderNodeHueSaturation")
-    pb_wet.inputs["Value"].default_value = 0.56
-    pb_wet.inputs["Saturation"].default_value = 0.85
+    pb_wet.inputs["Value"].default_value = 0.36
+    pb_wet.inputs["Saturation"].default_value = 0.72
     nt.links.new(pb_diff.outputs["Color"], pb_wet.inputs["Color"])
 
-    # Enrich mossy forest ground into rich dark damp Kyoto moss-earth (never pale smooth grey!)
+    # Enrich mossy forest ground into lush deep damp Kyoto woodland moss-green earth (NOT dead autumn brown!)
     fg_hsv = nt.nodes.new("ShaderNodeHueSaturation")
-    fg_hsv.inputs["Hue"].default_value = 0.515
-    fg_hsv.inputs["Saturation"].default_value = 1.38
-    fg_hsv.inputs["Value"].default_value = 0.48
+    fg_hsv.inputs["Hue"].default_value = 0.560
+    fg_hsv.inputs["Saturation"].default_value = 1.25
+    fg_hsv.inputs["Value"].default_value = 0.42
     nt.links.new(fg_diff.outputs["Color"], fg_hsv.inputs["Color"])
+    fg_tint = nt.nodes.new("ShaderNodeMix")
+    fg_tint.data_type = "RGBA"
+    fg_tint.blend_type = "MULTIPLY"
+    fg_tint.inputs["Factor"].default_value = 1.0
+    fg_tint.inputs["B"].default_value = (0.58, 0.92, 0.46, 1.0)
+    nt.links.new(fg_hsv.outputs["Color"], fg_tint.inputs["A"])
 
     mr_hsv = nt.nodes.new("ShaderNodeHueSaturation")
-    mr_hsv.inputs["Hue"].default_value = 0.515
-    mr_hsv.inputs["Saturation"].default_value = 1.35
-    mr_hsv.inputs["Value"].default_value = 0.58
+    mr_hsv.inputs["Hue"].default_value = 0.545
+    mr_hsv.inputs["Saturation"].default_value = 1.28
+    mr_hsv.inputs["Value"].default_value = 0.50
     nt.links.new(mr_diff.outputs["Color"], mr_hsv.inputs["Color"])
+    mr_tint = nt.nodes.new("ShaderNodeMix")
+    mr_tint.data_type = "RGBA"
+    mr_tint.blend_type = "MULTIPLY"
+    mr_tint.inputs["Factor"].default_value = 1.0
+    mr_tint.inputs["B"].default_value = (0.62, 0.96, 0.48, 1.0)
+    nt.links.new(mr_hsv.outputs["Color"], mr_tint.inputs["A"])
 
     mix_mg = nt.nodes.new("ShaderNodeMix")
     mix_mg.data_type = "RGBA"
     nt.links.new(sep_vc.outputs["Green"], mix_mg.inputs["Factor"])
-    nt.links.new(fg_hsv.outputs["Color"], mix_mg.inputs["A"])
-    nt.links.new(mr_hsv.outputs["Color"], mix_mg.inputs["B"])
+    nt.links.new(fg_tint.outputs["Result"], mix_mg.inputs["A"])
+    nt.links.new(mr_tint.outputs["Result"], mix_mg.inputs["B"])
 
     mix_col = nt.nodes.new("ShaderNodeMix")
     mix_col.data_type = "RGBA"
@@ -1920,12 +2044,12 @@ def build_materials(cache_dir: str, export_mode: bool = False):
     nt.links.new(pb_wet.outputs["Color"], mix_col.inputs["B"])
     nt.links.new(mix_col.outputs["Result"], bsdf.inputs["Base Color"])
 
-    # Roughness: wet glossy river pebbles (0.28) vs matte forest floor (0.90)
+    # Matte forest floor (0.94) vs subtly damp river pebbles (0.52 — never mirror glossy!)
     mix_r = nt.nodes.new("ShaderNodeMapRange")
     mix_r.inputs["From Min"].default_value = 0.0
     mix_r.inputs["From Max"].default_value = 1.0
-    mix_r.inputs["To Min"].default_value = 0.90
-    mix_r.inputs["To Max"].default_value = 0.28
+    mix_r.inputs["To Min"].default_value = 0.94
+    mix_r.inputs["To Max"].default_value = 0.52
     nt.links.new(sep_vc.outputs["Red"], mix_r.inputs["Value"])
     nt.links.new(mix_r.outputs["Result"], bsdf.inputs["Roughness"])
 
@@ -2058,7 +2182,8 @@ def setup_lighting_and_render(scene, cache_dir: str, samples=64):
         pass
     scene.view_settings.exposure = 0.62
 
-    # Bright luminous Kyoto woodland sky HDRI (exterior glows brighter than interior like real architectural photography!)
+    # Real lush SUMMER green cedar woodland HDRI (forest_slope_2k.hdr — dappled green summer canopy,
+    # NEVER dead brown winter grass!)
     world = bpy.data.worlds.new("KyotoWoodlandWorld")
     scene.world = world
     world.use_nodes = True
@@ -2066,17 +2191,17 @@ def setup_lighting_and_render(scene, cache_dir: str, samples=64):
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputWorld")
     bg = nt.nodes.new("ShaderNodeBackground")
-    bg.inputs["Strength"].default_value = 5.6
+    bg.inputs["Strength"].default_value = 2.6
 
     env = nt.nodes.new("ShaderNodeTexEnvironment")
-    hdri_path = os.path.join(cache_dir, "hdris/blau_river_2k.hdr")
+    hdri_path = os.path.join(cache_dir, "hdris/forest_slope_2k.hdr")
     if not os.path.exists(hdri_path):
-        hdri_path = os.path.join(cache_dir, "hdris/forest_slope_2k.hdr")
+        hdri_path = os.path.join(cache_dir, "hdris/blau_river_2k.hdr")
     env.image = load_image(hdri_path, "Linear Rec.709")
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
     mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(155))
+    mp.inputs["Rotation"].default_value = (0.0, 0.0, math.radians(110))
     nt.links.new(tc.outputs["Generated"], mp.inputs["Vector"])
     nt.links.new(mp.outputs["Vector"], env.inputs["Vector"])
     nt.links.new(env.outputs["Color"], bg.inputs["Color"])
@@ -2436,14 +2561,15 @@ def _flatten_all_materials_for_usd(scene, cache_dir: str, tex_dir: str):
     """Evaluate every procedural/color-graded material into compact USD-native ImageTexture -> PrincipledBSDF graphs."""
     print("[Stage B] Flattening PBR & foliage materials to compact USD-native textures...")
 
-    # 1) Direct crisp RGBA PNG foliage cards (cedar + maple) graded specifically for real-time SceneKit PBR
-    #    (rich natural Kyoto cedar & maple greens — zero neon blow-out, zero clipped white twigs!)
+    # 1) Direct crisp TRUNK-FREE RGBA PNG foliage bough cards (cedar + maple) cropped to pure leafy sprays
+    #    and graded to rich natural deep Kyoto summer woodland greens (ZERO grey sticks, ZERO dusty sage!)
     cards_dir = os.path.join(cache_dir, "baked_cards")
     card_specs = {
-        "Mat_Cedar_Bough": (os.path.join(cards_dir, "cedar_bough_single.png"), 0.72, 0.78, 1.15, 640),
-        "Mat_Maple_Bough": (os.path.join(cards_dir, "maple_bough_single.png"), 0.68, 0.82, 1.18, 640),
+        # (src_png, rough, val_mul, sat_mul, res, bottom_crop_frac, linear_gamma, rgb_tint)
+        "Mat_Cedar_Bough": (os.path.join(cards_dir, "cedar_bough_single.png"), 0.80, 0.88, 1.20, 640, 0.18, 1.18, (0.80, 1.00, 0.66)),
+        "Mat_Maple_Bough": (os.path.join(cards_dir, "maple_bough_single.png"), 0.76, 0.94, 1.24, 640, 0.38, 1.16, (0.82, 1.00, 0.64)),
     }
-    for mname, (src_png, rough, val_mul, sat_mul, res) in card_specs.items():
+    for mname, (src_png, rough, val_mul, sat_mul, res, crop_bot, gamma_pow, tint_rgb) in card_specs.items():
         mat = bpy.data.materials.get(mname)
         if not mat or not os.path.exists(src_png):
             continue
@@ -2452,13 +2578,27 @@ def _flatten_all_materials_for_usd(scene, cache_dir: str, tex_dir: str):
         buf = np.empty(sw * sh * 4, dtype=np.float32)
         src_img.pixels.foreach_get(buf)
         rgba = buf.reshape((sh, sw, 4))
-        rgba = _resize_rgba_np(rgba, res)
-        # Grade RGB in linear space (matches Blender ShaderNodeHueSaturation!)
-        h, s, v = _rgb_to_hsv_np(rgba[:, :, :3])
+        # Crop out bottom vertical trunk/stick (row 0 = bottom in Blender!) -> pure delicate leafy boughs!
+        y0 = int(sh * crop_bot)
+        rgba_c = rgba[y0:, :, :]
+        # Pad symmetrically horizontally to square before resizing so natural leaf proportions stay undistorted!
+        ch, cw = rgba_c.shape[:2]
+        if cw > ch:
+            pad_top = (cw - ch) // 2
+            pad_bot = cw - ch - pad_top
+            sq = np.zeros((cw, cw, 4), dtype=np.float32)
+            sq[pad_bot : pad_bot + ch, :, :] = rgba_c
+        else:
+            sq = rgba_c
+        rgba = _resize_rgba_np(sq, res)
+        # Grade RGB in linear space with photographic shadow contrast (gamma > 1 deepens leaf crevices!)
+        rgb_lin = np.power(np.clip(rgba[:, :, :3], 0.0, 1.0), gamma_pow)
+        h, s, v = _rgb_to_hsv_np(rgb_lin)
         rgb_g = _hsv_to_rgb_np(h, np.clip(s * sat_mul, 0.0, 1.0), np.clip(v * val_mul, 0.0, 1.0))
+        rgb_g *= np.array(tint_rgb, dtype=np.float32)[None, None, :]
         out_rgba = np.empty((res, res, 4), dtype=np.float32)
         out_rgba[:, :, :3] = _linear_to_srgb(rgb_g)
-        out_rgba[:, :, 3] = np.where(rgba[:, :, 3] > 0.38, 1.0, 0.0)
+        out_rgba[:, :, 3] = np.where(rgba[:, :, 3] > 0.42, 1.0, 0.0)
         out_png = os.path.join(tex_dir, f"{mname.lower()}_rgba.png")
         _save_numpy_srgb(out_rgba, out_png, file_format="PNG", has_alpha=True)
 
@@ -2468,7 +2608,7 @@ def _flatten_all_materials_for_usd(scene, cache_dir: str, tex_dir: str):
         bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
         bsdf.inputs["Roughness"].default_value = rough
         if "Specular IOR Level" in bsdf.inputs:
-            bsdf.inputs["Specular IOR Level"].default_value = 0.24
+            bsdf.inputs["Specular IOR Level"].default_value = 0.18
         ti = nt.nodes.new("ShaderNodeTexImage")
         ti.image = load_image(out_png, "sRGB")
         nt.links.new(ti.outputs["Color"], bsdf.inputs["Base Color"])
@@ -2511,9 +2651,12 @@ def _flatten_all_materials_for_usd(scene, cache_dir: str, tex_dir: str):
     skip_mats = {
         "Mat_Valley_Terrain", "Mat_Cedar_Bough", "Mat_Maple_Bough",
         "Mat_Window_Glass", "Mat_Creek_Water", "Mat_Slate_Mortar",
-        "Mat_Black_Ceramic", "Mat_Brushed_Brass",
+        "Mat_Brushed_Brass",
     }
-    hero_1k_mats = {"Mat_Walnut_Plank", "Mat_Walnut_Timber", "Mat_Diatom_Plaster", "Mat_Kyoto_Slate", "Mat_Jute_Rug"}
+    hero_1k_mats = {
+        "Mat_Walnut_Plank", "Mat_Walnut_Timber", "Mat_Diatom_Plaster",
+        "Mat_Kyoto_Slate", "Mat_Jute_Rug", "Mat_Cedar_Bark",
+    }
 
     # Pre-scan all mesh objects using each material so we can bake Mapping.Scale cleanly into mesh UV0
     mat_to_objs = {}
@@ -2580,7 +2723,13 @@ def _flatten_all_materials_for_usd(scene, cache_dir: str, tex_dir: str):
         if out_node:
             nt.links.new(bsdf.outputs["BSDF"], out_node.inputs["Surface"])
 
-        diff_res = 1024 if mat.name in hero_1k_mats else 512
+        is_1k_hero = (
+            mat.name in hero_1k_mats
+            or "rock_moss" in mat.name.lower()
+            or "fern" in mat.name.lower()
+        )
+        diff_res = 1024 if is_1k_hero else 512
+        nor_res = 1024 if is_1k_hero else 512
         map_res = 512
         safe_name = "".join(c if c.isalnum() or c == "_" else "_" for c in mat.name).lower()
 
@@ -2640,15 +2789,15 @@ def _flatten_all_materials_for_usd(scene, cache_dir: str, tex_dir: str):
         else:
             rgh_scalar = float(np.mean(rgh_gray))
 
-        # Downscale normal map cleanly to 512px JPEG Q84
+        # Preserve crisp high-res normal relief (1024px on hero wood/plaster/slate/rocks/ferns/bark -> ZERO waxy blur!)
         p_nor = None
         if nor_src_img and nor_src_img.size[0] > 0:
             nw, nh = nor_src_img.size
             nbuf = np.empty(nw * nh * 4, dtype=np.float32)
             nor_src_img.pixels.foreach_get(nbuf)
-            n_rgb = _resize_rgba_np(nbuf.reshape((nh, nw, 4))[:, :, :3], map_res)
+            n_rgb = _resize_rgba_np(nbuf.reshape((nh, nw, 4))[:, :, :3], nor_res)
             p_nor = os.path.join(tex_dir, f"{safe_name}_nor.jpg")
-            _save_numpy_srgb(np.clip(n_rgb, 0.0, 1.0), p_nor, "JPEG", quality=84)
+            _save_numpy_srgb(np.clip(n_rgb, 0.0, 1.0), p_nor, "JPEG", quality=86)
 
         # Rebuild clean USD-native Principled BSDF graph
         nt.nodes.clear()

@@ -382,18 +382,15 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
     _skyDomeNode.castsShadow = NO;
     [_windowOutsideNode addChildNode:_skyDomeNode];
 
-    // Whisper-subtle architectural low-iron window glass (crystal-clear forest view, zero milky streaks!)
+    // Whisper-subtle architectural low-iron window glass (SCNLightingModelConstant + 3.5% alpha -> crystal-clear forest, zero glare!)
     _windowPaneMat = [SCNMaterial material];
-    _windowPaneMat.lightingModelName = SCNLightingModelPhysicallyBased;
+    _windowPaneMat.lightingModelName = SCNLightingModelConstant;
     _windowPaneMat.transparencyMode = SCNTransparencyModeAOne;
-    _windowPaneMat.transparency = 0.99;
+    _windowPaneMat.transparency = 0.035;
     _windowPaneMat.blendMode = SCNBlendModeAlpha;
-    _windowPaneMat.diffuse.contents = [UIColor colorWithRed:0.95 green:0.98 blue:0.97 alpha:1.0];
-    _windowPaneMat.metalness.contents = @(0.0);
-    _windowPaneMat.roughness.contents = @(0.04);
+    _windowPaneMat.diffuse.contents = [UIColor colorWithRed:0.92 green:0.97 blue:0.95 alpha:1.0];
     _windowPaneMat.writesToDepthBuffer = NO;
     _windowPaneMat.doubleSided = YES;
-    _windowPaneMat.shaderModifiers = [EBShaderModifiers architecturalWindowGlassModifiers];
 
     // 2) Clone cached KyotoPavilion.usdz hierarchy and wire per-instance PBR, Cycles GI lightmap (UV1) & Metal shaders
     if (sPavilionProtoScene) {
@@ -444,24 +441,24 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
                     NSString *mName = origMat.name ?: @"";
                     BOOL isGlass = isGlassNode || [mName containsString:@"Window_Glass"];
                     BOOL isCreek = isCreekNode || [mName containsString:@"Creek_Water"];
-                    BOOL isFoliageCard = ([mName containsString:@"Cedar_Bough"]
-                                          || [mName containsString:@"Maple_Bough"]
-                                          || [mName.lowercaseString containsString:@"fern"]
-                                          || [nName containsString:@"ExtFern"]
-                                          || [nName containsString:@"Stand1_Fern"]
-                                          || [nName containsString:@"Stand2_Palm"]
-                                          || [nName containsString:@"Bonsai_Pad"]
-                                          || [nName containsString:@"WoodlandShrub"]
-                                          || [nName hasSuffix:@"_Fol"]);
+                    BOOL isAlphaCard = ([mName containsString:@"Cedar_Bough"]
+                                        || [mName containsString:@"Maple_Bough"]
+                                        || [nName containsString:@"Bonsai_Pad"]
+                                        || [nName containsString:@"_Fol"]);
+                    BOOL isSolidFern = ([mName.lowercaseString containsString:@"fern"]
+                                        || [nName containsString:@"ExtFern"]
+                                        || [nName containsString:@"Stand1_Fern"]
+                                        || [nName containsString:@"Stand2_Palm"]);
                     BOOL isMetalProp = ([mName containsString:@"Brass"] || [nName containsString:@"Mister_Pump"]
                                         || [nName containsString:@"Mister_Spout"] || [nName containsString:@"Mister_Ring"]);
-                    BOOL applyLightmap = (isInterior && !isGlass && !isFoliageCard && !isMetalProp && uvCount >= 2 && sInteriorLightmapImg != nil);
+                    BOOL applyLightmap = (isInterior && !isGlass && !isAlphaCard && !isSolidFern && !isMetalProp && uvCount >= 2 && sInteriorLightmapImg != nil);
 
                     NSInteger bucket = 0;
                     if (isGlass) { bucket = 1; }
                     else if (isCreek) { bucket = 2; }
-                    else if (isFoliageCard) { bucket = isInterior ? 3 : 4; }
+                    else if (isAlphaCard) { bucket = isInterior ? 3 : 4; }
                     else if (applyLightmap) { bucket = 5; }
+                    else if (isSolidFern) { bucket = isInterior ? 8 : 7; }
                     else if (!isInterior) { bucket = isTerrain ? 6 : 7; }
                     else { bucket = 8; }
 
@@ -511,11 +508,17 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
                                 wired.roughness.wrapS = SCNWrapModeRepeat;
                                 wired.roughness.wrapT = SCNWrapModeRepeat;
                                 wired.metalness.contents = @(0.0);
+                                wired.normal.intensity = 1.25;
                                 if ([mName containsString:@"Plaster"]) {
                                     wired.roughness.contents = @(0.96);
                                     self->_wallMat = wired;
                                 } else if ([mName containsString:@"Jute"]) {
-                                    wired.roughness.contents = @(0.94);
+                                    wired.roughness.contents = @(0.96);
+                                    wired.normal.intensity = 1.45;
+                                } else if ([mName containsString:@"Walnut"]) {
+                                    wired.normal.intensity = 1.18;
+                                } else if ([mName containsString:@"Slate"]) {
+                                    wired.normal.intensity = 1.22;
                                 }
                                 wired.multiply.contents = sInteriorLightmapImg;
                                 wired.multiply.mappingChannel = 1;
@@ -523,7 +526,7 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
                                 wired.multiply.wrapT = SCNWrapModeClamp;
                                 wired.multiply.intensity = 1.0;
                             } else if (bucket == 6 || bucket == 7) {
-                                // Exterior 3D mountain terrain, mossy boulders & cedar bark + uniform distant valley mist
+                                // Exterior 3D mountain terrain, mossy granite boulders, solid ferns & cedar bark
                                 SCNWrapMode wm = (bucket == 6) ? SCNWrapModeClamp : SCNWrapModeRepeat;
                                 wired.diffuse.wrapS = wm;
                                 wired.diffuse.wrapT = wm;
@@ -532,15 +535,26 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
                                 wired.roughness.wrapS = wm;
                                 wired.roughness.wrapT = wm;
                                 wired.metalness.contents = @(0.0);
+                                wired.normal.intensity = isSolidFern ? 1.20 : 1.38;
+                                if (isSolidFern) {
+                                    wired.doubleSided = YES;
+                                    wired.roughness.contents = @(0.82);
+                                }
                                 wired.shaderModifiers = mistMods;
                                 [self->_exteriorMistMaterials addObject:wired];
                             } else {
-                                // Metallic brass / black ceramic interior accents
+                                // Metallic brass / textured raku ceramic / indoor ferns
                                 if ([mName containsString:@"Brass"]) {
                                     wired.metalness.contents = @(0.88);
-                                    wired.roughness.contents = @(0.26);
+                                    wired.roughness.contents = @(0.34);
+                                } else if (isSolidFern) {
+                                    wired.doubleSided = YES;
+                                    wired.metalness.contents = @(0.0);
+                                    wired.roughness.contents = @(0.80);
+                                    wired.normal.intensity = 1.20;
                                 } else {
-                                    wired.metalness.contents = @(0.04);
+                                    wired.metalness.contents = @(0.02);
+                                    wired.normal.intensity = 1.15;
                                 }
                             }
                         }
@@ -904,85 +918,87 @@ static inline SCNVector3 EBVCross(SCNVector3 a, SCNVector3 b) {
     if (!isCutout) {
         _scene.lightingEnvironment.contents = _skyDomeMat.diffuse.contents ?: [EBProceduralTextures woodlandEnvironmentTextureForLightPos:lightPos];
 
-        SCNVector3 mistColor = SCNVector3Make(0.74f, 0.81f, 0.76f);
-        float mistStrength = 0.52f;
-        float foliageGlow = 0.04f;
-        SCNVector3 waterTint = SCNVector3Make(0.28f, 0.42f, 0.36f);
-        SCNVector3 foamColor = SCNVector3Make(0.95f, 0.98f, 0.98f);
+        // Natural Kyoto summer forest photography lighting: low flat ambient (preserves deep rich crevice shadows!),
+        // real forest_slope_2k.hdr summer woodland IBL, dark transparent olive creek water & restrained far mist!
+        SCNVector3 mistColor = SCNVector3Make(0.68f, 0.76f, 0.70f);
+        float mistStrength = 0.36f;
+        float foliageGlow = 0.03f;
+        SCNVector3 waterTint = SCNVector3Make(0.055f, 0.092f, 0.070f);
+        SCNVector3 foamColor = SCNVector3Make(0.75f, 0.79f, 0.77f);
 
         switch (lightPos) {
             case EBLightWindowDirect:
-                _sunLightNode.light.color = [UIColor colorWithRed:1.00 green:0.92 blue:0.78 alpha:1.0];
-                _sunLightNode.light.intensity = 1040.0;
-                _fillLightNode.light.color = [UIColor colorWithRed:0.86 green:0.92 blue:0.96 alpha:1.0];
-                _fillLightNode.light.intensity = 240.0;
+                _sunLightNode.light.color = [UIColor colorWithRed:1.00 green:0.93 blue:0.79 alpha:1.0];
+                _sunLightNode.light.intensity = 1220.0;
+                _fillLightNode.light.color = [UIColor colorWithRed:0.84 green:0.91 blue:0.95 alpha:1.0];
+                _fillLightNode.light.intensity = 180.0;
                 _rimLightNode.light.color = [UIColor colorWithRed:1.00 green:0.96 blue:0.86 alpha:1.0];
-                _rimLightNode.light.intensity = 320.0;
-                _ambientLightNode.light.color = [UIColor colorWithRed:1.00 green:0.96 blue:0.89 alpha:1.0];
-                _ambientLightNode.light.intensity = 340.0;
-                _scene.lightingEnvironment.intensity = 1.15;
-                _skyDomeMat.multiply.contents = [UIColor colorWithRed:1.00 green:0.96 blue:0.86 alpha:1.0];
-                _scene.background.contents = [UIColor colorWithRed:0.86 green:0.85 blue:0.74 alpha:1.0];
-                _sunPatchNode.opacity = 0.58;
-                mistColor = SCNVector3Make(0.86f, 0.84f, 0.72f);
-                mistStrength = 0.46f;
-                foliageGlow = 0.06f;
-                waterTint = SCNVector3Make(0.32f, 0.44f, 0.35f);
-                foamColor = SCNVector3Make(1.00f, 0.98f, 0.92f);
+                _rimLightNode.light.intensity = 280.0;
+                _ambientLightNode.light.color = [UIColor colorWithRed:0.96 green:0.94 blue:0.86 alpha:1.0];
+                _ambientLightNode.light.intensity = 135.0;
+                _scene.lightingEnvironment.intensity = 0.96;
+                _skyDomeMat.multiply.contents = [UIColor colorWithRed:1.00 green:0.96 blue:0.88 alpha:1.0];
+                _scene.background.contents = [UIColor colorWithRed:0.76 green:0.78 blue:0.68 alpha:1.0];
+                _sunPatchNode.opacity = 0.54;
+                mistColor = SCNVector3Make(0.80f, 0.80f, 0.68f);
+                mistStrength = 0.32f;
+                foliageGlow = 0.05f;
+                waterTint = SCNVector3Make(0.068f, 0.105f, 0.072f);
+                foamColor = SCNVector3Make(0.82f, 0.83f, 0.78f);
                 break;
             case EBLightGrowLamp:
-                _sunLightNode.light.color = [UIColor colorWithRed:0.74 green:0.82 blue:0.97 alpha:1.0];
-                _sunLightNode.light.intensity = 460.0;
-                _fillLightNode.light.color = [UIColor colorWithRed:0.60 green:0.71 blue:0.90 alpha:1.0];
-                _fillLightNode.light.intensity = 160.0;
-                _rimLightNode.light.color = [UIColor colorWithRed:0.78 green:0.85 blue:0.96 alpha:1.0];
-                _rimLightNode.light.intensity = 190.0;
-                _ambientLightNode.light.color = [UIColor colorWithRed:0.72 green:0.79 blue:0.92 alpha:1.0];
-                _ambientLightNode.light.intensity = 220.0;
-                _scene.lightingEnvironment.intensity = 0.62;
-                _skyDomeMat.multiply.contents = [UIColor colorWithRed:0.38 green:0.47 blue:0.62 alpha:1.0];
-                _scene.background.contents = [UIColor colorWithRed:0.28 green:0.37 blue:0.50 alpha:1.0];
-                _sunPatchNode.opacity = 0.04;
-                _growLampLightNode.light.intensity = 0.22;
+                _sunLightNode.light.color = [UIColor colorWithRed:0.72 green:0.81 blue:0.96 alpha:1.0];
+                _sunLightNode.light.intensity = 420.0;
+                _fillLightNode.light.color = [UIColor colorWithRed:0.56 green:0.68 blue:0.88 alpha:1.0];
+                _fillLightNode.light.intensity = 120.0;
+                _rimLightNode.light.color = [UIColor colorWithRed:0.76 green:0.84 blue:0.96 alpha:1.0];
+                _rimLightNode.light.intensity = 160.0;
+                _ambientLightNode.light.color = [UIColor colorWithRed:0.68 green:0.76 blue:0.90 alpha:1.0];
+                _ambientLightNode.light.intensity = 95.0;
+                _scene.lightingEnvironment.intensity = 0.48;
+                _skyDomeMat.multiply.contents = [UIColor colorWithRed:0.34 green:0.44 blue:0.60 alpha:1.0];
+                _scene.background.contents = [UIColor colorWithRed:0.24 green:0.33 blue:0.46 alpha:1.0];
+                _sunPatchNode.opacity = 0.03;
+                _growLampLightNode.light.intensity = 0.24;
                 _growLampBulbMat.emission.intensity = 0.88;
-                mistColor = SCNVector3Make(0.26f, 0.35f, 0.48f);
-                mistStrength = 0.62f;
+                mistColor = SCNVector3Make(0.24f, 0.33f, 0.46f);
+                mistStrength = 0.46f;
                 foliageGlow = 0.00f;
-                waterTint = SCNVector3Make(0.16f, 0.25f, 0.34f);
-                foamColor = SCNVector3Make(0.70f, 0.78f, 0.88f);
+                waterTint = SCNVector3Make(0.035f, 0.055f, 0.078f);
+                foamColor = SCNVector3Make(0.56f, 0.64f, 0.74f);
                 break;
             case EBLightShaded:
-                _sunLightNode.light.color = [UIColor colorWithRed:0.85 green:0.92 blue:0.96 alpha:1.0];
-                _sunLightNode.light.intensity = 580.0;
-                _fillLightNode.light.color = [UIColor colorWithRed:0.82 green:0.89 blue:0.94 alpha:1.0];
-                _fillLightNode.light.intensity = 210.0;
-                _rimLightNode.light.color = [UIColor colorWithRed:0.88 green:0.94 blue:0.97 alpha:1.0];
-                _rimLightNode.light.intensity = 220.0;
-                _ambientLightNode.light.color = [UIColor colorWithRed:0.88 green:0.92 blue:0.94 alpha:1.0];
-                _ambientLightNode.light.intensity = 290.0;
-                _scene.lightingEnvironment.intensity = 0.82;
-                _skyDomeMat.multiply.contents = [UIColor colorWithRed:0.76 green:0.84 blue:0.85 alpha:1.0];
-                _scene.background.contents = [UIColor colorWithRed:0.66 green:0.75 blue:0.76 alpha:1.0];
-                _sunPatchNode.opacity = 0.04;
-                mistColor = SCNVector3Make(0.66f, 0.75f, 0.76f);
-                mistStrength = 0.62f;
-                foliageGlow = 0.02f;
-                waterTint = SCNVector3Make(0.24f, 0.36f, 0.36f);
-                foamColor = SCNVector3Make(0.88f, 0.93f, 0.95f);
+                _sunLightNode.light.color = [UIColor colorWithRed:0.84 green:0.92 blue:0.96 alpha:1.0];
+                _sunLightNode.light.intensity = 680.0;
+                _fillLightNode.light.color = [UIColor colorWithRed:0.78 green:0.87 blue:0.92 alpha:1.0];
+                _fillLightNode.light.intensity = 160.0;
+                _rimLightNode.light.color = [UIColor colorWithRed:0.86 green:0.93 blue:0.96 alpha:1.0];
+                _rimLightNode.light.intensity = 190.0;
+                _ambientLightNode.light.color = [UIColor colorWithRed:0.82 green:0.89 blue:0.90 alpha:1.0];
+                _ambientLightNode.light.intensity = 115.0;
+                _scene.lightingEnvironment.intensity = 0.70;
+                _skyDomeMat.multiply.contents = [UIColor colorWithRed:0.74 green:0.82 blue:0.83 alpha:1.0];
+                _scene.background.contents = [UIColor colorWithRed:0.60 green:0.69 blue:0.70 alpha:1.0];
+                _sunPatchNode.opacity = 0.03;
+                mistColor = SCNVector3Make(0.60f, 0.70f, 0.70f);
+                mistStrength = 0.46f;
+                foliageGlow = 0.01f;
+                waterTint = SCNVector3Make(0.045f, 0.078f, 0.075f);
+                foamColor = SCNVector3Make(0.68f, 0.74f, 0.75f);
                 break;
             default:
                 _sunLightNode.light.color = [UIColor colorWithRed:0.99 green:0.97 blue:0.91 alpha:1.0];
-                _sunLightNode.light.intensity = MAX(760.0, MIN(940.0, umol * 7.2));
-                _fillLightNode.light.color = [UIColor colorWithRed:0.85 green:0.92 blue:0.96 alpha:1.0];
-                _fillLightNode.light.intensity = 230.0;
-                _rimLightNode.light.color = [UIColor colorWithRed:0.98 green:0.98 blue:0.93 alpha:1.0];
-                _rimLightNode.light.intensity = 290.0;
-                _ambientLightNode.light.color = [UIColor colorWithRed:0.95 green:0.97 blue:0.94 alpha:1.0];
-                _ambientLightNode.light.intensity = 320.0;
-                _scene.lightingEnvironment.intensity = 1.04;
-                _skyDomeMat.multiply.contents = [UIColor colorWithRed:0.96 green:0.99 blue:0.96 alpha:1.0];
-                _scene.background.contents = [UIColor colorWithRed:0.74 green:0.81 blue:0.76 alpha:1.0];
-                _sunPatchNode.opacity = 0.26;
+                _sunLightNode.light.intensity = MAX(920.0, MIN(1120.0, umol * 8.4));
+                _fillLightNode.light.color = [UIColor colorWithRed:0.82 green:0.90 blue:0.93 alpha:1.0];
+                _fillLightNode.light.intensity = 175.0;
+                _rimLightNode.light.color = [UIColor colorWithRed:0.97 green:0.98 blue:0.92 alpha:1.0];
+                _rimLightNode.light.intensity = 240.0;
+                _ambientLightNode.light.color = [UIColor colorWithRed:0.90 green:0.94 blue:0.89 alpha:1.0];
+                _ambientLightNode.light.intensity = 115.0;
+                _scene.lightingEnvironment.intensity = 0.86;
+                _skyDomeMat.multiply.contents = [UIColor colorWithRed:0.95 green:0.98 blue:0.95 alpha:1.0];
+                _scene.background.contents = [UIColor colorWithRed:0.66 green:0.75 blue:0.69 alpha:1.0];
+                _sunPatchNode.opacity = 0.22;
                 break;
         }
 

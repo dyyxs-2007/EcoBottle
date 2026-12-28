@@ -46,9 +46,9 @@
         _cameraNode.camera.fieldOfView = 45.0;
         _cameraNode.camera.wantsHDR = YES;
         _cameraNode.camera.wantsExposureAdaptation = NO;
-        _cameraNode.camera.exposureOffset = -0.08;
-        _cameraNode.camera.contrast = 0.06;
-        _cameraNode.camera.saturation = 1.04;
+        _cameraNode.camera.exposureOffset = -0.14;
+        _cameraNode.camera.contrast = 0.16;
+        _cameraNode.camera.saturation = 1.06;
         _cameraNode.camera.bloomIntensity = 0.0;
         _cameraNode.camera.bloomThreshold = 1.40;
         // Disable low-sample DOF in normal view to prevent temporal bokeh shimmer and keep the
