@@ -42,7 +42,7 @@
         _cameraNode = [SCNNode node];
         _cameraNode.camera = [SCNCamera camera];
         _cameraNode.camera.zNear = 0.01;
-        _cameraNode.camera.zFar = 22.0;
+        _cameraNode.camera.zFar = 42.0;
         _cameraNode.camera.fieldOfView = 45.0;
         _cameraNode.camera.wantsHDR = YES;
         _cameraNode.camera.wantsExposureAdaptation = NO;
