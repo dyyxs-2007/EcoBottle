@@ -925,15 +925,18 @@ static void EBVoronoiCell2D(double x, double y, int wrapCells, double *outD1, do
             double vesselDark = smoothstep_local(0.68, 0.92, microVessel) * 0.042;
             double hVal = (fiberMix * 0.50 - vesselDark * 0.28) * (1.0 - hairlineSeam * 1.1);
 
-            // Calm, matte Scandinavian pale white-oak (reduced stripe contrast so bottle & flora lead)
-            double shade = (0.945 + 0.055 * fiberMix + 0.025 * rayGlow - vesselDark * 0.55) * plankTone;
-            shade *= (1.0 - hairlineSeam * 0.45);
+            // Warm smoked Kyoto walnut / aged hinoki-walnut timber (Concept C unified timber family:
+            // rich natural heartwood grain variation, fine pores, hairline plank joinery, hand-oiled satin-matte)
+            double heartStreak = 0.5 + 0.5 * sin((vv * 5.2 + warp * 3.4 + fineFiber * 2.0) * M_PI * 2.0);
+            double plankVar = 0.90 + 0.18 * plankSeed;
+            double shade = (0.78 + 0.20 * fiberMix + 0.10 * heartStreak + 0.06 * rayGlow - vesselDark * 1.45) * plankVar;
+            shade *= (1.0 - hairlineSeam * 1.15);
 
-            double r = 0.785 * shade;
-            double g = 0.708 * shade;
-            double b = 0.602 * shade;
+            double r = 0.435 * shade;
+            double g = 0.302 * shade;
+            double b = 0.195 * shade;
 
-            double rough = 0.62 + 0.12 * (1.0 - fineFiber) + 0.06 * vesselDark + hairlineSeam * 0.35;
+            double rough = 0.56 + 0.18 * (1.0 - fineFiber) + 0.10 * vesselDark + hairlineSeam * 0.32;
 
             hts[y * size + x] = hVal;
             int idx = (y * size + x) * 4;
@@ -950,7 +953,7 @@ static void EBVoronoiCell2D(double x, double y, int wrapCells, double *outD1, do
         }
     }
     *outDiff = EBImageFromRGBA(p, size, size);
-    *outNorm = EBNormalImageFromHeight(hts, size, size, 0.45);
+    *outNorm = EBNormalImageFromHeight(hts, size, size, 0.85);
     *outRough = EBImageFromRGBA(rp, size, size);
 }
 
@@ -1077,25 +1080,165 @@ static void EBVoronoiCell2D(double x, double y, int wrapCells, double *outD1, do
     }
 }
 
-+ (UIImage *)studioPlasterWallTexture {
-    static UIImage *cached;
++ (NSArray<UIImage *> *)cachedPlasterWallMaps {
+    static NSArray<UIImage *> *pair;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         const int size = 256;
+        NSMutableData *rgba = [NSMutableData dataWithLength:(NSUInteger)(size * size * 4)];
+        NSMutableData *hBuf = [NSMutableData dataWithLength:(NSUInteger)(size * size * sizeof(double))];
+        uint8_t *p = (uint8_t *)rgba.mutableBytes;
+        double *hts = (double *)hBuf.mutableBytes;
+        for (int y = 0; y < size; ++y) {
+            double v = (double)y / (double)size;
+            for (int x = 0; x < size; ++x) {
+                double u = (double)x / (double)size;
+                // Concept C Wabi-Sabi ultra-matte warm sand-beige earthen diatomaceous plaster (珪藻土)
+                // Luminous warm oatmeal-sand base + subtle hand-trowel relief + fine mineral grit (zero glare, never muddy!)
+                double cloud = EBPeriodicFBM(u, v, 3, 3, 3);
+                double trowel = EBPeriodicFBM(u + 0.37, v + 0.61, 8, 5, 3);
+                double fineSand = EBPeriodicNoise(u * 96.0, v * 96.0, 96, 96);
+                double fleck = (EBPeriodicNoise(u * 48.0 + 7.1, v * 48.0 + 3.3, 48, 48) > 0.86) ? -0.055 : 0.0;
+                double hVal = 0.42 * cloud + 0.33 * trowel + 0.25 * fineSand;
+                double shade = 0.90 + 0.09 * cloud + 0.045 * trowel + 0.030 * (fineSand - 0.5) + fleck;
+                double r = 0.795 * shade;
+                double g = 0.742 * shade;
+                double b = 0.648 * shade;
+                hts[y * size + x] = hVal;
+                int idx = (y * size + x) * 4;
+                p[idx + 0] = (uint8_t)(EBClamp01(r) * 255.0);
+                p[idx + 1] = (uint8_t)(EBClamp01(g) * 255.0);
+                p[idx + 2] = (uint8_t)(EBClamp01(b) * 255.0);
+                p[idx + 3] = 255;
+            }
+        }
+        UIImage *diff = EBImageFromRGBA(p, size, size);
+        UIImage *norm = EBNormalImageFromHeight(hts, size, size, 1.35);
+        pair = @[diff ?: [UIImage new], norm ?: [UIImage new]];
+    });
+    return pair;
+}
+
++ (UIImage *)studioPlasterWallTexture {
+    return [self cachedPlasterWallMaps][0];
+}
+
++ (UIImage *)studioPlasterWallNormalTexture {
+    return [self cachedPlasterWallMaps][1];
+}
+
++ (NSArray<UIImage *> *)cachedSlateFloorMaps {
+    static NSArray<UIImage *> *pair;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        const int size = 512;
+        NSMutableData *rgba = [NSMutableData dataWithLength:(NSUInteger)(size * size * 4)];
+        NSMutableData *hBuf = [NSMutableData dataWithLength:(NSUInteger)(size * size * sizeof(double))];
+        uint8_t *p = (uint8_t *)rgba.mutableBytes;
+        double *hts = (double *)hBuf.mutableBytes;
+
+        // Concept C honed pale-grey natural Kyoto slate flagstones (青灰自然石板地砖)
+        // Staggered ashlar stone courses with organic per-tile tonal variation, natural cleft layers, & recessed matte grout
+        const int rows = 4;
+        const int cols = 2;
+        for (int y = 0; y < size; ++y) {
+            double v = (double)y / (double)size;
+            double rowF = v * rows;
+            int row = (int)floor(rowF) % rows;
+            double localV = rowF - floor(rowF);
+            double rowShift = (row % 2 == 0) ? 0.0 : 0.46;
+
+            for (int x = 0; x < size; ++x) {
+                double u = fmod((double)x / (double)size + rowShift, 1.0);
+                double colF = u * cols;
+                int col = (int)floor(colF) % cols;
+                double localU = colF - floor(colF);
+
+                uint32_t hSeed = (uint32_t)(row * 97u + col * 211u + 53u);
+                hSeed = (hSeed ^ (hSeed >> 13)) * 1274126177u;
+                double tileTone = 0.88 + 0.22 * ((double)(hSeed & 0xFFu) / 255.0);
+                double tileWarm = ((double)((hSeed >> 8) & 0xFFu) / 255.0 - 0.5) * 0.04;
+
+                double cleft = EBPeriodicFBM(u + row * 0.23, v + col * 0.31, 4, 6, 4);
+                double mineral = EBPeriodicFBM(u + 0.57, v + 0.19, 14, 14, 3);
+                double fineGrit = EBPeriodicNoise(u * 72.0, v * 72.0, 72, 72);
+
+                double dEdgeV = fmin(localV, 1.0 - localV);
+                double dEdgeU = fmin(localU, 1.0 - localU);
+                BOOL inGrout = (dEdgeV < 0.015 || dEdgeU < 0.0085);
+                double bevel = smoothstep_local(0.015, 0.036, dEdgeV) * smoothstep_local(0.0085, 0.022, dEdgeU);
+
+                double hVal = (0.48 * cleft + 0.34 * mineral + 0.18 * fineGrit) * (0.45 + 0.55 * bevel);
+                double r, g, b;
+                if (inGrout) {
+                    double gs = 0.36 + 0.05 * fineGrit;
+                    r = gs * 0.98; g = gs * 1.00; b = gs * 1.01;
+                    hVal = 0.12;
+                } else {
+                    double shade = tileTone * (0.86 + 0.17 * cleft + 0.07 * mineral + 0.03 * (fineGrit - 0.5)) * (0.90 + 0.10 * bevel);
+                    // Cool-neutral natural pale slate grey-blue with subtle warm mineral balance
+                    r = (0.455 + tileWarm) * shade;
+                    g = (0.485 + tileWarm * 0.6) * shade;
+                    b = (0.495 - tileWarm * 0.5) * shade;
+                }
+
+                hts[y * size + x] = hVal;
+                int idx = (y * size + x) * 4;
+                p[idx + 0] = (uint8_t)(EBClamp01(r) * 255.0);
+                p[idx + 1] = (uint8_t)(EBClamp01(g) * 255.0);
+                p[idx + 2] = (uint8_t)(EBClamp01(b) * 255.0);
+                p[idx + 3] = 255;
+            }
+        }
+        UIImage *diff = EBImageFromRGBA(p, size, size);
+        UIImage *norm = EBNormalImageFromHeight(hts, size, size, 1.45);
+        pair = @[diff ?: [UIImage new], norm ?: [UIImage new]];
+    });
+    return pair;
+}
+
++ (UIImage *)studioFloorHerringboneTexture {
+    return [self cachedSlateFloorMaps][0];
+}
+
++ (UIImage *)studioFloorNormalTexture {
+    return [self cachedSlateFloorMaps][1];
+}
+
++ (UIImage *)exteriorMossyGroundTexture {
+    static UIImage *cached;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        const int size = 512;
         NSMutableData *rgba = [NSMutableData dataWithLength:(NSUInteger)(size * size * 4)];
         uint8_t *p = (uint8_t *)rgba.mutableBytes;
         for (int y = 0; y < size; ++y) {
             double v = (double)y / (double)size;
             for (int x = 0; x < size; ++x) {
                 double u = (double)x / (double)size;
-                // Clean modern architectural alabaster-limestone mineral limewash (no muddy yellow cast)
-                double cloud = EBPeriodicFBM(u, v, 3, 3, 3);
-                double trowel = EBPeriodicFBM(u + 0.37, v + 0.61, 8, 5, 3);
-                double sand = EBPeriodicNoise(u * 80.0, v * 80.0, 80, 80);
-                double shade = 0.935 + 0.048 * cloud + 0.025 * trowel + 0.014 * (sand - 0.5);
-                double r = 0.938 * shade;
-                double g = 0.932 * shade;
-                double b = 0.914 * shade;
+                // Damp Kyoto cedar forest floor: rich humus earth, mossy patches, scattered grey pebbles & cedar litter
+                double mossPatch = EBPeriodicFBM(u, v, 4, 4, 4);
+                double leafLitter = EBPeriodicFBM(u + 0.31, v + 0.53, 14, 14, 3);
+                double gravel = EBPeriodicFBM(u + 0.71, v + 0.17, 34, 34, 3);
+                double mossW = smoothstep_local(0.46, 0.68, mossPatch);
+                double pebbleW = smoothstep_local(0.72, 0.88, gravel) * (1.0 - mossW * 0.7);
+
+                double soilR = 0.19 + 0.12 * leafLitter;
+                double soilG = 0.16 + 0.09 * leafLitter;
+                double soilB = 0.11 + 0.06 * leafLitter;
+
+                double mossR = 0.14 + 0.13 * leafLitter;
+                double mossG = 0.27 + 0.18 * leafLitter;
+                double mossB = 0.10 + 0.06 * leafLitter;
+
+                double r = soilR * (1.0 - mossW) + mossR * mossW;
+                double g = soilG * (1.0 - mossW) + mossG * mossW;
+                double b = soilB * (1.0 - mossW) + mossB * mossW;
+
+                r = r * (1.0 - pebbleW * 0.6) + 0.36 * pebbleW * 0.6;
+                g = g * (1.0 - pebbleW * 0.6) + 0.36 * pebbleW * 0.6;
+                b = b * (1.0 - pebbleW * 0.6) + 0.35 * pebbleW * 0.6;
+
                 int idx = (y * size + x) * 4;
                 p[idx + 0] = (uint8_t)(EBClamp01(r) * 255.0);
                 p[idx + 1] = (uint8_t)(EBClamp01(g) * 255.0);
@@ -1108,39 +1251,71 @@ static void EBVoronoiCell2D(double x, double y, int wrapCells, double *outD1, do
     return cached;
 }
 
-+ (UIImage *)studioFloorHerringboneTexture {
++ (UIImage *)exteriorGroundRadialMaskTexture {
     static UIImage *cached;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        const int size = 512;
+        const int size = 256;
         NSMutableData *rgba = [NSMutableData dataWithLength:(NSUInteger)(size * size * 4)];
         uint8_t *p = (uint8_t *)rgba.mutableBytes;
-        // Warm matte Scandinavian smoked-oak plank floor with crisp bevel seams & natural grain variation
-        const int planksY = 8;
-        const double plankH = (double)size / (double)planksY;
         for (int y = 0; y < size; ++y) {
-            int row = (int)floor((double)y / plankH);
-            double localV = fmod((double)y, plankH) / plankH;
-            double rowShift = (row % 2 == 0) ? 0.0 : 0.42;
+            double ny = ((double)y / (double)(size - 1)) * 2.0 - 1.0;
             for (int x = 0; x < size; ++x) {
-                double u = fmod((double)x / (double)size + rowShift, 1.0);
-                int col = (u < 0.5) ? 0 : 1;
-                double localU = fmod(u * 2.0, 1.0);
+                double nx = ((double)x / (double)(size - 1)) * 2.0 - 1.0;
+                double r = hypot(nx, ny);
+                double edgeNoise = (EBFBM(nx * 3.5 + 2.1, ny * 3.5 + 4.7, 3) - 0.5) * 0.16;
+                // Opaque in near-field (r < 0.48), softly feathered out before r = 0.92 so zero harsh horizon edge!
+                double a = 1.0 - smoothstep_local(0.46, 0.92, r + edgeNoise);
+                uint8_t v = (uint8_t)(EBClamp01(a) * 255.0);
+                int idx = (y * size + x) * 4;
+                p[idx + 0] = v;
+                p[idx + 1] = v;
+                p[idx + 2] = v;
+                p[idx + 3] = 255;
+            }
+        }
+        cached = EBImageFromRGBA(p, size, size);
+    });
+    return cached;
+}
 
-                uint32_t hSeed = (uint32_t)(row * 73u + col * 199u + 37u);
-                hSeed = (hSeed ^ (hSeed >> 13)) * 1274126177u;
-                double boardTone = 0.88 + 0.22 * ((double)(hSeed & 0xFFu) / 255.0);
++ (UIImage *)skylightCanopySkyTextureForLightPos:(NSInteger)lightPos {
+    static NSMutableDictionary<NSNumber *, UIImage *> *cache;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ cache = [NSMutableDictionary dictionary]; });
 
-                double grain = EBFBM(u * 4.5 + row * 1.7, (double)y * 0.14 + col * 3.1, 4);
-                double fineFiber = sin((double)y * 0.85 + grain * 11.0) * 0.5 + 0.5;
-                double seamV = (localV < 0.045 || localV > 0.955) ? 0.62 : 1.0;
-                double seamU = (localU < 0.014 || localU > 0.986) ? 0.68 : 1.0;
-                double seam = fmin(seamV, seamU);
+    @synchronized (cache) {
+        UIImage *cached = cache[@(lightPos)];
+        if (cached) { return cached; }
 
-                double shade = boardTone * (0.86 + 0.14 * grain + 0.05 * fineFiber) * seam;
-                double r = 0.56 * shade;
-                double g = 0.46 * shade;
-                double b = 0.36 * shade;
+        const int size = 256;
+        NSMutableData *rgba = [NSMutableData dataWithLength:(NSUInteger)(size * size * 4)];
+        uint8_t *p = (uint8_t *)rgba.mutableBytes;
+        BOOL isLamp = (lightPos == 0);
+        BOOL isDirect = (lightPos == 2);
+        BOOL isShaded = (lightPos == 3);
+
+        for (int y = 0; y < size; ++y) {
+            double ny = ((double)y / (double)(size - 1)) * 2.0 - 1.0;
+            for (int x = 0; x < size; ++x) {
+                double nx = ((double)x / (double)(size - 1)) * 2.0 - 1.0;
+                double rad = hypot(nx, ny);
+                double cloud = EBFBM(nx * 2.8 + 1.3, ny * 2.8 + 3.1, 4);
+                double canopyNoise = EBFBM(nx * 9.5 + 4.2, ny * 9.5 + 0.7, 4);
+                // Luminous overcast woodland sky center with soft out-of-focus cedar canopy framing the perimeter
+                double canopyMask = smoothstep_local(0.32, 0.88, rad + (canopyNoise - 0.5) * 0.36);
+
+                double sr = isLamp ? (0.24 + 0.10 * cloud) : (isDirect ? (0.94 + 0.06 * cloud) : (isShaded ? (0.74 + 0.08 * cloud) : (0.85 + 0.09 * cloud)));
+                double sg = isLamp ? (0.34 + 0.10 * cloud) : (isDirect ? (0.93 + 0.05 * cloud) : (isShaded ? (0.80 + 0.08 * cloud) : (0.89 + 0.08 * cloud)));
+                double sb = isLamp ? (0.48 + 0.10 * cloud) : (isDirect ? (0.84 + 0.05 * cloud) : (isShaded ? (0.82 + 0.07 * cloud) : (0.88 + 0.07 * cloud)));
+
+                double fr = isLamp ? 0.10 : (isDirect ? 0.24 : 0.19);
+                double fg = isLamp ? 0.17 : (isDirect ? 0.38 : 0.32);
+                double fb = isLamp ? 0.22 : (isDirect ? 0.20 : 0.20);
+
+                double r = sr * (1.0 - canopyMask * 0.72) + fr * (canopyMask * 0.72);
+                double g = sg * (1.0 - canopyMask * 0.72) + fg * (canopyMask * 0.72);
+                double b = sb * (1.0 - canopyMask * 0.72) + fb * (canopyMask * 0.72);
 
                 int idx = (y * size + x) * 4;
                 p[idx + 0] = (uint8_t)(EBClamp01(r) * 255.0);
@@ -1149,7 +1324,31 @@ static void EBVoronoiCell2D(double x, double y, int wrapCells, double *outD1, do
                 p[idx + 3] = 255;
             }
         }
-        cached = EBImageFromRGBA(p, size, size);
+        UIImage *img = EBImageFromRGBA(p, size, size);
+        if (img) { cache[@(lightPos)] = img; }
+        return img;
+    }
+}
+
++ (UIImage *)exteriorCreekWaterNormalTexture {
+    static UIImage *cached;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        const int size = 256;
+        NSMutableData *hBuf = [NSMutableData dataWithLength:(NSUInteger)(size * size * sizeof(double))];
+        double *hts = (double *)hBuf.mutableBytes;
+        for (int y = 0; y < size; ++y) {
+            double v = (double)y / (double)size;
+            for (int x = 0; x < size; ++x) {
+                double u = (double)x / (double)size;
+                // Anisotropic flowing mountain stream ripples over river pebbles
+                double r1 = EBPeriodicFBM(u, v, 6, 18, 3);
+                double r2 = sin((v * 22.0 + r1 * 2.8) * M_PI * 2.0) * 0.5 + 0.5;
+                double r3 = EBPeriodicFBM(u + 0.41, v + 0.19, 16, 28, 2);
+                hts[y * size + x] = 0.45 * r1 + 0.32 * r2 + 0.23 * r3;
+            }
+        }
+        cached = EBNormalImageFromHeight(hts, size, size, 1.65);
     });
     return cached;
 }
@@ -1196,10 +1395,10 @@ static void EBVoronoiCell2D(double x, double y, int wrapCells, double *outD1, do
         UIImage *cached = cache[@(lightPos)];
         if (cached) { return cached; }
 
-        // Load bundled photorealistic sunlit tropical rainforest & rocky creek photograph
-        UIImage *photo = [UIImage imageNamed:@"RainforestCreekBackdrop"];
+        // Load bundled seamless 360-degree Kyoto cedar woodland & rocky stream panorama
+        UIImage *photo = [UIImage imageNamed:@"KyotoWoodlandPanorama"];
         if (!photo) {
-            photo = [UIImage imageNamed:@"RainforestCreekBackdrop"
+            photo = [UIImage imageNamed:@"KyotoWoodlandPanorama"
                                inBundle:[NSBundle bundleForClass:self]
           compatibleWithTraitCollection:nil];
         }
@@ -2207,38 +2406,62 @@ static void EBDrawTropicalBroadLeaf(CGContextRef ctx, CGPoint origin, CGFloat le
     return cached;
 }
 
-+ (UIImage *)indoorEnvironmentTexture {
-    static UIImage *cached;
++ (UIImage *)woodlandEnvironmentTextureForLightPos:(NSInteger)lightPos {
+    static NSMutableDictionary<NSNumber *, UIImage *> *cache;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{
+    dispatch_once(&once, ^{ cache = [NSMutableDictionary dictionary]; });
+
+    @synchronized (cache) {
+        UIImage *cached = cache[@(lightPos)];
+        if (cached) { return cached; }
+
+        // Unified Concept C IBL HDRI: matches the recessed skylight well + 360° misty Kyoto woodland
+        // panorama + warm smoked-walnut workbench bounce so bottle glass reflections & room feel 100% one world!
         const int w = 512, h = 256;
         NSMutableData *rgba = [NSMutableData dataWithLength:(NSUInteger)(w * h * 4)];
         uint8_t *p = (uint8_t *)rgba.mutableBytes;
+
+        BOOL isLamp = (lightPos == 0);
+        BOOL isDirect = (lightPos == 2);
+        BOOL isShaded = (lightPos == 3);
+
         for (int y = 0; y < h; ++y) {
             double v = (double)y / (double)(h - 1);
             for (int x = 0; x < w; ++x) {
                 double u = (double)x / (double)(w - 1);
-                // Smooth studio conservatory HDRI: feathered vertical window softbox + soft sky rim + warm oak bounce (zero hard edges or pinpoint spikes)
-                double ambientWall = 0.36 + 0.18 * (1.0 - v);
-                double oakBounce = (v > 0.58) ? pow((v - 0.58) / 0.42, 1.35) * 0.22 : 0.0;
-                // Tall feathered sunlit window softbox on left (u = 0.22) with gently blurred timber mullions
-                double s1x = 1.0 - smoothstep_local(0.032, 0.095, fabs(u - 0.22));
-                double s1y = smoothstep_local(0.06, 0.18, v) * (1.0 - smoothstep_local(0.62, 0.78, v));
-                double mullionV = 0.48 + 0.52 * smoothstep_local(0.004, 0.016, fabs(u - 0.22));
-                double mullionH = 0.52 + 0.48 * smoothstep_local(0.008, 0.026, fabs(v - 0.40));
-                double box1 = s1x * s1y * mullionV * mullionH * 0.88;
-                // Soft cool vertical skylight rim strip on opposite side (u = 0.74)
-                double s2x = 1.0 - smoothstep_local(0.016, 0.056, fabs(u - 0.74));
-                double s2y = smoothstep_local(0.10, 0.22, v) * (1.0 - smoothstep_local(0.60, 0.76, v));
-                double box2 = s2x * s2y * 0.54;
-                // Gentle broad horizon glow (never a harsh razor line)
-                double horizBand = exp(-pow((v - 0.48) * 7.5, 2.0)) * 0.24;
-                // Soft overhead conservatory skylight diffusion
-                double topFill = (1.0 - smoothstep_local(0.04, 0.24, v)) * 0.34;
 
-                double r = ambientWall * 1.00 + oakBounce * 1.15 + box1 * 1.00 + box2 * 0.90 + horizBand * 1.00 + topFill * 0.98;
-                double g = ambientWall * 1.00 + oakBounce * 0.96 + box1 * 0.98 + box2 * 0.95 + horizBand * 0.99 + topFill * 0.99;
-                double b = ambientWall * 1.01 + oakBounce * 0.75 + box1 * 0.92 + box2 * 1.02 + horizBand * 1.01 + topFill * 1.02;
+                // Overhead rectangular skylight glow + dark timber rafters around zenith
+                double skylight = (1.0 - smoothstep_local(0.05, 0.22, v)) * (isLamp ? 0.28 : (isDirect ? 0.92 : (isShaded ? 0.62 : 0.78)));
+                // Timber roof band (v ~ 0.18..0.34): warm muted walnut ceiling reflection
+                double roofBand = smoothstep_local(0.14, 0.24, v) * (1.0 - smoothstep_local(0.30, 0.40, v));
+                // 360° woodland glazing horizon band (v ~ 0.34..0.66): luminous misty forest canopy + 3 glass window bays
+                double winBand = smoothstep_local(0.30, 0.42, v) * (1.0 - smoothstep_local(0.62, 0.74, v));
+                double baySoftbox = 0.68 + 0.32 * (0.5 + 0.5 * cos((u - 0.5) * M_PI * 6.0));
+                double valleyGlow = exp(-pow((u - 0.50) * 4.5, 2.0)) * exp(-pow((v - 0.42) * 5.2, 2.0)) * (isLamp ? 0.16 : 0.42);
+                // Lower smoked-walnut workbench & honed slate floor bounce (v > 0.66)
+                double floorBounce = smoothstep_local(0.64, 0.84, v);
+
+                double skyR = isLamp ? 0.40 : (isDirect ? 1.00 : (isShaded ? 0.82 : 0.94));
+                double skyG = isLamp ? 0.52 : (isDirect ? 0.96 : (isShaded ? 0.88 : 0.96));
+                double skyB = isLamp ? 0.72 : (isDirect ? 0.86 : (isShaded ? 0.92 : 0.95));
+
+                double forR = isLamp ? 0.14 : (isDirect ? 0.44 : (isShaded ? 0.32 : 0.36));
+                double forG = isLamp ? 0.22 : (isDirect ? 0.54 : (isShaded ? 0.44 : 0.48));
+                double forB = isLamp ? 0.30 : (isDirect ? 0.36 : (isShaded ? 0.40 : 0.38));
+
+                // Warm desk lamp bounce highlight in upper-right when GrowLamp is active
+                double lampGlow = 0.0;
+                if (isLamp) {
+                    double duL = fabs(u - 0.58);
+                    if (duL > 0.5) { duL = 1.0 - duL; }
+                    double dL = hypot(duL * 7.5, (v - 0.28) * 5.5);
+                    lampGlow = exp(-dL * dL) * 0.68;
+                }
+
+                double r = 0.18 + skylight * skyR + roofBand * 0.26 + winBand * baySoftbox * forR + valleyGlow * skyR + floorBounce * 0.24 + lampGlow * 1.05;
+                double g = 0.18 + skylight * skyG + roofBand * 0.19 + winBand * baySoftbox * forG + valleyGlow * skyG + floorBounce * 0.20 + lampGlow * 0.88;
+                double b = 0.18 + skylight * skyB + roofBand * 0.14 + winBand * baySoftbox * forB + valleyGlow * skyB + floorBounce * 0.16 + lampGlow * 0.62;
+
                 int idx = (y * w + x) * 4;
                 p[idx + 0] = (uint8_t)(EBClamp01(r) * 255.0);
                 p[idx + 1] = (uint8_t)(EBClamp01(g) * 255.0);
@@ -2246,9 +2469,14 @@ static void EBDrawTropicalBroadLeaf(CGContextRef ctx, CGPoint origin, CGFloat le
                 p[idx + 3] = 255;
             }
         }
-        cached = EBImageFromRGBA(p, w, h);
-    });
-    return cached;
+        UIImage *img = EBImageFromRGBA(p, w, h);
+        if (img) { cache[@(lightPos)] = img; }
+        return img;
+    }
+}
+
++ (UIImage *)indoorEnvironmentTexture {
+    return [self woodlandEnvironmentTextureForLightPos:1];
 }
 
 static double smoothstep_local(double e0, double e1, double x) {

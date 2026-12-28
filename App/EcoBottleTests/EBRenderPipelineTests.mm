@@ -442,12 +442,35 @@
     [UIImagePNGRepresentation(closeup) writeToFile:[scratchDir stringByAppendingPathComponent:@"verify_new_flora_fauna_closeup.png"] atomically:YES];
 
     // Wide cozy conservatory shot (framing bottle, close rainforest creek window, lush tabletop & floor plants, and under-desk rug/shelf!)
-    camNode.camera.fieldOfView = 48.0;
-    camNode.position = SCNVector3Make(0.24f, 0.24f, 0.96f);
-    [camNode lookAt:SCNVector3Make(-0.08f, -0.02f, -0.35f)];
+    camNode.camera.fieldOfView = 54.0;
+    camNode.position = SCNVector3Make(-0.32f, 0.24f, 1.12f);
+    [camNode lookAt:SCNVector3Make(0.14f, 0.08f, -0.35f)];
     [builder updateForCameraWorldPosition:camNode.position];
-    UIImage *wideShot = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(760, 560) antialiasingMode:SCNAntialiasingModeMultisampling4X];
+    UIImage *wideShot = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(800, 600) antialiasingMode:SCNAntialiasingModeMultisampling4X];
     [UIImagePNGRepresentation(wideShot) writeToFile:[scratchDir stringByAppendingPathComponent:@"verify_conservatory_wide.png"] atomically:YES];
+
+    // Parallax check: Left orbit (looking past bottle toward right sliding glass & creek + 3 floor stands)
+    camNode.camera.fieldOfView = 46.0;
+    camNode.position = SCNVector3Make(-0.56f, 0.18f, 0.56f);
+    [camNode lookAt:SCNVector3Make(0.15f, 0.02f, -0.25f)];
+    [builder updateForCameraWorldPosition:camNode.position];
+    UIImage *leftOrbit = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(720, 540) antialiasingMode:SCNAntialiasingModeMultisampling4X];
+    [UIImagePNGRepresentation(leftOrbit) writeToFile:[scratchDir stringByAppendingPathComponent:@"verify_pavilion_orbit_left.png"] atomically:YES];
+
+    // Parallax check: Right orbit (looking past bottle toward left sliding glass, mossy boulder bank & cedar trunk)
+    camNode.position = SCNVector3Make(0.56f, 0.18f, 0.56f);
+    [camNode lookAt:SCNVector3Make(-0.15f, 0.02f, -0.25f)];
+    [builder updateForCameraWorldPosition:camNode.position];
+    UIImage *rightOrbit = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(720, 540) antialiasingMode:SCNAntialiasingModeMultisampling4X];
+    [UIImagePNGRepresentation(rightOrbit) writeToFile:[scratchDir stringByAppendingPathComponent:@"verify_pavilion_orbit_right.png"] atomically:YES];
+
+    // Upward glance showing pitched walnut rafters & central recessed skylight looking out to misty canopy
+    camNode.camera.fieldOfView = 56.0;
+    camNode.position = SCNVector3Make(-0.18f, 0.04f, 0.92f);
+    [camNode lookAt:SCNVector3Make(0.04f, 0.68f, -0.35f)];
+    [builder updateForCameraWorldPosition:camNode.position];
+    UIImage *roofShot = [renderer snapshotAtTime:0.0 withSize:CGSizeMake(720, 540) antialiasingMode:SCNAntialiasingModeMultisampling4X];
+    [UIImagePNGRepresentation(roofShot) writeToFile:[scratchDir stringByAppendingPathComponent:@"verify_pavilion_roof_skylight.png"] atomically:YES];
 
     // 3. Dedicated low-angle grounding check for all basal/rosette species (Maidenhair 3, Echeveria 8, Peperomia 11, Bromeliad 12, Sweet Flag 13)
     EBBottleConfig *groundCfg = [[EBBottleConfig presetNamed:@"A"] configByApplyingOverrides:@{
